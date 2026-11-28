@@ -11,6 +11,7 @@ import { redirect } from 'next/navigation';
 import { AuthForm } from './AuthForm';
 import { getCurrentUser } from '@/lib/current-user.server';
 import { getTranslator } from '@/lib/i18n/server';
+import { safeInternalPath } from '@/lib/safe-redirect';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,17 +28,11 @@ interface PageProps {
   searchParams: Promise<{ next?: string | string[]; mode?: string | string[] }>;
 }
 
-function safeNext(raw: string | string[] | undefined): string {
-  const value = Array.isArray(raw) ? raw[0] : raw;
-  if (!value || !value.startsWith('/') || value.startsWith('//')) return '/cuenta';
-  return value;
-}
-
 export default async function LoginPage({ searchParams }: PageProps) {
   const { t } = await getTranslator();
   const user = await getCurrentUser();
   const { next, mode } = await searchParams;
-  const destination = safeNext(next);
+  const destination = safeInternalPath(next);
   const requestedMode = Array.isArray(mode) ? mode[0] : mode;
   const initialMode = requestedMode === 'register' ? ('register' as const) : ('login' as const);
 
