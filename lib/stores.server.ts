@@ -28,6 +28,7 @@ import {
 import type { DiscoveryProduct, DiscoveryQuery, DiscoveryStore } from './discovery';
 import { normalizeQuery } from './discovery';
 import { centsToUnits } from './format';
+import { paymentProofRoute } from './payment-proof';
 import {
   getPlatformSql,
   requirePlatformSql,
@@ -1588,6 +1589,9 @@ export async function getStoreOrderDetail(
   const row = rows[0];
   if (!row) return null;
 
+  // La captura no tiene URL pública: el panel la lee por la ruta autenticada.
+  const paymentProof = parseStoreOrderPaymentProof(row.metadata);
+
   return {
     id: String(row.id),
     orderNumber: String(row.order_number),
@@ -1609,7 +1613,9 @@ export async function getStoreOrderDetail(
       ? toIsoString(row.reservation_expires_at)
       : null,
     reservationReleased: row.reservation_released === true,
-    paymentProof: parseStoreOrderPaymentProof(row.metadata),
+    paymentProof: paymentProof
+      ? { ...paymentProof, url: paymentProofRoute(storeId, String(row.id)) }
+      : null,
     paymentMethod: parseOrderPaymentMethod(row.metadata),
     lines: Array.isArray(row.lines)
       ? (row.lines as Array<Record<string, unknown>>).map((line) => ({
