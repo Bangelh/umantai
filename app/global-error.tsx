@@ -22,12 +22,13 @@ export default function GlobalError({
 }) {
   // `global-error` reemplaza al layout raíz: no hay I18nProvider montado, así
   // que el idioma se resuelve del `lang` del documento ya renderizado.
-  const [locale, setLocale] = useState<Locale>('es');
+  const [locale] = useState<Locale>(() =>
+    typeof document === 'undefined' ? 'es' : resolveLocale(document.documentElement.lang),
+  );
 
   useEffect(() => {
     // El digest es el identificador que Next también deja en el log del servidor.
     console.error('[app] error no controlado', { digest: error.digest });
-    setLocale(resolveLocale(document.documentElement.lang));
   }, [error]);
 
   return (
