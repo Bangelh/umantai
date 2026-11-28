@@ -99,33 +99,12 @@ jobs:
       - name: PostgreSQL integration tests
         run: npm run test:integration
 
-  # El deploy de Vercel lo maneja su integración de GitHub.
+  # Sin deploys automáticos a Vercel: el hosting de producción es Netlify y los
+  # proyectos de Vercel quedaron desenganchados de Git (`git.deploymentEnabled`
+  # en vercel.json). No queda ningún job que publique con el CLI.
   # Cloudflare/OpenNext quedó fuera del CI: no es el hosting objetivo de esta
   # rama y su build falla al empaquetar la ruta de Payload (deuda previa).
   # El script `build:cloudflare` sigue disponible para uso manual.
-
-  deploy-vercel:
-    needs: ci
-    runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: 'npm'
-
-      - run: npm ci
-
-      - name: Deploy to Vercel (production)
-        # Requires VERCEL_TOKEN and VERCEL_ORG_ID / VERCEL_PROJECT_ID in repo secrets
-        # Get them from Vercel dashboard after linking the project.
-        run: npx vercel --prod --token=${{ secrets.VERCEL_TOKEN }}
-        env:
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
   # Example: Run Payload migrations against production DB as part of CD
   # (uncomment/adapt after setting PROD_DB secrets)
