@@ -1,12 +1,13 @@
 /**
  * GET /api/media/<object_key> — imagen pública del driver DB.
  *
- * La key la genera el servidor. Solo se sirven assets no archivados y con
- * MIME validado al subirlos. Cache inmutable: la key cambia si cambia la imagen.
+ * La key la genera el servidor. Solo se sirven assets públicos, no archivados y
+ * con MIME validado al subirlos. Cache inmutable: la key cambia si cambia la
+ * imagen. Los comprobantes de pago son privados y no pasan por acá.
  */
 
 import { NextResponse } from 'next/server';
-import { getMedia, isValidMediaKey } from '@/lib/storage.server';
+import { getPublicMedia, isValidMediaKey } from '@/lib/storage.server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -23,7 +24,7 @@ export async function GET(_request: Request, context: RouteContext) {
   }
 
   try {
-    const media = await getMedia(key);
+    const media = await getPublicMedia(key);
     if (!media) {
       return NextResponse.json({ error: 'Imagen no encontrada.' }, { status: 404 });
     }

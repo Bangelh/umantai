@@ -193,3 +193,11 @@ export class TenancyError extends Error {
                 : 404);
   }
 }
+
+/**
+ * ¿Tiene forma de UUID? No prueba que exista: solo evita mandar basura a un
+ * cast `::uuid` de Postgres, que responde 22P02 y acabaría en un 500.
+ */
+export function isUuid(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+}

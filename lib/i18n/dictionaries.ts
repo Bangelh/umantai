@@ -42,6 +42,11 @@ export const MESSAGES = {
     'navLink.legalDocuments': 'Documentos legales',
     'skip.link': 'Saltar al contenido',
     'staging.banner': 'STAGING · Entorno de prueba. Los pedidos y datos pueden no ser definitivos.',
+    'error.globalTitle': 'Algo salió mal',
+    'error.globalBody':
+      'No pudimos cargar esta página. Vuelve a intentarlo; si el problema continúa, escríbenos.',
+    'error.globalDigest': 'Código de error: {digest}',
+    'error.globalRetry': 'Reintentar',
     'footer.description':
       'Alimentos y tecnología seleccionados, con retiro en tienda y entrega coordinada.',
     'footer.shop': 'Tienda',
@@ -1779,6 +1784,11 @@ export const MESSAGES = {
     'navLink.legalDocuments': 'Legal documents',
     'skip.link': 'Skip to content',
     'staging.banner': 'STAGING · Test environment. Orders and data may not be final.',
+    'error.globalTitle': 'Something went wrong',
+    'error.globalBody':
+      "We couldn't load this page. Try again; if the problem continues, contact us.",
+    'error.globalDigest': 'Error code: {digest}',
+    'error.globalRetry': 'Try again',
     'footer.description': 'Selected food and technology, with in-store pickup and coordinated delivery.',
     'footer.shop': 'Shop',
     'footer.help': 'Help',

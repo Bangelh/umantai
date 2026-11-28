@@ -30,7 +30,7 @@ import {
   toNumber,
 } from './platform-db.server';
 import { requireStoreAccess, toStore, type Store } from './stores.server';
-import { normalizeStoreSlug } from './tenancy';
+import { isUuid, normalizeStoreSlug } from './tenancy';
 import {
   assertCanActivateStoreVariant,
   assertCanAddStoreVariant,
@@ -97,6 +97,22 @@ async function storeSkuSet(storeId: string): Promise<Set<string>> {
   return new Set((rows as Row[]).map((row) => String(row.sku)));
 }
 
+/**
+ * Formato inválido = el recurso no puede existir. Corta antes del cast `::uuid`
+ * de Postgres, que responde 22P02 y acabaría en un 500.
+ */
+function assertProductId(productId: string): void {
+  if (!isUuid(productId)) {
+    throw new CatalogError('store_product_not_found', 'Producto no encontrado.', 404);
+  }
+}
+
+function assertVariantId(variantId: string): void {
+  if (!isUuid(variantId)) {
+    throw new CatalogError('variant_not_found', 'Variante no encontrada.', 404);
+  }
+}
+
 async function getMasterForStore(masterProductId: string | null | undefined): Promise<Row | null> {
   if (!masterProductId) return null;
   const sql = requirePlatformSql();
@@ -119,6 +135,9 @@ export async function createStoreProductCatalog(
   input: StoreProductInput,
 ): Promise<Row> {
   await requireStoreAccess(userId, storeId);
+  if (input.masterProductId && !isUuid(input.masterProductId)) {
+    throw new CatalogError('invalid_product', 'El producto maestro indicado no existe.', 400);
+  }
   const sql = requirePlatformSql();
 
   const master = await getMasterForStore(input.masterProductId ?? null);
@@ -262,6 +281,7 @@ export async function updateStoreProductCatalog(
   },
 ): Promise<Row> {
   await requireStoreAccess(userId, storeId);
+  assertProductId(productId);
   const sql = requirePlatformSql();
 
   if (patch.priceCents !== undefined && patch.priceCents !== null) {
@@ -304,6 +324,7 @@ export async function addStoreVariant(
   input: CatalogVariantInput,
 ): Promise<Row> {
   await requireStoreAccess(userId, storeId);
+  assertProductId(productId);
   const sql = requirePlatformSql();
 
   const productRows = await sql`
@@ -399,6 +420,8 @@ export async function updateStoreVariant(
   patch: { sku?: string | null; priceCents?: number | null; active?: boolean | null; archived?: boolean },
 ): Promise<Row> {
   await requireStoreAccess(userId, storeId);
+  assertProductId(productId);
+  assertVariantId(variantId);
   const sql = requirePlatformSql();
 
   if (patch.priceCents !== undefined && patch.priceCents !== null) {
@@ -462,6 +485,7 @@ export async function adjustStoreVariantStock(
   reason: string,
 ): Promise<{ onHand: number; reserved: number; available: number }> {
   await requireStoreAccess(userId, storeId);
+  assertProductId(productId);
   if (!Number.isInteger(delta) || delta === 0) {
     throw new CatalogError('invalid_stock_delta', 'El ajuste debe ser un entero distinto de 0.');
   }

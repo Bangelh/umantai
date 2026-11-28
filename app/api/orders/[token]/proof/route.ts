@@ -6,11 +6,10 @@
  * su reserva esté viva: subir un comprobante a un pedido vencido no reserva
  * nada y confundiría a la tienda.
  *
- * La imagen pasa por el mismo almacenamiento que los logos (`media_assets`), con
- * el scope de banner de la tienda: la restricción vigente de `media_assets` no
- * tiene un scope propio para comprobantes y no vale la pena migrarla solo por
- * una etiqueta. La captura pertenece a la tienda y se sirve por `/api/media`,
- * igual que su logo.
+ * La imagen se guarda como media PRIVADA (`private/…`): no se sirve por
+ * `/api/media`, que es público e inmutable. Sólo la lee la tienda dueña del
+ * pedido, desde la ruta autenticada de su panel. El comprador no necesita
+ * volver a verla: ya sabe qué captura subió.
  */
 
 import { NextResponse, after } from 'next/server';
@@ -20,6 +19,7 @@ import { platformErrorResponse } from '@/lib/platform-api.server';
 import { requirePlatformSql } from '@/lib/platform-db.server';
 import { rateLimitGate } from '@/lib/rate-limit-http.server';
 import { putImage } from '@/lib/storage.server';
+import { paymentProofRoute } from '@/lib/payment-proof';
 import { notifyPaymentProofSafely } from '@/lib/notifications.server';
 import { notifyStorePaymentProofSafely } from '@/lib/whatsapp.server';
 
@@ -107,6 +107,7 @@ export async function POST(request: Request, context: RouteContext) {
 
     const media = await putImage({
       scope: 'store_banner',
+      visibility: 'private',
       file,
       userId: null,
       storeId,
@@ -118,7 +119,8 @@ export async function POST(request: Request, context: RouteContext) {
       UPDATE orders
          SET metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object(
                'paymentProof', jsonb_build_object(
-                 'url', ${media.url}::text,
+                 'key', ${media.key}::text,
+                 'url', ${paymentProofRoute(storeId, order.id)}::text,
                  'uploadedAt', to_jsonb(NOW()),
                  'status', 'submitted'
                )
@@ -146,7 +148,8 @@ export async function POST(request: Request, context: RouteContext) {
       ]);
     });
 
-    return NextResponse.json({ ok: true, proofUrl: media.url }, { status: 201 });
+    // La URL del comprobante no sale de acá: es privada y sólo la tienda la lee.
+    return NextResponse.json({ ok: true }, { status: 201 });
   } catch (error) {
     return platformErrorResponse(error);
   }

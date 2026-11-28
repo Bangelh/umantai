@@ -15,6 +15,7 @@ import { CatalogError } from '@/lib/catalog';
 import { platformErrorResponse } from '@/lib/platform-api.server';
 import { requirePlatformSql } from '@/lib/platform-db.server';
 import { putImage } from '@/lib/storage.server';
+import { isUuid } from '@/lib/tenancy';
 import { requireStoreAccess } from '@/lib/stores.server';
 import { rateLimitGate } from '@/lib/rate-limit-http.server';
 import { consumeRateLimit } from '@/lib/rate-limit.server';
@@ -68,6 +69,9 @@ export async function POST(request: Request, context: RouteContext) {
       productId = String(form.get('productId') ?? '').trim();
       if (!productId) {
         throw new CatalogError('media_invalid_scope', 'productId es obligatorio para product_image.', 400);
+      }
+      if (!isUuid(productId)) {
+        throw new CatalogError('store_product_not_found', 'Producto no encontrado en esta tienda.', 404);
       }
       const rows = await sql`
         SELECT id FROM store_products

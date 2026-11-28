@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import { requireAdminAccess } from '@/lib/admin.server';
+import { isUuid } from '@/lib/tenancy';
 import { FREE_PLAN_CODE } from '@/lib/billing';
 import { cancelStoreSubscription, changeStorePlan } from '@/lib/billing/subscriptions.server';
-import { platformErrorResponse, readJsonBody } from '@/lib/platform-api.server';
+import { platformErrorResponse, readJsonBody, storeNotFoundResponse } from '@/lib/platform-api.server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -28,6 +29,7 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json({ error: 'planCode es obligatorio.', code: 'invalid_plan' }, { status: 400 });
   }
   const { storeId } = await context.params;
+  if (!isUuid(storeId)) return storeNotFoundResponse();
   const planCode = body.planCode.trim().toLowerCase();
   const reason = typeof body.reason === 'string' ? body.reason : 'platform_admin_change_plan';
 

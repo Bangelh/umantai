@@ -13,7 +13,8 @@
 import { NextResponse } from 'next/server';
 import { requireAdminAccess } from '@/lib/admin.server';
 import { logEvent } from '@/lib/observability.server';
-import { platformErrorResponse, readJsonBody } from '@/lib/platform-api.server';
+import { platformErrorResponse, readJsonBody, storeNotFoundResponse } from '@/lib/platform-api.server';
+import { isUuid } from '@/lib/tenancy';
 import { requirePlatformSql, toIsoString, toNumber } from '@/lib/platform-db.server';
 
 export const runtime = 'nodejs';
@@ -90,6 +91,8 @@ export async function PATCH(request: Request) {
       { status: 400 },
     );
   }
+
+  if (!isUuid(body.storeId)) return storeNotFoundResponse();
 
   try {
     const sql = requirePlatformSql();

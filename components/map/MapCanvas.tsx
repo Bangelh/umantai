@@ -87,7 +87,7 @@ export function MapCanvas({ center, marker, onMarkerChange, label, className }: 
       const container = containerRef.current;
       if (!container) return;
 
-      const maplibregl = (await import('maplibre-gl')).default;
+      const maplibregl = await import('maplibre-gl');
       if (cancelled || !containerRef.current) return;
 
       const map = new maplibregl.Map({
@@ -144,7 +144,7 @@ export function MapCanvas({ center, marker, onMarkerChange, label, className }: 
     async function sync() {
       const map = mapRef.current;
       if (!map) return;
-      const maplibregl = (await import('maplibre-gl')).default;
+      const maplibregl = await import('maplibre-gl');
       if (cancelled || !mapRef.current) return;
 
       if (!marker) {

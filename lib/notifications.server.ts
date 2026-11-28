@@ -517,11 +517,11 @@ function buildPaymentProofEmail(
   order: OrderWithItems,
   storeId: string,
   storeName: string,
-  proofUrl: string,
 ): PickupReadyEmail {
   const buyerName = readBuyerName(order) ?? 'tu cliente';
   const total = formatMoney(order.total, order.currency);
-  const absoluteProof = proofUrl.startsWith('http') ? proofUrl : `${appBaseUrl()}${proofUrl}`;
+  // La captura es privada: no se embebe en el correo, se abre desde el panel
+  // con la sesión de la tienda.
   const panelUrl = `${appBaseUrl()}/negocio/${storeId}/pedidos/${order.id}`;
 
   const html = `<!DOCTYPE html>
@@ -534,8 +534,7 @@ function buildPaymentProofEmail(
         Pedido <strong>${escapeHtml(order.orderNumber)}</strong> · ${escapeHtml(total)} en ${escapeHtml(storeName)}.
         Ábrelo, revisa la captura y confirma el pago para poder prepararlo.
       </p>
-      <p style="margin:0 0 24px;"><img src="${escapeHtml(absoluteProof)}" alt="Comprobante de pago" style="max-width:100%;border-radius:12px;border:1px solid #e4e4e7;" /></p>
-      <p style="margin:0;">
+      <p style="margin:0 0 24px;">
         <a href="${escapeHtml(panelUrl)}" style="display:inline-block;background:#111111;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:600;font-size:15px;">
           Revisar comprobante
         </a>
@@ -551,8 +550,7 @@ function buildPaymentProofEmail(
     `${buyerName} subió el comprobante del pedido ${order.orderNumber}`,
     '',
     `Total: ${total}`,
-    `Comprobante: ${absoluteProof}`,
-    `Revisar: ${panelUrl}`,
+    `Revisar el comprobante (requiere iniciar sesión): ${panelUrl}`,
   ].join('\n');
 
   return { subject: `Comprobante de pago · ${order.orderNumber}`, html, text };
@@ -753,7 +751,7 @@ export async function notifyPaymentProofSafely(
     const store = await resolveStoreRecipient(orderId);
     if (!store?.email) return { status: 'invalid_recipient' };
 
-    const email = buildPaymentProofEmail(order, store.storeId, store.storeName, proofUrl);
+    const email = buildPaymentProofEmail(order, store.storeId, store.storeName);
 
     const { data, error } = await withTimeout(
       getResendClient().emails.send(

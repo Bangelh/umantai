@@ -24,6 +24,11 @@
 import { randomUUID } from 'node:crypto';
 
 import { CatalogError } from './catalog';
+import {
+  PRIVATE_MEDIA_PREFIX,
+  isPrivateMediaKey,
+  isValidMediaKeyShape,
+} from './payment-proof';
 import { requirePlatformSql, toIsoString } from './platform-db.server';
 
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
@@ -101,7 +106,8 @@ function encodeKeyPath(key: string): string {
 }
 
 function mediaUrl(key: string): string {
-  if (mediaDriver() === 'r2') {
+  // Un asset privado nunca se expone por el dominio público del bucket.
+  if (!isPrivateMediaKey(key) && mediaDriver() === 'r2') {
     const base = process.env.R2_PUBLIC_BASE_URL?.trim().replace(/\/+$/, '');
     if (base) return `${base}/${encodeKeyPath(key)}`;
   }
@@ -109,7 +115,7 @@ function mediaUrl(key: string): string {
 }
 
 export function isValidMediaKey(key: string): boolean {
-  return /^[a-z0-9][a-z0-9/_.-]{7,180}$/.test(key) && !key.includes('..') && !key.includes('//');
+  return isValidMediaKeyShape(key);
 }
 
 // =============================================================================
@@ -134,7 +140,7 @@ async function hmacSha256(key: BufferSource, data: string): Promise<ArrayBuffer>
 }
 
 async function r2Request(
-  method: 'GET' | 'PUT',
+  method: 'GET' | 'PUT' | 'DELETE',
   key: string,
   body?: Uint8Array,
   contentType = 'application/octet-stream',
@@ -211,6 +217,8 @@ export interface PutImageInput {
   storeId?: string | null;
   storeProductId?: string | null;
   masterProductId?: string | null;
+  /** `private` = no se sirve por `/api/media` (p. ej. comprobantes de pago). */
+  visibility?: 'public' | 'private';
 }
 
 /**
@@ -253,8 +261,11 @@ export async function putImage(input: PutImageInput): Promise<StoredMedia> {
     throw new CatalogError('media_owner_required', 'La imagen necesita un dueño válido.', 400);
   }
 
-  const driver = mediaDriver();
-  const key = `${input.scope}/${owner}/${randomUUID()}.${format.extension}`;
+  // Los comprobantes no pueden quedar en un bucket público: se guardan en la
+  // base y se leen sólo por la ruta autenticada del pedido.
+  const isPrivate = input.visibility === 'private';
+  const driver: MediaDriver = isPrivate ? 'db' : mediaDriver();
+  const key = `${isPrivate ? PRIVATE_MEDIA_PREFIX : ''}${input.scope}/${owner}/${randomUUID()}.${format.extension}`;
 
   if (driver === 'r2') {
     await r2Request('PUT', key, bytes, format.mime);
@@ -318,6 +329,55 @@ export async function getMedia(key: string): Promise<{
     bytes: data instanceof Uint8Array ? data : new Uint8Array(data as ArrayBuffer),
     createdAt: toIsoString(row.created_at),
   };
+}
+
+/**
+ * Borra el objeto del bucket R2. Devuelve `false` si el objeto ya no existía.
+ *
+ * Lo usa `scripts/migrate-payment-proofs.ts` después de copiar el binario a la
+ * base: mientras el objeto siga en el bucket, su URL pública lo expone.
+ */
+export async function deleteMediaObject(key: string): Promise<boolean> {
+  if (!isValidMediaKey(key)) return false;
+  try {
+    await r2Request('DELETE', key);
+    return true;
+  } catch (error) {
+    if (error instanceof CatalogError && error.status === 404) return false;
+    throw error;
+  }
+}
+
+/**
+ * Lectura para `/api/media`: sólo assets públicos.
+ *
+ * Rechaza el prefijo `private/` y, por compatibilidad, cualquier key que algún
+ * pedido tenga registrada como comprobante de pago: los comprobantes subidos
+ * antes de este cambio viven bajo `store_banner/` y su URL quedó guardada en
+ * `orders.metadata.paymentProof.url`.
+ */
+export async function getPublicMedia(key: string): Promise<{
+  mime: string;
+  bytes: Uint8Array;
+  createdAt: string;
+} | null> {
+  if (!isValidMediaKey(key) || isPrivateMediaKey(key)) return null;
+
+  // Solo los banners pueden ser comprobantes antiguos; el resto de las keys
+  // (logos, productos) no paga el costo de esta consulta.
+  if (key.startsWith('store_banner/')) {
+    const sql = requirePlatformSql();
+    const rows = (await sql`
+      SELECT 1
+        FROM orders
+       WHERE metadata -> 'paymentProof' ->> 'key' = ${key}
+          OR right(metadata -> 'paymentProof' ->> 'url', ${key.length + 1}::int) = ${'/' + key}
+       LIMIT 1
+    `) as Array<Record<string, unknown>>;
+    if (rows[0]) return null;
+  }
+
+  return getMedia(key);
 }
 
 /** Archiva el asset (nunca borra el binario si pudo quedar referenciado). */
