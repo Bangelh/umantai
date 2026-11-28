@@ -67,6 +67,17 @@ export function platformErrorResponse(error: unknown): NextResponse {
   );
 }
 
+/**
+ * 404 uniforme para un `storeId` que no puede existir (formato inválido).
+ * Se usa en las rutas que no pasan por `requireStoreAccess`.
+ */
+export function storeNotFoundResponse(): NextResponse {
+  return NextResponse.json(
+    { error: 'Tienda no encontrada.', code: 'store_not_found' },
+    { status: 404 },
+  );
+}
+
 /** Lee un JSON con límite defensivo de tamaño. */
 export async function readJsonBody<T>(request: Request, maxBytes = 32_768): Promise<T | null> {
   const length = Number(request.headers.get('content-length') ?? '0');

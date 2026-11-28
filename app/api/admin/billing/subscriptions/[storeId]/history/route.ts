@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { requireAdminAccess } from '@/lib/admin.server';
+import { isUuid } from '@/lib/tenancy';
 import { getStoreBillingView, listAdminEventsForStore } from '@/lib/billing/subscriptions.server';
-import { platformErrorResponse } from '@/lib/platform-api.server';
+import { platformErrorResponse, storeNotFoundResponse } from '@/lib/platform-api.server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,6 +18,8 @@ export async function GET(request: Request, context: RouteContext) {
     return NextResponse.json({ error: access.message, code: access.code }, { status: access.status });
   }
   const { storeId } = await context.params;
+  if (!isUuid(storeId)) return storeNotFoundResponse();
+
   try {
     const [billing, events] = await Promise.all([
       getStoreBillingView(storeId),

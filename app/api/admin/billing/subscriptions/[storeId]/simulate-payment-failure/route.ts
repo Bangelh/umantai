@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
 import { requireAdminAccess } from '@/lib/admin.server';
+import { isUuid } from '@/lib/tenancy';
 import { BillingError } from '@/lib/billing';
 import { markSubscriptionPaymentFailed } from '@/lib/billing/subscriptions.server';
 import { isProductionRuntime } from '@/lib/runtime-environment.server';
-import { platformErrorResponse, readJsonBody } from '@/lib/platform-api.server';
+import { platformErrorResponse, readJsonBody, storeNotFoundResponse } from '@/lib/platform-api.server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -36,6 +37,8 @@ export async function POST(request: Request, context: RouteContext) {
   }
   const body = await readJsonBody<Body>(request);
   const { storeId } = await context.params;
+  if (!isUuid(storeId)) return storeNotFoundResponse();
+
   try {
     const billing = await markSubscriptionPaymentFailed({
       storeId,
