@@ -1,6 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+
+import { translate } from '@/lib/i18n';
+import { resolveLocale, type Locale } from '@/lib/i18n/config';
 
 /**
  * Error de último recurso: cubre fallos del layout raíz, que ningún `error.tsx`
@@ -17,9 +20,14 @@ export default function GlobalError({
   error: Error & { digest?: string };
   unstable_retry: () => void;
 }) {
+  // `global-error` reemplaza al layout raíz: no hay I18nProvider montado, así
+  // que el idioma se resuelve del `lang` del documento ya renderizado.
+  const [locale, setLocale] = useState<Locale>('es');
+
   useEffect(() => {
     // El digest es el identificador que Next también deja en el log del servidor.
     console.error('[app] error no controlado', { digest: error.digest });
+    setLocale(resolveLocale(document.documentElement.lang));
   }, [error]);
 
   return (
@@ -33,12 +41,17 @@ export default function GlobalError({
         }}
       >
         <main style={{ maxWidth: 480, margin: '0 auto', padding: '18vh 24px', textAlign: 'center' }}>
-          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 600 }}>Algo salió mal</h1>
+          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 600 }}>
+            {translate(locale, 'error.globalTitle')}
+          </h1>
           <p style={{ marginTop: 12, fontSize: 14, lineHeight: 1.6, opacity: 0.75 }}>
-            No pudimos cargar esta página. Vuelve a intentarlo; si el problema continúa,
-            escríbenos
-            {error.digest ? ` e indica el código ${error.digest}` : ''}.
+            {translate(locale, 'error.globalBody')}
           </p>
+          {error.digest ? (
+            <p style={{ marginTop: 8, fontSize: 12, opacity: 0.7 }}>
+              {translate(locale, 'error.globalDigest', { digest: error.digest })}
+            </p>
+          ) : null}
           <button
             type="button"
             onClick={() => unstable_retry()}
@@ -53,7 +66,7 @@ export default function GlobalError({
               cursor: 'pointer',
             }}
           >
-            Reintentar
+            {translate(locale, 'error.globalRetry')}
           </button>
         </main>
       </body>
