@@ -15,6 +15,8 @@ export const onRequestError: Instrumentation.onRequestError = async (error, requ
   try {
     const { logError } = await import('./lib/observability.server');
     const requestIdHeader = request.headers['x-request-id'];
+    // En esta versión el parámetro llega como `unknown`: el digest es opcional.
+    const digest = (error as { digest?: unknown }).digest;
 
     logError('unhandled_request_error', error, {
       requestId: Array.isArray(requestIdHeader) ? requestIdHeader[0] : requestIdHeader,
@@ -22,7 +24,7 @@ export const onRequestError: Instrumentation.onRequestError = async (error, requ
       routeType: context.routeType,
       routerKind: context.routerKind,
       method: request.method,
-      digest: error.digest,
+      digest: typeof digest === 'string' ? digest : undefined,
     });
   } catch {
     // Sin observabilidad disponible: se pierde el evento, no la respuesta.
