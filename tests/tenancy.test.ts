@@ -7,6 +7,7 @@ import {
   isReservedStoreName,
   canManageStoreMembers,
   canOperateStore,
+  isUuid,
   normalizeStoreSlug,
   roleAtLeast,
   storeProductPath,
@@ -85,6 +86,15 @@ test('errores de tenancy traen status HTTP coherente', () => {
 
 test('rutas públicas de tienda y producto', () => {
   assert.equal(storeProductPath('telas-del-sur', 'tela-lino'), '/telas-del-sur/p/tela-lino');
+});
+
+test('isUuid sólo acepta el formato UUID', () => {
+  assert.equal(isUuid('c0edaef2-99d8-401a-9eaf-4b2897af2972'), true);
+  assert.equal(isUuid('00000000-0000-0000-0000-000000000000'), true);
+  assert.equal(isUuid('C0EDAEF2-99D8-401A-9EAF-4B2897AF2972'), true);
+  assert.equal(isUuid('no-es-uuid'), false);
+  assert.equal(isUuid('c0edaef2-99d8-401a-9eaf'), false);
+  assert.equal(isUuid(''), false);
 });
 
 test('un storeId que no es UUID responde 404 sin llegar a la base', async () => {
