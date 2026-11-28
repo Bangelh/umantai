@@ -86,3 +86,14 @@ test('errores de tenancy traen status HTTP coherente', () => {
 test('rutas públicas de tienda y producto', () => {
   assert.equal(storeProductPath('telas-del-sur', 'tela-lino'), '/telas-del-sur/p/tela-lino');
 });
+
+test('un storeId que no es UUID responde 404 sin llegar a la base', async () => {
+  // El portero debe cortar antes del `WHERE s.id = $1::uuid`: si el id llegara
+  // a Postgres, el error 22P02 se traduciría en un 500 en vez de un 404.
+  const { requireStoreAccess } = await import('../lib/stores.server');
+  await assert.rejects(
+    () => requireStoreAccess('usuario-de-prueba', 'no-es-un-uuid'),
+    (error: unknown) =>
+      error instanceof TenancyError && error.code === 'store_not_found' && error.status === 404,
+  );
+});
