@@ -33,7 +33,13 @@ export async function GET(_request: Request, context: RouteContext) {
       headers: {
         'Content-Type': media.mime,
         'Content-Length': String(media.bytes.byteLength),
-        'Cache-Control': 'public, max-age=31536000, immutable',
+        // La key cambia cuando cambia la imagen: se puede cachear para siempre.
+        // `s-maxage` es lo que hace que un CDN compartido (Netlify) guarde la
+        // respuesta; sin él cada visitante vuelve a invocar la función.
+        'Cache-Control': 'public, max-age=31536000, s-maxage=31536000, immutable',
+        // Netlify usa esta cabecera para su CDN y la elimina antes de responder
+        // al navegador. `durable` mantiene la entrada entre deploys.
+        'Netlify-CDN-Cache-Control': 'public, s-maxage=31536000, durable',
         'X-Content-Type-Options': 'nosniff',
       },
     });

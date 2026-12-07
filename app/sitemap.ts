@@ -4,8 +4,10 @@ import { businessConfig } from '@/config/business';
 import { LEGAL_SLUGS } from '@/lib/legal';
 import { getPlatformSql } from '@/lib/platform-db.server';
 
-// El catálogo de tiendas cambia en runtime; no se congela en el build.
-export const dynamic = 'force-dynamic';
+// El sitemap sí puede ser ISR: no usa cookies ni headers (no pasa por el layout
+// raíz). Se regenera cada hora en vez de consultar Postgres en cada visita de un
+// crawler; si el build no alcanza la base, se rellena en el primer request.
+export const revalidate = 3600;
 
 /**
  * sitemap.xml — páginas públicas indexables.

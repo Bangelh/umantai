@@ -10,6 +10,7 @@
  */
 
 import type { Metadata } from 'next';
+import { unstable_cache } from 'next/cache';
 import { DiscoveryHome } from '@/app/components/discovery/DiscoveryHome';
 import { AuroraBackdrop } from '@/components/ui/AuroraBackdrop';
 import type { DiscoveryResponse } from '@/lib/discovery';
@@ -50,17 +51,32 @@ const EMPTY: DiscoveryResponse = {
   },
 };
 
-async function loadInitial(): Promise<DiscoveryResponse> {
-  if (!isPlatformDbConfigured()) return EMPTY;
-
-  try {
-    const { products, stores, total } = await searchDiscovery({
+/**
+ * Lectura inicial del home cacheada 60 s.
+ *
+ * La RUTA no puede ser ISR: el layout raíz lee cookies (locale/tema) y la CSP
+ * lleva un nonce por request, así que Next renderiza dinámicamente. Lo que se
+ * cachea es la consulta a Postgres —la parte cara del render— y el resultado es
+ * el mismo para todos los visitantes que caen en la home sin filtros.
+ */
+const loadHomeDiscovery = unstable_cache(
+  () =>
+    searchDiscovery({
       q: '',
       location: null,
       radiusKm: DEFAULT_RADIUS_KM,
       limit: 30,
       offset: 0,
-    });
+    }),
+  ['home-discovery'],
+  { revalidate: 60, tags: ['public-catalog'] },
+);
+
+async function loadInitial(): Promise<DiscoveryResponse> {
+  if (!isPlatformDbConfigured()) return EMPTY;
+
+  try {
+    const { products, stores, total } = await loadHomeDiscovery();
 
     return {
       products,
