@@ -56,28 +56,37 @@ const ENV_PREFIXES = ['BANGELH_', 'UMANTAI_URL_', 'UMANTAI_'] as const;
  * Lee la configuración tolerando los prefijos que inyecta Vercel
  * (`BANGELH_`, `UMANTAI_URL_`, `UMANTAI_`), igual que `getPrefixedEnv`.
  *
+ * Acepta `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` y los nombres
+ * `KV_REST_API_URL`/`KV_REST_API_TOKEN` que inyecta la integración de Vercel
+ * Marketplace (el mismo Upstash por REST).
+ *
  * Devuelve `null` si falta alguna de las dos variables: con sólo una, el
  * rate limit seguiría en memoria silenciosamente, así que se avisa.
  */
 export function resolveRateLimitRedisConfig(
   env: Record<string, string | undefined> = process.env,
 ): RateLimitRedisConfig | null {
-  const read = (key: string): string | undefined => {
-    if (env[key]) return env[key];
-    for (const prefix of ENV_PREFIXES) {
-      const value = env[`${prefix}${key}`];
-      if (value) return value;
+  const read = (...keys: string[]): string | undefined => {
+    for (const key of keys) {
+      if (env[key]) return env[key];
+      for (const prefix of ENV_PREFIXES) {
+        const value = env[`${prefix}${key}`];
+        if (value) return value;
+      }
     }
     return undefined;
   };
 
-  const url = read('UPSTASH_REDIS_REST_URL');
-  const token = read('UPSTASH_REDIS_REST_TOKEN');
+  // `UPSTASH_*` es el nombre documentado; la integración de Vercel Marketplace
+  // inyecta `KV_*`, así que se aceptan ambos.
+  const url = read('UPSTASH_REDIS_REST_URL', 'KV_REST_API_URL');
+  const token = read('UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_TOKEN');
 
   if (!url && !token) return null;
   if (!url || !token) {
     console.warn(
-      '⚠️  Rate limit: se definió sólo una de UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN. ' +
+      '⚠️  Rate limit: se definió sólo una de UPSTASH_REDIS_REST_URL / KV_REST_API_URL ' +
+        'y su token (UPSTASH_REDIS_REST_TOKEN / KV_REST_API_TOKEN). ' +
         'Se mantiene el límite en memoria (por instancia).',
     );
     return null;

@@ -162,6 +162,15 @@ test('la configuración de Redis acepta prefijos de Vercel y exige ambos valores
     }),
     { url: 'https://redis.test', token: 'token' },
   );
+
+  // La integración Upstash del Marketplace inyecta KV_*.
+  assert.deepEqual(
+    resolveRateLimitRedisConfig({
+      KV_REST_API_URL: 'https://kv.test/',
+      KV_REST_API_TOKEN: 'kv-token',
+    }),
+    { url: 'https://kv.test', token: 'kv-token' },
+  );
 });
 
 interface RecordedCall {
