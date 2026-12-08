@@ -1,218 +1,149 @@
-# Despliegue en Netlify + Supabase
+# Despliegue en Vercel + Neon
 
-Runbook del hosting. **Netlify publica la rama `main`.**
+Runbook del hosting. **Vercel publica la producción y Neon guarda la base.**
 
-- Ramas del repo: `main` (lo que ve el público) y `dev` (trabajo diario). Todo cambio se hace en `dev` y se prueba en el Deploy Preview de su PR antes de pasar a `main` (sección 6a).
-- Flujo: `dev` → pull request en borrador (preview gratis) → merge a `main` → deploy de producción.
-- Los Deploy Previews **no consumen créditos** (verificado); solo producción (15 por deploy) y el tráfico. No se usan branch deploys.
-- Next 16 + Payload 3 corren nativos en el runtime de Next de Netlify. El adaptador se instala solo.
+- Ramas del repo: `main` (lo que ve el público) y `dev` (trabajo diario). Todo cambio se hace en `dev`; nunca directo en `main`.
+- El plan es **Vercel Hobby**: no se duerme por inactividad, así que `umantai.com` responde siempre.
+- La base es **Neon** (Postgres 17). Neon sí suspende el cómputo tras un rato sin tráfico y despierta en el primer request (cientos de milisegundos), que es aceptable aquí.
+- El despliegue de producción se hace **con la CLI**, no con git: `vercel.json` fija `git.deploymentEnabled: false`.
 
 ## 1. Cuentas y CLIs
 
-Las tres CLIs se usan con `npx`, no hace falta instalarlas globalmente. Cada login abre el navegador **una vez** y deja la sesión guardada en tu usuario de Windows:
-
 ```bash
-npx netlify-cli login
-npx supabase login
-npx wrangler login
+npx vercel login          # una vez; la sesión queda guardada
+npx vercel whoami         # usuario autenticado
+npx vercel teams ls       # scope donde vive el proyecto
 ```
 
-Verificación:
+Para la base se usa `neonctl` (o la consola de Neon):
 
 ```bash
-npx netlify-cli status     # "Logged in as ..."
-npx supabase projects list # tabla, no error de token
-npx wrangler whoami        # cuenta y account id
+npx neonctl auth
+npx neonctl projects list
 ```
 
-## 2. Base de datos (Supabase)
+## 2. Base de datos (Neon)
 
-```bash
-npx supabase orgs list                     # elegir organización
-npx supabase projects create umantai-staging \
-  --org-id <ORG_ID> --region sa-east-1 --db-password '<PASSWORD>'
-```
+Proyecto **`UmantaiNeon`** (`weathered-resonance-10538308`), región `aws-us-east-1`, base `neondb`, Postgres 17.
 
-Región `sa-east-1` (São Paulo) es la más cercana a Perú.
+Neon entrega dos cadenas, y no son intercambiables:
 
-Credenciales en **Project Settings → Database**:
-
-| Uso | Puerto | Modo | Variable |
-|---|---|---|---|
-| Runtime (Next, Payload, Better Auth) | 6543 | transaction (pooler) | `DATABASE_URL`, `POSTGRES_URL` |
-| Migraciones, seeds, dumps | 5432 | directa o session | `POSTGRES_URL_NON_POOLING` |
+| Uso | Host | Variable |
+|---|---|---|
+| Runtime (app, Better Auth, imágenes) | `...-pooler...neon.tech` | `POSTGRES_URL`, `DATABASE_URL` |
+| Migraciones, seeds, dumps, Payload | `ep-....neon.tech` (directa) | `POSTGRES_URL_NON_POOLING` |
 
 Reglas que no se negocian en serverless:
 
-- `PGPOOL_MAX=1` y `PGBETTER_AUTH_POOL_MAX=1`. Cada instancia de función abre una sola conexión; el pooler multiplexa.
-- El pooler de transacción **no soporta prepared statements**: el driver `pg` no los usa por defecto, no agregar `statement_cache_size`.
-- Las migraciones **nunca** por 6543.
+- `PGPOOL_MAX=1`. Cada instancia de función abre una sola conexión TCP; el resto lo multiplexa el pooler.
+- Las migraciones **nunca** van por el pooler: usan la cadena directa.
+- El runtime usa el driver HTTP de Neon automáticamente (`lib/db-driver.server.ts` elige Neon cuando el host termina en `.neon.tech`). No hace falta fijar `DB_DRIVER`; si se fija, debe ser `neon`.
 
-## 3. Imágenes
+## 3. Variables de entorno (Vercel → Production)
 
-Dos opciones, y para staging sin tarjeta conviene la primera:
+Se cargan en **Project → Settings → Environment Variables** (Production). Nunca se commitean valores; `.env.example` documenta los nombres.
 
-| Driver | Requisitos | Costo |
-|---|---|---|
-| `db` (por defecto) | ninguno: los binarios van a `media_assets` (`bytea`) | consume los 500 MB de Supabase |
-| `r2` | bucket + token de Cloudflare R2 | 10 GB gratis, pero Cloudflare **pide tarjeta** para habilitar R2 |
+| Grupo | Variables |
+|---|---|
+| Base de datos | `POSTGRES_URL`, `DATABASE_URL`, `POSTGRES_URL_NON_POOLING`, `PGPOOL_MAX=1` |
+| Entorno | `APP_ENV=production`, `NEXT_PUBLIC_SITE_URL=https://umantai.com`, `NEXT_PUBLIC_SERVER_URL`, `NEXT_PUBLIC_APP_URL`, `BETTER_AUTH_URL=https://umantai.com` |
+| Secretos | `PAYLOAD_SECRET`, `BETTER_AUTH_SECRET`, `CRON_SECRET` (32 bytes aleatorios cada uno) |
+| Pagos | `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET`, `BILLING_PROVIDER=mercadopago` |
+| Correo | `RESEND_API_KEY` |
+| Imágenes | `MEDIA_DRIVER=db` (los binarios van a `media_assets`; pasar a `r2` si crece) |
+| WhatsApp | `NEXT_PUBLIC_WHATSAPP_SUPPORT_PHONE`, `NEXT_PUBLIC_WHATSAPP_SALES_PHONE` y sus mensajes |
 
-Arrancar con `MEDIA_DRIVER=db` y pasar a `r2` solo si las imágenes se acercan al límite. R2 se habilita así:
+`APP_ENV=production` es lo que habilita indexación, cookies seguras y verificación de correo. Sin él, el sitio se comporta como staging.
 
-```bash
-npx wrangler r2 bucket create umantai-staging
-npx wrangler r2 bucket domain add umantai-staging --domain media-staging.umantai.com  # opcional
-```
+## 4. Esquema
 
-El token de R2 (Access Key ID + Secret) se crea en **R2 → Manage R2 API Tokens** con permiso *Object Read & Write* sobre ese bucket. El código firma SigV4 con Web Crypto (`lib/storage.server.ts`), sin SDK.
-
-## 4. Sitio en Netlify
-
-```bash
-npx netlify-cli sites:create --name umantai-staging
-npx netlify-cli link            # elegir el sitio recién creado
-```
-
-`netlify.toml` ya define build (`npm run build`), publish (`.next`), Node 22 y `APP_ENV=staging` en branch deploys y previews: así no se indexan ni activan las salvaguardas de producción. El contexto **production** —la rama `main`, que sirve `umantai.com`— lleva `APP_ENV=production` en las variables del sitio, que es lo que habilita indexación, cookies seguras y verificación de correo.
-
-Variables (una por una, o `--json` para cargar un archivo):
+Dos juegos de migraciones, en este orden:
 
 ```bash
-npx netlify-cli env:set DATABASE_URL 'postgresql://...:6543/postgres?pgbouncer=true&sslmode=require'
-npx netlify-cli env:set POSTGRES_URL_NON_POOLING 'postgresql://...:5432/postgres?sslmode=require'
-npx netlify-cli env:set PGPOOL_MAX 1
-npx netlify-cli env:set PGBETTER_AUTH_POOL_MAX 1
-npx netlify-cli env:set APP_ENV staging --context deploy-preview --force
-# El deploy de la rama de producción (hoy `main`) usa el contexto *production*.
-# Netlify no hereda el APP_ENV de netlify.toml hacia ese contexto: se fija en el sitio.
-npx netlify-cli env:set APP_ENV production --context production --force
-npx netlify-cli env:set PAYLOAD_SECRET "$(openssl rand -hex 32)"
-npx netlify-cli env:set BETTER_AUTH_SECRET "$(openssl rand -hex 32)"
-npx netlify-cli env:set CRON_SECRET "$(openssl rand -hex 32)"
-# La URL exacta del branch deploy aparece en Deploys y en `npx netlify-cli status`.
-# Patrón: https://<rama-con-guiones>--<sitio>.netlify.app
-npx netlify-cli env:set NEXT_PUBLIC_SITE_URL 'https://umantai.com'
-npx netlify-cli env:set BETTER_AUTH_URL 'https://umantai.com'
-npx netlify-cli env:set MEDIA_DRIVER db
-```
+# 1. Tablas de la plataforma (db/migrations/001…029, idempotentes)
+node --import tsx scripts/apply-migrations.ts
 
-El inventario completo está en `.env.example`. Las claves de Mercado Pago y Resend se cargan cuando existan las de staging; sin ellas el checkout queda deshabilitado, no roto.
-
-## 5. Esquema y datos
-
-Con `POSTGRES_URL_NON_POOLING` apuntando a Supabase (puerto 5432) y `APP_ENV=staging` en la máquina local (`apply-migrations.ts` se niega a correr con `production`):
-
-```bash
-# 1. Tablas de la plataforma (27 migraciones idempotentes, en orden)
-PREFIXES=$(ls db/migrations | grep -E '^[0-9]{3}_.*\.sql$' | grep -v '\.down\.sql$' | cut -d_ -f1 | sort -u | tr '\n' ' ')
-node --import tsx scripts/apply-migrations.ts $PREFIXES
-
-# 2. Tablas de Payload (migrations/20261001_171717_initial)
+# 2. Tablas de Payload, aisladas en el esquema `payload`
 npm run payload:migrate
 
-# 3. Datos de prueba (idempotentes)
+# 3. Datos de prueba / demo (idempotentes)
 npm run seed:platform
 npm run seed:inventory
 ```
 
-`apply-migrations.ts` se niega a correr con `APP_ENV=production` salvo `--allow-production`. No usar esa bandera acá.
+- `apply-migrations.ts` se niega a correr con `APP_ENV=production` salvo `--allow-production`.
+- **Payload vive en su propio esquema (`payload`), no en `public`.** Su colección `users` (login del CMS) chocaría con `users` de Better Auth (`db/migrations/012_auth.sql`). El adaptador se configura con `schemaName: 'payload'` en `payload.config.ts`, y las migraciones de `migrations/` califican cada tabla (`"payload"."products"`, etc.).
+- La migración inicial de Payload crea el esquema si no existe, así que se puede aplicar sobre una base vacía.
 
-## 6. Primer deploy (build remoto obligatorio)
+## 5. Publicar
 
-El build **tiene que correr en Linux**. En Windows, `netlify deploy --build` falla al empaquetar el handler de `proxy.ts`:
-
-```
-file:///PROYECTOS/Umantai/C:/PROYECTOS/Umantai/.netlify/edge-functions/.../middleware.js
-Cannot find module './webpack-runtime.js'
-```
-
-Es un bug de rutas del empaquetador de edge functions, no del código. Por eso el sitio se conecta al repo y construye en Netlify:
-
-1. **Project configuration → Build & deploy → Link repository** → GitHub → `Bangelh/umantai`.
-2. Dejar la rama de producción del sitio en `main` (**Project configuration → Developer settings → Continuous deployment → Branches and deploy contexts**).
-3. Push y listo: Netlify ejecuta `npm run build` en Linux e incluye el handler del proxy.
+El proyecto se llama **`umantai`** en el team `juancallerosales19-gmailcoms-projects`. El link local vive en `.vercel/project.json` (gitignored).
 
 ```bash
-git push origin main
+npx vercel link --yes            # solo la primera vez, o tras mover el proyecto
+npx vercel --prod --archive=tgz  # build remoto + deploy de producción
 ```
 
-`npx netlify-cli api updateSite` **no** cambia estos ajustes: responde 200 y deja `build_settings.repo_branch` y `custom_domain` como estaban. Con un personal access token, el `PATCH https://api.netlify.com/api/v1/sites/<site_id>` directo sí los aplica.
+- **`--archive=tgz` es obligatorio.** Sin él la CLI sube archivo por archivo y el deploy tarda muchísimo con conexiones lentas.
+- **`.vercelignore` es obligatorio.** Vercel rechaza subidas de más de 15 000 archivos (`files should NOT have more than 15000 items`); el archivo excluye `.tools`, `.agents`, `.next`, `.env*`, `node_modules` y cachés locales.
+- El build corre en Linux (Vercel), no en Windows: el empaquetado de `proxy.ts` falla localmente por rutas.
+- Región: `iad1` (`vercel.json`). Neon está en `us-east-1`, así que la función y la base quedan en la misma zona.
+
+Verificación después de publicar:
+
+```bash
+curl -s https://umantai.com/api/health
+# {"ok":true,...,"environment":"production","database":{"reachable":true,"type":"neon"}}
+```
+
+Luego, a mano: `/` (home), `/<tienda>` (vitrina), `/negocio/<storeId>` (panel), `/admin` (bandeja), `/cms` (Payload) e `/ingresar`.
+
+## 6. Dominio `umantai.com`
+
+La zona DNS sigue en **Cloudflare** (`cloe.ns.cloudflare.com`, `vern.ns.cloudflare.com`); no se delega a Vercel.
+
+Registros que Vercel pide (Project → Domains, o `npx vercel domains verify umantai.com`):
+
+| Tipo | Nombre | Valor | Proxy |
+|---|---|---|---|
+| CNAME | `@` | `6f93b661839162ea.vercel-dns-017.com` | DNS only |
+| CNAME | `www` | `6f93b661839162ea.vercel-dns-017.com` | DNS only |
+
+- El apex como CNAME funciona porque Cloudflare hace *CNAME flattening*; Vercel lo verifica como `A`.
+- El proxy naranja debe quedar **desactivado**: con proxy, Let's Encrypt no valida el dominio.
+- `www` responde 308 hacia `https://umantai.com` (redirect configurado en el proyecto).
+- **No tocar los registros de correo**: `send`, `rsend`, `resend._domainkey` y `_dmarc` son de Resend/Railway y no tienen relación con el hosting.
 
 Verificación:
 
 ```bash
-curl -s https://umantai-staging.netlify.app/api/health
-# {"ok":true,...,"environment":"staging","database":{"reachable":true}}
+npx vercel domains verify umantai.com
+curl -sI https://umantai.com        # 200, certificado válido
+curl -sI https://www.umantai.com    # 308 → https://umantai.com/
 ```
 
-Luego, a mano: `/` (home), `/<tienda>` (vitrina), `/negocio/<storeId>` (panel), `/admin` (bandeja), login del dueño de las tiendas seed.
+## 7. CMS (`/cms`)
 
-### Alternativa sin conectar el repo
+- La app del sitio vive en `app/(site)` y el CMS en `app/(payload)`, cada uno con su layout raíz: Payload renderiza su propio `<html>` y no puede compartir el layout de la tienda.
+- La API REST de Payload está en `/api/payload/*`; `routes.api` en `payload.config.ts` debe coincidir con ese montaje.
+- El import map (`app/(payload)/cms/importMap.js`) se regenera con `npx payload generate:importmap` cuando se agregan componentes al admin.
+- El primer usuario del CMS se crea en `/cms/create-first-user`; `PAYLOAD_SECRET` firma su sesión.
 
-`.github/workflows/deploy-staging.yml` construye en Ubuntu y despliega con la CLI. Solo necesita `NETLIFY_AUTH_TOKEN` como secreto del repo (Settings → Secrets and variables → Actions), creado en Netlify → User settings → Applications → New access token. Mientras el secreto no exista, el workflow avisa y termina en verde sin desplegar.
+## 8. Cron
 
-## 6a. Probar cambios sin gastar créditos (verificado 2026-11-21)
-
-Con los créditos en cero, un **Deploy Preview** se construye igual y no consume créditos. El 2026-11-21, con el saldo agotado, el PR de `dev` publicó `https://deploy-preview-2--umantai-staging.netlify.app` en ~2 minutos con el commit `21f0043`.
-
-```bash
-git checkout dev
-git add -A && git commit -m "..."
-git push origin dev               # reconstruye el preview del PR de dev
-gh pr create --base main --head dev --draft   # una sola vez; queda abierto en borrador
-```
-
-1. Cada push a `dev` reconstruye el preview del PR; producción no se toca.
-2. La URL sigue el patrón `https://deploy-preview-<n>--umantai-staging.netlify.app`, con el número de PR.
-3. El contexto `deploy-preview` lleva `APP_ENV=staging`: no indexa y no activa salvaguardas de producción.
-4. El PR queda **en borrador** hasta que los cambios estén probados. **No mergear solo para probar**: el merge dispara el deploy de producción de 15 créditos, y es justamente el paso de `dev` a `main`.
-
-Un push a una rama **sin PR** no construye nada: `build_settings.allowed_branches` solo contiene `main`, y `netlify api updateSite` responde 200 sin aplicarlo (requiere personal access token y `PATCH /sites/<site_id>`).
-
-## 6b. Estado (2026-11-20)
-
-| Recurso | Valor |
-|---|---|
-| Sitio | `umantai-staging` (`66caef91-a2ff-4517-8d4f-ad9c0f011997`) · https://umantai-staging.netlify.app |
-| Proyecto Supabase | `gkxyacvciyudbmuztzjv` · São Paulo (`sa-east-1`) |
-| Pooler | `aws-1-sa-east-1.pooler.supabase.com` (6543 runtime · 5432 migraciones) |
-| Esquema | 26 migraciones SQL + `product_overrides`, `categories`, `brands` |
-| Datos | 1 tienda base (`umantai`, inactiva, 0 productos) · 0 pedidos · 1.892 distritos |
-| Deploy publicado | `6affe73a4b47df83e907a16a` · commit `fe5e493` (último deploy de `feat/railway-staging`) |
-| Protección | SSO de Netlify desactivado: sin eso el sitio respondía 401 antes de llegar a la app |
-
-Limpieza del 2026-11-20: se borraron las 4 tiendas demo (`bodega-la-esquina`, `hilos-y-estilo`, `telas-del-sur`, `ferreteria-central`) junto con sus productos, inventario y movimientos, en una sola transacción y con respaldo previo en `backups/supabase-before-cleanup-20261120.json` (gitignored). Queda solo la tienda base `umantai` (`00000000-0000-0000-0000-000000000001`), que es el `DEFAULT_STORE_ID` de `lib/stores.server.ts` y el default de varias columnas: no se borra ni se renombra.
-
-`umantai.com` todavía tiene el apex apuntando a Railway (`153.52.255.14`); la zona DNS vive en Cloudflare (`cloe.ns.cloudflare.com`, `vern.ns.cloudflare.com`). Ver sección 8.
-
-## 7. Cron
-
-`/api/cron/*` exige `Authorization: Bearer <CRON_SECRET>`. Se dispara desde GitHub Actions (`.github/workflows/cron-staging.yml`), no desde scheduled functions de Netlify: esas cobran cómputo y tienen 30 s.
-
-```bash
-gh secret set STAGING_URL --body 'https://<branch-deploy>.netlify.app'
-gh secret set CRON_SECRET  --body "$(openssl rand -hex 32)"   # el MISMO valor que en Netlify
-```
-
-## 8. Dominio `umantai.com`
-
-1. Netlify → **Domain management → Add a domain** → `umantai.com`, y `www.umantai.com` como alias. La zona **no** se delega a Netlify DNS: los nameservers se quedan en Cloudflare.
-2. Cloudflare → DNS de `umantai.com`: borrar el `A` del apex `153.52.255.14` (Railway, responde 404) y crear `A @ → 75.2.60.5`. El `www` va como `CNAME → umantai-staging.netlify.app`.
-3. Esperar el certificado (Netlify lo emite solo) y cambiar `NEXT_PUBLIC_SITE_URL` y `BETTER_AUTH_URL` a `https://umantai.com`, luego redeployar.
-4. El proxy naranja de Cloudflare sobre `www` estorba la validación de Let's Encrypt: dejarlo en DNS only hasta que el certificado esté activo.
-5. El contexto production ya lleva `APP_ENV=production`: `https://umantai.com` es indexable. Los branch deploys y deploy previews siguen en `staging` (noindex, sin salvaguardas de producción).
+`/api/cron/*` exige `Authorization: Bearer <CRON_SECRET>`. Lo dispara Vercel Cron (`vercel.json`, diario a las 03:00 UTC) y también puede dispararse desde GitHub Actions con el mismo secreto.
 
 ## 9. Riesgos conocidos
 
 | Riesgo | Impacto | Mitigación |
 |---|---|---|
-| Bundle de función > 250 MB sin comprimir | El deploy falla al empaquetar | Excluir binarios de `public/` o moverlos a R2 |
-| 300 créditos/mes compartidos | Se agotan y el sitio se suspende hasta el mes siguiente | Staging en branch deploy (0 créditos); vigilar consumo en el panel |
-| Supabase Free pausa tras 7 días sin actividad | Primer request tarda ~1 min o falla | El cron diario mantiene la base despierta |
-| 500 MB de base | Se llena con imágenes | `db` para staging y volumen bajo; migrar a `r2` (pide tarjeta) si crece |
-| Payload 3.85 + Next 16.2.6 | Funciona local; Netlify soporta Next 16 | No actualizar Next sin revisar el peer de `@payloadcms/next` |
-| `umantai.com` sigue apuntando a Railway | 404 en el dominio | Repuntar el apex en Cloudflare (sección 8) |
+| Upload de la CLI > 15 000 archivos | El deploy falla antes de construir | `.vercelignore` + `--archive=tgz` |
+| Neon Free suspende el cómputo sin tráfico | Primer request lento (~1 s) | Aceptable; el cron diario lo mantiene despierto |
+| `POSTGRES_URL` (pooler) en migraciones | Errores de prepared statements / timeouts | Migraciones solo con `POSTGRES_URL_NON_POOLING` |
+| `PAYLOAD_SECRET` ausente en producción | El build falla a propósito | Cargarlo en Production (32 bytes aleatorios) |
+| Imágenes en `media_assets` (`MEDIA_DRIVER=db`) | Consume almacenamiento de Neon | Pasar a `r2` cuando crezca |
+| `git.deploymentEnabled: false` | Un push no publica nada | Publicar siempre con `vercel --prod` |
 
 ## 10. Rollback
 
-Staging no tiene datos que preservar: borrar el sitio de Netlify y el proyecto de Supabase, o redeployar un commit anterior desde **Deploys → Deploy anterior → Publish deploy**. Producción no se ve afectada en ningún paso.
+Producción: **Vercel → Deployments → deployment anterior → Promote to Production**, o `npx vercel rollback`. La base no se revierte sola: si el cambio incluyó migraciones, aplicar el `.down.sql`/`migrate:down` correspondiente antes de promover.
