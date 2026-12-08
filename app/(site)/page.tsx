@@ -11,7 +11,7 @@
 
 import type { Metadata } from 'next';
 import { unstable_cache } from 'next/cache';
-import { DiscoveryHome } from '@/app/components/discovery/DiscoveryHome';
+import { DiscoveryHome } from '@/app/(site)/components/discovery/DiscoveryHome';
 import { AuroraBackdrop } from '@/components/ui/AuroraBackdrop';
 import type { DiscoveryResponse } from '@/lib/discovery';
 import { DEFAULT_RADIUS_KM } from '@/lib/geo';

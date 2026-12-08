@@ -48,49 +48,49 @@ const ALLOWED_FILES = new Map([
     'Es el diccionario es/en: acá VIVE el texto traducible, no es deuda pendiente.',
   ],
   [
-    'app/admin/productos/page.tsx',
+    'app/(site)/admin/productos/page.tsx',
     'Editor legacy del catálogo base del sitio (no es el marketplace). Se aísla en /admin/productos hasta retirarlo o migrarlo a i18n.',
   ],
-  ['app/admin/notes/page.tsx', 'Demo de notas Supabase, no forma parte del producto.'],
-  ['app/debug/supabase/page.tsx', 'Diagnóstico interno, no indexado ni visible al público.'],
-  ['app/debug/page.tsx', 'Diagnóstico interno de staging.'],
+  ['app/(site)/admin/notes/page.tsx', 'Demo de notas Supabase, no forma parte del producto.'],
+  ['app/(site)/debug/supabase/page.tsx', 'Diagnóstico interno, no indexado ni visible al público.'],
+  ['app/(site)/debug/page.tsx', 'Diagnóstico interno de staging.'],
   [
-    'app/legal/page.tsx',
+    'app/(site)/legal/page.tsx',
     'Los documentos legales solo existen en español (borrador pendiente de validación del negocio). Traducir el índice mezclaría idiomas en la misma página.',
   ],
   [
-    'app/legal/[slug]/page.tsx',
+    'app/(site)/legal/[slug]/page.tsx',
     'Contenido legal en español, con lang="es" explícito; se traduce cuando el negocio apruebe las versiones en inglés.',
   ],
   [
-    'app/opengraph-image.tsx',
+    'app/(site)/opengraph-image.tsx',
     'Imagen Open Graph generada en el servidor: texto fijo de marketing, no interfaz navegable.',
   ],
   [
-    'app/admin/kiosco/components/DeviceKeyGate.tsx',
+    'app/(site)/admin/kiosco/components/DeviceKeyGate.tsx',
     'Terminal de kiosco operado por personal en tienda: interfaz de un solo idioma (es).',
   ],
   [
-    'app/admin/kiosco/components/KioskPinPad.tsx',
+    'app/(site)/admin/kiosco/components/KioskPinPad.tsx',
     'Terminal de kiosco operado por personal en tienda: interfaz de un solo idioma (es).',
   ],
   [
-    'app/admin/kiosco/components/PinEntryPanel.tsx',
+    'app/(site)/admin/kiosco/components/PinEntryPanel.tsx',
     'Terminal de kiosco operado por personal en tienda: interfaz de un solo idioma (es).',
   ],
   [
-    'app/admin/kiosco/components/PickupResultOverlay.tsx',
+    'app/(site)/admin/kiosco/components/PickupResultOverlay.tsx',
     'Terminal de kiosco operado por personal en tienda: interfaz de un solo idioma (es).',
   ],
   [
-    'app/admin/kiosco/components/PreparationList.tsx',
+    'app/(site)/admin/kiosco/components/PreparationList.tsx',
     'Terminal de kiosco operado por personal en tienda: interfaz de un solo idioma (es).',
   ],
   [
-    'app/admin/kiosco/components/ReadyOrdersList.tsx',
+    'app/(site)/admin/kiosco/components/ReadyOrdersList.tsx',
     'Terminal de kiosco operado por personal en tienda: interfaz de un solo idioma (es).',
   ],
-  ['app/admin/kiosco/page.tsx', 'Terminal de kiosco operado por personal en tienda: es.'],
+  ['app/(site)/admin/kiosco/page.tsx', 'Terminal de kiosco operado por personal en tienda: es.'],
   [
     'lib/legal.ts',
     'Contenido de los documentos legales: solo existe en español hasta que el negocio apruebe las versiones en inglés (misma razón que app/legal/*).',

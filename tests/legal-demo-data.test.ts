@@ -93,12 +93,12 @@ test('el aviso visible es exactamente el exigido y aparece en cada página con d
   // Cada página con datos del titular debe mostrar el aviso y condicionarlo con
   // `isLegalDemoDataActive()` (la bandeja de reclamaciones lo recibe como prop).
   const pages: Array<[file: string, needles: string[]]> = [
-    ['../app/legal/page.tsx', ['LegalDemoNotice', 'isLegalDemoDataActive() && <LegalDemoNotice']],
-    ['../app/legal/[slug]/page.tsx', ['LegalDemoNotice', 'isLegalDemoDataActive() && <LegalDemoNotice']],
-    ['../app/libro-de-reclamaciones/page.tsx', ['demoData={isLegalDemoDataActive()}']],
-    ['../app/libro-de-reclamaciones/ComplaintPage.tsx', ['LegalDemoNotice', '{demoData &&']],
+    ['../app/(site)/legal/page.tsx', ['LegalDemoNotice', 'isLegalDemoDataActive() && <LegalDemoNotice']],
+    ['../app/(site)/legal/[slug]/page.tsx', ['LegalDemoNotice', 'isLegalDemoDataActive() && <LegalDemoNotice']],
+    ['../app/(site)/libro-de-reclamaciones/page.tsx', ['demoData={isLegalDemoDataActive()}']],
+    ['../app/(site)/libro-de-reclamaciones/ComplaintPage.tsx', ['LegalDemoNotice', '{demoData &&']],
     [
-      '../app/libro-de-reclamaciones/seguimiento/[code]/page.tsx',
+      '../app/(site)/libro-de-reclamaciones/seguimiento/[code]/page.tsx',
       ['LegalDemoNotice', 'isLegalDemoDataActive() && <LegalDemoNotice'],
     ],
     ['../components/legal/LegalDemoNotice.tsx', ['LEGAL_DEMO_NOTICE']],

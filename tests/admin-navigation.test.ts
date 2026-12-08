@@ -32,7 +32,7 @@ test('la demo de notas no está en el menú', () => {
 });
 
 test('/admin ya no es el editor legacy del catálogo', () => {
-  const page = read('app/admin/page.tsx');
+  const page = read('app/(site)/admin/page.tsx');
   // Se busca en el código, no en los comentarios que explican qué había antes.
   const code = page.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   assert.doesNotMatch(code, /Vercel Postgres/);
@@ -42,19 +42,19 @@ test('/admin ya no es el editor legacy del catálogo', () => {
 });
 
 test('el editor legacy vive en /admin/productos y se identifica como tal', () => {
-  const page = read('app/admin/productos/page.tsx');
+  const page = read('app/(site)/admin/productos/page.tsx');
   assert.match(page, /Catálogo del sitio/);
   assert.match(page, /catálogo base del sitio/);
 });
 
 test('el cliente no enlaza /kiosk', () => {
   assert.ok(!SHOP_NAV_LINKS.some((link) => link.href === '/kiosk'));
-  assert.doesNotMatch(read('app/components/MobileBottomNav.tsx'), /href: "\/kiosk"/);
-  assert.doesNotMatch(read('app/components/NavActions.tsx'), /href="\/kiosk"/);
+  assert.doesNotMatch(read('app/(site)/components/MobileBottomNav.tsx'), /href: "\/kiosk"/);
+  assert.doesNotMatch(read('app/(site)/components/NavActions.tsx'), /href="\/kiosk"/);
 });
 
 test('/kiosk redirige en vez de mostrar la demo falsa', () => {
-  const page = read('app/kiosk/page.tsx');
+  const page = read('app/(site)/kiosk/page.tsx');
   assert.match(page, /redirect\('\/'\)/);
   // Ya no es un componente interactivo con pedidos inventados.
   const code = page.replace(/\/\*[\s\S]*?\*\//g, '');

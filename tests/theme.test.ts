@@ -13,8 +13,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = process.cwd();
-const CSS = readFileSync(join(root, 'app/globals.css'), 'utf8');
-const LAYOUT = readFileSync(join(root, 'app/layout.tsx'), 'utf8');
+const CSS = readFileSync(join(root, 'app/(site)/globals.css'), 'utf8');
+const LAYOUT = readFileSync(join(root, 'app/(site)/layout.tsx'), 'utf8');
 const TOGGLE = readFileSync(join(root, 'components/theme/ThemeToggle.tsx'), 'utf8');
 
 function block(source: string, selector: string): string {
