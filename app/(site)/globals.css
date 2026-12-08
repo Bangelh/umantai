@@ -30,9 +30,12 @@
   /* Oscuro: #6a6a73 daba 3.4–3.7:1 sobre fondo/superficie (falla AA). */
   --um-muted: #8a8a93;
 
-  /* Líneas y marca */
+  /* Líneas y marca.
+     `--um-border` es separador decorativo (1.39:1 con el fondo: no aplica
+     1.4.11). `--um-border-strong` delimita controles, así que sí necesita 3:1
+     sobre fondo y superficie: #6a6a73 da 3.7:1 y 3.5:1. */
   --um-border: #2a2a2f;
-  --um-border-strong: #3a3a41;
+  --um-border-strong: #6a6a73;
   --um-brand: #ffffff;
 
   /* Estados */
@@ -64,13 +67,15 @@
   /* Claro: #7a7a83 daba 3.9:1 sobre #f7f7f5 (falla AA). */
   --um-muted: #6b6b74;
   --um-border: #e2e2df;
-  --um-border-strong: #cfcfca;
+  /* Controles: 3.4:1 sobre el fondo claro y 3.1:1 sobre superficie. */
+  --um-border-strong: #86868a;
   --um-brand: #16161a;
 
   /* Estados con contraste AA sobre fondo claro (los del tema oscuro se leen
      mal sobre blanco: verde/ámbar/rojo pastel). */
   --um-success: #047857;
-  --um-warning: #a16207;
+  /* #a16207 daba 4.04:1 sobre el fondo ámbar del aviso de staging (falla AA). */
+  --um-warning: #854d0e;
   --um-destructive: #b91c1c;
   --um-info: #1d4ed8;
   --um-accent-h: 168;

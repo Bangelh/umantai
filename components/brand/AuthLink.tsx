@@ -16,7 +16,7 @@ export async function AuthLink() {
     return (
       <Link
         href="/ingresar"
-        className="inline-flex h-9 items-center justify-center rounded-full border border-border-strong px-4 text-sm font-medium text-primary transition-colors hover:bg-surface-raised"
+        className="inline-flex h-11 items-center justify-center rounded-full border border-border-strong px-4 text-sm font-medium text-primary transition-colors hover:bg-surface-raised"
       >
         {t('nav.login')}
       </Link>

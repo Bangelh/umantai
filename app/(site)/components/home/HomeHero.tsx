@@ -22,8 +22,8 @@ export function HomeHero({ copy }: { copy: HomeHeroCopy }) {
   return (
     <section className="relative isolate overflow-hidden">
       <AuroraBackdrop />
-      <div className="relative mx-auto max-w-5xl px-4 pb-1 pt-12 sm:px-6 sm:pt-16">
-        <h1 className="max-w-2xl text-balance text-[2.1rem] font-semibold leading-[1.04] tracking-[-0.03em] sm:text-[3.4rem]">
+      <div className="relative mx-auto max-w-5xl px-4 pb-1 pt-8 sm:px-6 sm:pt-16">
+        <h1 className="max-w-2xl text-balance text-[2.1rem] font-semibold leading-[1.1] tracking-[-0.03em] sm:text-[3.4rem]">
           {copy.title}
         </h1>
         <p className="mt-3 max-w-xl text-pretty text-body-lg text-secondary sm:mt-4">

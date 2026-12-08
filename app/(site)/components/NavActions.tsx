@@ -35,7 +35,7 @@ export function NavActions() {
       <Link
         id="cart-target"
         href="/cart"
-        className="inline-flex items-center gap-2 rounded-full bg-brand px-4 py-1.5 text-sm font-medium text-background transition-transform hover:opacity-90 data-[bump=true]:scale-110"
+        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-4 py-1.5 text-sm font-medium text-background transition-transform hover:opacity-90 data-[bump=true]:scale-110"
         aria-label={
           hydrated && cartCount > 0
             ? t('nav.cartAriaCount', { count: cartCount })
@@ -46,7 +46,7 @@ export function NavActions() {
         {hydrated && cartCount > 0 && (
           <span
             aria-hidden="true"
-            className="flex items-center justify-center min-w-[18px] h-[18px] px-1.5 text-[10px] font-medium bg-background text-primary rounded-full"
+            className="flex items-center justify-center min-w-[18px] h-[18px] px-1.5 text-[11px] font-medium bg-background text-primary rounded-full"
           >
             {cartCount}
           </span>
