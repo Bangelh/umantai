@@ -99,26 +99,18 @@ async function loadInitial(): Promise<DiscoveryResponse> {
 }
 
 export default async function HomePage() {
-  const [{ t, locale }, initial] = await Promise.all([getTranslator(), loadInitial()]);
+  const [{ t }, initial] = await Promise.all([getTranslator(), loadInitial()]);
   const businessWhatsAppUrl = whatsappUrl(t('home.businessWhatsAppMessage'));
 
   return (
     <main className="min-h-screen">
-      {/* La portada mezcla los tres arquetipos del hero (producto, tienda y
-          precio) con el buscador. El logo ya está en el header: acá la marca
-          no compite con la pregunta que el comprador tiene que responder. */}
+      {/* La portada abre con la pregunta del comprador y, debajo, el buscador.
+          El logo ya está en el header: acá la marca no compite con lo que la
+          persona vino a resolver. */}
       <HomeHero
-        products={initial.products}
-        stores={initial.stores}
-        locale={locale}
         copy={{
           title: t('home.title'),
           subtitle: t('home.subtitle'),
-          kicker: t('home.heroKicker'),
-          product: t('home.heroProduct'),
-          store: t('home.heroStore'),
-          price: t('home.heroPrice'),
-          storeHint: t('home.heroStoreHint'),
         }}
       />
 

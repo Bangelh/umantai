@@ -41,15 +41,11 @@
   --um-destructive: #f87171;
   --um-info: #93c5fd;
 
-  /* Acento HSL: un solo tono base del que se derivan fondos y detalles.
-     Las tarjetas del hero derivan su propio tono del nombre de la tienda. */
+  /* Acento HSL: un solo tono base del que se derivan fondos y detalles. */
   --um-accent-h: 168;
   --um-accent-s: 62%;
   --um-accent-l: 52%;
   --um-accent: hsl(var(--um-accent-h) var(--um-accent-s) var(--um-accent-l));
-  /* Tinta fija de las tarjetas tipo reel: siguen siendo superficies oscuras
-     en ambos temas, así que no usan `--um-primary`. */
-  --um-reel-ink: hsl(0 0% 100%);
 
   /* Sombras/elevación */
   --um-shadow-card: 0 1px 0 rgb(255 255 255 / 0.04), 0 12px 32px -24px rgb(0 0 0 / 0.9);
@@ -81,7 +77,6 @@
   --um-accent-s: 62%;
   --um-accent-l: 32%;
   --um-accent: hsl(var(--um-accent-h) var(--um-accent-s) var(--um-accent-l));
-  --um-reel-ink: hsl(0 0% 100%);
 
   --um-shadow-card: 0 1px 0 rgb(0 0 0 / 0.03), 0 12px 32px -24px rgb(0 0 0 / 0.18);
 }
@@ -293,30 +288,6 @@ body {
   border: 1px solid var(--um-border);
   border-radius: var(--um-radius-surface);
   box-shadow: var(--um-shadow-card);
-}
-
-/* Tarjetas del hero: fondo oscuro generado en HSL, texto blanco fijo. */
-.reel-card {
-  color: var(--um-reel-ink);
-  box-shadow: 0 28px 70px -46px hsl(0 0% 0% / 0.9);
-}
-
-.reel-muted {
-  color: hsl(0 0% 100% / 0.74);
-}
-
-.reel-chip {
-  display: inline-flex;
-  align-items: center;
-  border-radius: var(--um-radius-pill);
-  border: 1px solid hsl(0 0% 100% / 0.18);
-  background: hsl(0 0% 0% / 0.32);
-  padding: 0.28rem 0.6rem;
-  font-size: 0.625rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  backdrop-filter: blur(8px);
 }
 
 .btn-primary {
