@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getVariantAvailability, isCommerceDbConfigured } from '@/lib/commerce.server';
+import { rateLimitGate } from '@/lib/rate-limit-http.server';
 
 /**
  * GET /api/catalog/availability?slug=<slug>  ·  ?slugs=a,b,c
@@ -22,6 +23,9 @@ import { getVariantAvailability, isCommerceDbConfigured } from '@/lib/commerce.s
 const MAX_SLUGS = 50;
 
 async function GET(request: NextRequest) {
+  const limited = await rateLimitGate(request, 'catalog-availability', { limit: 240, windowMs: 60_000 });
+  if (limited) return limited;
+
   if (!isCommerceDbConfigured()) {
     return NextResponse.json(
       { error: 'Inventory is not available in this environment.' },

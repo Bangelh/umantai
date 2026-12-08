@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { wholeFoodsCategories } from '@/lib/categories';
+import { rateLimitGate } from '@/lib/rate-limit-http.server';
 
 // Type for the tree node as requested
 export interface CategoryTreeNode {
@@ -47,7 +48,10 @@ function buildTreeNode(
   };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const limited = await rateLimitGate(request, 'catalog-category-tree', { limit: 120, windowMs: 60_000 });
+  if (limited) return limited;
+
   try {
     // Reset counter for consistent IDs per request (or keep global for stability)
     idCounter = 1;

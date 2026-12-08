@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getAllOverrides } from '@/lib/db';
+import { rateLimitGate } from '@/lib/rate-limit-http.server';
 
 /**
  * GET /api/catalog/overrides — overrides publicados del catálogo (SOLO LECTURA).
@@ -15,7 +16,10 @@ import { getAllOverrides } from '@/lib/db';
  * Nota: `inStock` viaja por compatibilidad, pero NO es autoridad de stock — el
  * stock real lo publica `/api/catalog/availability` desde `inventory`.
  */
-async function GET() {
+async function GET(request: Request) {
+  const limited = await rateLimitGate(request, 'catalog-overrides', { limit: 240, windowMs: 60_000 });
+  if (limited) return limited;
+
   try {
     const overrides = await getAllOverrides();
     return NextResponse.json({ overrides });

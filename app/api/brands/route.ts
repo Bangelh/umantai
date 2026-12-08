@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sql, hasDatabaseConnection, getDatabaseNotConfiguredError } from '@/lib/db';
 import { requireAdminAccess } from '@/lib/admin.server';
+import { rateLimitGate } from '@/lib/rate-limit-http.server';
 
 // GET all brands
-export async function GET() {
+export async function GET(request: Request) {
+  const limited = await rateLimitGate(request, 'catalog-brands', { limit: 120, windowMs: 60_000 });
+  if (limited) return limited;
+
   if (!hasDatabaseConnection()) {
     return NextResponse.json(getDatabaseNotConfiguredError(), { status: 503 });
   }

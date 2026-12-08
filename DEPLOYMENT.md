@@ -51,8 +51,11 @@ Se cargan en **Project → Settings → Environment Variables** (Production). Nu
 | Correo | `RESEND_API_KEY` |
 | Imágenes | `MEDIA_DRIVER=db` (los binarios van a `media_assets`; pasar a `r2` si crece) |
 | WhatsApp | `NEXT_PUBLIC_WHATSAPP_SUPPORT_PHONE`, `NEXT_PUBLIC_WHATSAPP_SALES_PHONE` y sus mensajes |
+| Rate limiting (opcional) | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` |
 
 `APP_ENV=production` es lo que habilita indexación, cookies seguras y verificación de correo. Sin él, el sitio se comporta como staging.
+
+Sin las variables de Upstash el límite de tasa corre en memoria: es correcto con una sola instancia, pero en Vercel cada instancia lleva su propia cuenta (el límite efectivo se multiplica). Con ambas definidas, `lib/rate-limit.server.ts` usa Redis y el cupo pasa a ser global, sin tocar las rutas.
 
 ## 4. Esquema
 

@@ -10,7 +10,6 @@ import { platformErrorResponse } from '@/lib/platform-api.server';
 import { requirePlatformSql } from '@/lib/platform-db.server';
 import { putImage } from '@/lib/storage.server';
 import { rateLimitGate } from '@/lib/rate-limit-http.server';
-import { consumeRateLimit, rateLimitKeyFor } from '@/lib/rate-limit.server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -23,14 +22,6 @@ export async function POST(request: Request) {
 
   const gate = await rateLimitGate(request, 'admin-media', { limit: 20, windowMs: 60_000 });
   if (gate) return gate;
-
-  const limit = consumeRateLimit(rateLimitKeyFor(request, 'admin-media'), 20, 60_000);
-  if (!limit.allowed) {
-    return NextResponse.json(
-      { error: 'Demasiadas subidas seguidas. Espera un momento.', code: 'rate_limited' },
-      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } },
-    );
-  }
 
   try {
     const form = await request.formData();

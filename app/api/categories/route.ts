@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sql, hasDatabaseConnection, getDatabaseNotConfiguredError } from '@/lib/db';
 import { requireAdminAccess } from '@/lib/admin.server';
+import { rateLimitGate } from '@/lib/rate-limit-http.server';
 
 interface Category {
   id: number;
@@ -14,6 +15,9 @@ interface Category {
 
 // GET /api/categories → returns flat list or tree
 export async function GET(request: NextRequest) {
+  const limited = await rateLimitGate(request, 'catalog-categories', { limit: 120, windowMs: 60_000 });
+  if (limited) return limited;
+
   const { searchParams } = new URL(request.url);
   const format = searchParams.get('format') || 'tree';
 
