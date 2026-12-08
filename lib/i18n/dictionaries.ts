@@ -145,6 +145,8 @@ export const MESSAGES = {
     'store.noBrand': 'Sin marca',
     'store.variants': '{count} variantes',
     'store.perUnit': 'por {unit}',
+    'store.searchMinChars': 'Escribe al menos 2 letras para ver sugerencias.',
+    'store.loadingCatalog': 'Cargando catálogo…',
 
     'storeFooter.contactTitle': 'Atención directa',
     'storeFooter.contactBody': 'Escríbenos por WhatsApp y te responde una persona del negocio.',
@@ -166,6 +168,7 @@ export const MESSAGES = {
     'storeFooter.openCategories': 'Ver categorías ({count})',
     'storeFooter.categoriesHint': 'Filtra el catálogo sin volver arriba.',
     'storeFooter.hours': 'Horario de atención',
+    'storeFooter.guarantee': 'Compra protegida · Retiro en tienda · Atención directa',
 
     'merchant.hoursHeading': 'Horario de atención',
     'merchant.hoursBody':
@@ -1884,6 +1887,8 @@ export const MESSAGES = {
     'store.noBrand': 'No brand',
     'store.variants': '{count} variants',
     'store.perUnit': 'per {unit}',
+    'store.searchMinChars': 'Type at least 2 letters to see suggestions.',
+    'store.loadingCatalog': 'Loading catalog…',
 
     'storeFooter.contactTitle': 'Talk to the store',
     'storeFooter.contactBody': 'Message us on WhatsApp and a person from the business will reply.',
@@ -1905,6 +1910,7 @@ export const MESSAGES = {
     'storeFooter.openCategories': 'View categories ({count})',
     'storeFooter.categoriesHint': 'Filter the catalog without scrolling back up.',
     'storeFooter.hours': 'Opening hours',
+    'storeFooter.guarantee': 'Protected purchase · Store pickup · Direct support',
 
     'merchant.hoursHeading': 'Opening hours',
     'merchant.hoursBody':

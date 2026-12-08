@@ -93,6 +93,13 @@ export async function StoreFooter({
         </div>
       </div>
 
+      {/* Garantías en una sola línea: lo que el comprador quiere confirmar de un
+          vistazo antes de seguir bajando. */}
+      <p className="mt-3 flex items-start justify-center gap-2 text-center text-xs font-medium text-secondary">
+        <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+        <span>{t('storeFooter.guarantee')}</span>
+      </p>
+
       <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         <section aria-labelledby="store-footer-payments">
           <h2

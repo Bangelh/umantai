@@ -2,8 +2,15 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { Search, X } from 'lucide-react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type KeyboardEvent,
+} from 'react';
+import { Loader2, X } from 'lucide-react';
 
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { normalizeSearchText } from '@/lib/catalog';
@@ -41,6 +48,7 @@ export function StoreSearch({ storeSlug, storeName, initialQuery, category, sugg
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const lastPushed = useRef(initialQuery);
+  const [isPending, startTransition] = useTransition();
 
   const buildUrl = (query: string) => {
     const params = new URLSearchParams();
@@ -56,7 +64,7 @@ export function StoreSearch({ storeSlug, storeName, initialQuery, category, sugg
     if (q === lastPushed.current) return;
     const timer = window.setTimeout(() => {
       lastPushed.current = q;
-      router.replace(buildUrl(q), { scroll: false });
+      startTransition(() => router.replace(buildUrl(q), { scroll: false }));
     }, DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
     // buildUrl se reconstruye con estos mismos valores; declararlos es suficiente.
@@ -81,6 +89,9 @@ export function StoreSearch({ storeSlug, storeName, initialQuery, category, sugg
   }, [q, suggestions]);
 
   const showSuggestions = open && matches.length > 0;
+  // Una sola letra no alcanza para sugerir: se dice antes de que el usuario
+  // escriba de más y se pregunte por qué no aparece nada.
+  const showHint = open && q.trim().length === 1;
   const hasFilter = Boolean(q.trim() || category);
 
   const choose = (name: string) => {
@@ -88,7 +99,7 @@ export function StoreSearch({ storeSlug, storeName, initialQuery, category, sugg
     setOpen(false);
     setActive(-1);
     lastPushed.current = name;
-    router.replace(buildUrl(name), { scroll: false });
+    startTransition(() => router.replace(buildUrl(name), { scroll: false }));
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -113,11 +124,12 @@ export function StoreSearch({ storeSlug, storeName, initialQuery, category, sugg
       action={`/${storeSlug}`}
       method="get"
       role="search"
+      aria-busy={isPending}
       onSubmit={(event) => {
         event.preventDefault();
         lastPushed.current = q;
         setOpen(false);
-        router.replace(buildUrl(q), { scroll: false });
+        startTransition(() => router.replace(buildUrl(q), { scroll: false }));
       }}
       className="flex gap-2"
     >
@@ -151,6 +163,7 @@ export function StoreSearch({ storeSlug, storeName, initialQuery, category, sugg
           enterKeyHint="search"
           spellCheck={false}
           role="combobox"
+          aria-busy={isPending}
           aria-expanded={showSuggestions}
           aria-controls="store-search-suggestions"
           aria-autocomplete="list"
@@ -210,11 +223,20 @@ export function StoreSearch({ storeSlug, storeName, initialQuery, category, sugg
             ))}
           </ul>
         )}
+        {showHint && (
+          <div
+            role="status"
+            className="absolute inset-x-0 top-[calc(100%+0.4rem)] z-40 rounded-xl border border-border bg-surface px-3 py-2.5 text-sm text-tertiary shadow-xl"
+          >
+            {t('store.searchMinChars')}
+          </div>
+        )}
       </div>
       <button
         type="submit"
-        className="h-12 shrink-0 rounded-xl bg-brand px-4 text-base font-semibold text-background transition-opacity hover:opacity-90"
+        className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-base font-semibold text-background transition-opacity hover:opacity-90"
       >
+        {isPending && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
         {t('store.search')}
       </button>
       {hasFilter && (
@@ -225,8 +247,8 @@ export function StoreSearch({ storeSlug, storeName, initialQuery, category, sugg
           {t('store.clear')}
         </Link>
       )}
-      <span className="sr-only" aria-live="polite">
-        <Search aria-hidden="true" />
+      <span className="sr-only" role="status" aria-live="polite">
+        {isPending ? t('search.searching') : ''}
       </span>
     </form>
   );
