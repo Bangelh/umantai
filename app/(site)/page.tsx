@@ -12,7 +12,7 @@
 import type { Metadata } from 'next';
 import { unstable_cache } from 'next/cache';
 import { DiscoveryHome } from '@/app/(site)/components/discovery/DiscoveryHome';
-import { AuroraBackdrop } from '@/components/ui/AuroraBackdrop';
+import { HomeHero } from '@/app/(site)/components/home/HomeHero';
 import type { DiscoveryResponse } from '@/lib/discovery';
 import { DEFAULT_RADIUS_KM } from '@/lib/geo';
 import { isPlatformDbConfigured } from '@/lib/platform-db.server';
@@ -99,27 +99,28 @@ async function loadInitial(): Promise<DiscoveryResponse> {
 }
 
 export default async function HomePage() {
-  const [{ t }, initial] = await Promise.all([getTranslator(), loadInitial()]);
+  const [{ t, locale }, initial] = await Promise.all([getTranslator(), loadInitial()]);
   const businessWhatsAppUrl = whatsappUrl(t('home.businessWhatsAppMessage'));
 
   return (
     <main className="min-h-screen">
-      {/* El logo ya está en el header: repetirlo en grande acá dejaba dos marcas
-          compitiendo antes de la pregunta que el comprador tiene que responder.
-          La atmósfera (blobs difusos + retícula) es SVG/CSS, sin imagen externa. */}
-      <section className="relative isolate overflow-hidden">
-        <AuroraBackdrop />
-        <div className="relative mx-auto max-w-5xl px-4 pb-1 pt-10 sm:px-6 sm:pt-14">
-          <div className="max-w-3xl">
-            <h1 className="text-balance text-[2.3rem] font-semibold leading-[1.02] tracking-[-0.045em] sm:text-[3.75rem]">
-              {t('home.title')}
-            </h1>
-            <p className="mt-4 max-w-xl text-pretty text-body-lg text-secondary">
-              {t('home.subtitle')}
-            </p>
-          </div>
-        </div>
-      </section>
+      {/* La portada mezcla los tres arquetipos del hero (producto, tienda y
+          precio) con el buscador. El logo ya está en el header: acá la marca
+          no compite con la pregunta que el comprador tiene que responder. */}
+      <HomeHero
+        products={initial.products}
+        stores={initial.stores}
+        locale={locale}
+        copy={{
+          title: t('home.title'),
+          subtitle: t('home.subtitle'),
+          kicker: t('home.heroKicker'),
+          product: t('home.heroProduct'),
+          store: t('home.heroStore'),
+          price: t('home.heroPrice'),
+          storeHint: t('home.heroStoreHint'),
+        }}
+      />
 
       <DiscoveryHome initial={initial} businessWhatsAppUrl={businessWhatsAppUrl} />
 

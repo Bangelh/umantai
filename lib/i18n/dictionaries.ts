@@ -231,6 +231,11 @@ export const MESSAGES = {
     'home.title': '¿Qué estás buscando?',
     'home.subtitle':
       'Encuentra productos en las tiendas de UMANTAI. Compara precio y distancia, y compra en comercios cerca de ti.',
+    'home.heroKicker': 'Cerca de ti, hoy',
+    'home.heroProduct': 'Producto',
+    'home.heroStore': 'Tienda',
+    'home.heroPrice': 'Precio de hoy',
+    'home.heroStoreHint': '{count} productos disponibles',
     'home.metaTitle': 'UMANTAI | Encuentra productos y comercios cerca de ti',
     'home.metaDescription':
       'Busca arroz, polo, tela, martillo, zapatos y más en las tiendas de UMANTAI. Resultados por cercanía, precio y disponibilidad.',
@@ -1970,6 +1975,11 @@ export const MESSAGES = {
     'home.title': 'What are you looking for?',
     'home.subtitle':
       'Find products in UMANTAI stores. Compare price and distance, and buy from businesses near you.',
+    'home.heroKicker': 'Near you, today',
+    'home.heroProduct': 'Product',
+    'home.heroStore': 'Store',
+    'home.heroPrice': 'Today’s price',
+    'home.heroStoreHint': '{count} products available',
     'home.metaTitle': 'UMANTAI | Find products and businesses near you',
     'home.metaDescription':
       'Search rice, shirts, fabric, hammers, shoes and more in UMANTAI stores. Results by distance, price and availability.',

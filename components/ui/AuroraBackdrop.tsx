@@ -8,7 +8,18 @@
  * La luz usa `--um-brand`, así que en tema claro el halo es oscuro y en oscuro
  * es claro: el mismo componente sirve para ambos sin duplicar tokens.
  */
-export function AuroraBackdrop({ className = '' }: { className?: string }) {
+export function AuroraBackdrop({
+  className = '',
+  hue = null,
+}: {
+  className?: string;
+  /** Tono HSL opcional; sin él la atmósfera usa el color de marca. */
+  hue?: number | null;
+}) {
+  const glow = hue === null ? 'var(--um-brand)' : `hsl(${hue} 82% 68%)`;
+  const coreOpacity = hue === null ? '0.16' : '0.28';
+  const edgeOpacity = hue === null ? '0.08' : '0.14';
+
   return (
     <div
       aria-hidden="true"
@@ -22,12 +33,12 @@ export function AuroraBackdrop({ className = '' }: { className?: string }) {
       >
         <defs>
           <radialGradient id="um-aurora-core" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="var(--um-brand)" stopOpacity="0.16" />
-            <stop offset="55%" stopColor="var(--um-brand)" stopOpacity="0.05" />
-            <stop offset="100%" stopColor="var(--um-brand)" stopOpacity="0" />
+            <stop offset="0%" stopColor={glow} stopOpacity={coreOpacity} />
+            <stop offset="55%" stopColor={glow} stopOpacity="0.06" />
+            <stop offset="100%" stopColor={glow} stopOpacity="0" />
           </radialGradient>
           <radialGradient id="um-aurora-edge" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="var(--um-brand)" stopOpacity="0.08" />
+            <stop offset="0%" stopColor={glow} stopOpacity={edgeOpacity} />
             <stop offset="100%" stopColor="var(--um-brand)" stopOpacity="0" />
           </radialGradient>
         </defs>
