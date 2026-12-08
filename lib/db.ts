@@ -1,5 +1,4 @@
 import { createSqlClient } from './db-driver.server';
-import { toRuntimeDatabaseUrl } from './db-url';
 import { getPrefixedEnv } from './env';
 
 // Type for product overrides stored in DB
@@ -12,32 +11,19 @@ export interface ProductOverrideRow {
 /**
  * Returns the Postgres connection string for RUNTIME.
  *
- * En serverless la cadena correcta es el pooler de Supabase en modo transacción
- * (6543): el de sesión tiene un tope de `pool_size` clientes y, con un pool por
- * instancia, terminaba respondiendo `EMAXCONNSESSION` y 500 en la vitrina.
- * `toRuntimeDatabaseUrl` mueve una URL de sesión (5432) a transacción (6543) y
- * deja intactas la directa y cualquier Postgres propio.
+ * En serverless se usa la cadena pooled de Neon (`...-pooler...`), que
+ * multiplexa las conexiones de cada función. No se reescribe ninguna URL.
  *
  * Las migraciones y los seeds NO pasan por acá: leen `POSTGRES_URL_NON_POOLING`
- * directamente, como indica DEPLOYMENT.md.
+ * (la cadena directa) directamente, como indica DEPLOYMENT.md.
  */
 export function getDatabaseUrl(): string | undefined {
-  const raw =
+  return (
     getPrefixedEnv('DATABASE_URL') ||
     getPrefixedEnv('POSTGRES_URL') ||
-    getPrefixedEnv('POSTGRES_URL_NON_POOLING');
-  if (!raw) return undefined;
-
-  const url = toRuntimeDatabaseUrl(raw);
-
-  // Solo queda sesión si la URL no era reconocible como pooler de Supabase.
-  if (process.env.NODE_ENV === 'development' && /pooler\.supabase\.com:5432/.test(url)) {
-    console.warn(
-      '⚠️ [db] La conexión sigue en el pooler de sesión (5432). Usa la cadena de transacción (6543).',
-    );
-  }
-
-  return url;
+    getPrefixedEnv('POSTGRES_URL_NON_POOLING') ||
+    undefined
+  );
 }
 
 /**

@@ -93,7 +93,7 @@ export default function DebugEnvPage() {
         <div className="mb-6 flex items-end justify-between">
           <div>
             <h1 className="text-4xl tracking-tighter font-semibold">Environment Status</h1>
-            <p className="text-white/60 mt-1">Live view of Supabase, Database, WhatsApp, and deployment environment.</p>
+            <p className="text-white/60 mt-1">Live view of the database, WhatsApp and deployment environment.</p>
           </div>
           {debugInfo && (
             <button
@@ -209,7 +209,7 @@ export default function DebugEnvPage() {
                       <div className="mt-0.5">
                         <span className="inline-flex items-center gap-1 text-amber-500 text-xs font-medium">
                           <span>⚠️</span>
-                          <span>Connection pooler detected — use the Direct (non-pooled) connection string from Supabase.</span>
+                          <span>Connection pooler detected — use the Direct (non-pooled) connection string for migrations.</span>
                         </span>
                       </div>
                     )}
@@ -225,39 +225,9 @@ export default function DebugEnvPage() {
 
                   {!debugInfo.database.configured && (
                     <div className="text-xs bg-neutral-950 border border-white/10 rounded-xl p-3 text-white/60">
-                      Fix: Run <span className="font-mono">vercel env pull .env.local</span> locally, or connect Postgres in the dashboard (Vercel Marketplace/Neon/Supabase) and pull the vars.
+                      Fix: Run <span className="font-mono">vercel env pull .env.local</span> locally, or connect Postgres in the dashboard (Vercel Marketplace/Neon) and pull the vars.
                     </div>
                   )}
-                </div>
-              </div>
-
-              {/* Supabase */}
-              <div className="border border-white/10 bg-neutral-900 rounded-3xl p-6">
-                <div className="text-xs text-white/50 mb-3">SUPABASE</div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
-                  <div>
-                    <div className="text-white/50 text-xs">URL</div>
-                    <div className={`font-medium ${debugInfo.supabase.urlConfigured ? 'text-emerald-400' : 'text-red-400'}`}>
-                      {debugInfo.supabase.urlConfigured ? 'Configured' : 'Missing'}
-                    </div>
-                    {debugInfo.supabase.urlMasked && (
-                      <div className="font-mono text-[11px] text-white/50 mt-1">{debugInfo.supabase.urlMasked}</div>
-                    )}
-                  </div>
-                  <div className="space-y-2 text-xs">
-                    <div className="flex justify-between border-b border-white/10 pb-1">
-                      <span className="text-white/60">Anon Key</span>
-                      <span className={debugInfo.supabase.anonKeyConfigured ? 'text-emerald-400' : 'text-red-400'}>
-                        {debugInfo.supabase.anonKeyConfigured ? 'Present (' + debugInfo.supabase.anonKeyMasked + ')' : 'Missing'}
-                      </span>
-                    </div>
-                    <div className="flex justify-between border-b border-white/10 pb-1">
-                      <span className="text-white/60">Service Role Key</span>
-                      <span className={debugInfo.supabase.serviceRoleConfigured ? 'text-emerald-400' : 'text-red-400'}>
-                        {debugInfo.supabase.serviceRoleConfigured ? 'Present (' + debugInfo.supabase.serviceRoleMasked + ')' : 'Missing (required for notes + admin)'}
-                      </span>
-                    </div>
-                  </div>
                 </div>
               </div>
 

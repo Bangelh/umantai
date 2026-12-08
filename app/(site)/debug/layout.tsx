@@ -7,7 +7,7 @@ import { getPlatformAdminSession } from '@/lib/platform-admin.server';
  * /debug queda fuera del sitio público.
  *
  * Antes estas páginas se abrían con el token compartido (o directamente, como
- * `/debug/supabase`). Ahora la única puerta es la cookie firmada de Platform
+ * `/debug/env`). Ahora la única puerta es la cookie firmada de Platform
  * Admin: sin ella la ruta responde 404 y no revela que existe.
  */
 export const dynamic = 'force-dynamic';

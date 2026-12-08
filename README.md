@@ -3,19 +3,23 @@
 Marketplace local: buscador de productos por cercanía, vitrina pública por tienda,
 pedidos con retiro en tienda y panel de gestión para comerciantes.
 
+La arquitectura, los requisitos (RQF/RQNF), los casos de uso y los diagramas están
+en **[ARCHITECTURE.md](./ARCHITECTURE.md)**. El runbook de despliegue está en
+**[DEPLOYMENT.md](./DEPLOYMENT.md)**.
+
 ## Stack
 
 - **Next.js 16** (App Router) + **TypeScript**
-- **PostgreSQL 17** (driver `pg`)
+- **PostgreSQL 17** en **Neon** (driver `pg` + driver HTTP de Neon en runtime)
 - **Better Auth** para sesiones y contraseñas
-- **Payload 3** para el contenido editorial
+- **Payload 3** para el contenido editorial, aislado en el esquema `payload` y servido en `/cms`
 - **Tailwind CSS 4**
-- Despliegue en **Railway** (servicios `web`, `cron` y `Postgres17`)
+- **Vercel Hobby** para producción (sin suspensión por inactividad)
 
 ## Requisitos
 
-- Node.js 20 o superior
-- PostgreSQL 17
+- Node.js 20.12 o superior
+- PostgreSQL 17 (Neon o local)
 
 ## Desarrollo local
 
@@ -24,34 +28,39 @@ npm install
 npm run dev
 ```
 
-La aplicación queda en `http://localhost:3000`.
+La aplicación queda en `http://localhost:3000` y el CMS en `http://localhost:3000/cms`.
 
 ## Variables de entorno
 
-Las principales:
+Plantilla completa en `.env.example`. Las principales:
 
 | Variable | Uso |
 | --- | --- |
-| `DATABASE_URL` | Conexión a PostgreSQL |
+| `DATABASE_URL` / `POSTGRES_URL` | Conexión pooled de Neon (runtime) |
+| `POSTGRES_URL_NON_POOLING` | Conexión directa (migraciones, seeds, dumps, Payload) |
 | `BETTER_AUTH_SECRET` | Secreto de sesiones (mínimo 32 caracteres) |
+| `PAYLOAD_SECRET` | Firma de las sesiones del CMS |
 | `NEXT_PUBLIC_SITE_URL` | URL pública del sitio |
 | `CRON_SECRET` | Autorización de las tareas programadas |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Correos transaccionales |
 | `MEDIA_DRIVER` (`db` o `r2`) | Almacenamiento de imágenes |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | Solo si `MEDIA_DRIVER=r2` |
-| `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET` | Cobro online (opcional) |
+
+El pago online está deshabilitado: el checkout ofrece Yape, Plin, transferencia o
+efectivo, y el comprador sube su comprobante.
 
 ## Base de datos
 
-Las migraciones están en `db/migrations` y se aplican en orden numérico:
+Hay dos juegos de migraciones, en este orden:
 
 ```bash
-for f in db/migrations/*.sql; do psql "$DATABASE_URL" -f "$f"; done
-```
+# 1. Tablas de la plataforma (db/migrations, idempotentes)
+node --import tsx scripts/apply-migrations.ts
 
-Datos de ejemplo:
+# 2. Tablas de Payload en su propio esquema
+POSTGRES_URL_NON_POOLING=... PAYLOAD_SECRET=... npm run payload:migrate
 
-```bash
+# 3. Datos de ejemplo (idempotentes)
 npm run seed:platform
 npm run seed:inventory
 ```
@@ -59,22 +68,22 @@ npm run seed:inventory
 ## Verificación
 
 ```bash
+npx tsc --noEmit
 npm test                # pruebas unitarias
 npm run test:integration
 npm run lint
-npx tsc --noEmit
+npm run build
 npm run e2e             # Playwright
 ```
 
 ## Despliegue
 
-Solo staging:
+Producción se publica con la CLI desde `main`:
 
 ```bash
-npm run deploy:staging
-npm run health:staging
+npx vercel --prod --archive=tgz
+curl -s https://umantai.com/api/health
 ```
 
-Las tareas programadas se ejecutan desde el servicio `cron`
-(`scripts/run-cron.mjs`) contra `/api/cron/expire-reservations` y
-`/api/cron/billing`.
+`vercel.json` fija `git.deploymentEnabled: false`: un push no publica nada.
+Los detalles (variables, dominio, CMS, cron, rollback) están en `DEPLOYMENT.md`.

@@ -1,5 +1,5 @@
 /**
- * GET /api/health — healthcheck portable (Railway, Vercel, contenedores).
+ * GET /api/health — healthcheck portable (Vercel, contenedores).
  *
  * Devuelve sólo estado operativo: ok, versión, commit, entorno, si la base
  * responde, tipo de driver y timestamp. Nunca URLs, usuarios ni secretos.

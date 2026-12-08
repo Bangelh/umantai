@@ -23,7 +23,6 @@ import {
   getStoreHoursBySlug,
   getStorePaymentInfoBySlug,
 } from '@/lib/stores.server';
-import { isOnlinePaymentEnabled } from '@/lib/online-payments';
 import { validateStoreSlug } from '@/lib/tenancy';
 import { getTranslator } from '@/lib/i18n/server';
 import { whatsappUrl } from '@/lib/whatsapp';
@@ -316,7 +315,6 @@ export default async function StorePage({ params, searchParams }: PageProps) {
         payments={payments}
         categories={categorySummary}
         hours={hours}
-        cardPaymentsEnabled={isOnlinePaymentEnabled()}
       />
     </main>
   );

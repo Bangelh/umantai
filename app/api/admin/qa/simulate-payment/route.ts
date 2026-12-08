@@ -5,10 +5,10 @@ import { checkPaymentSimulationAccess, runPaymentSimulation } from '@/lib/paymen
 /**
  * POST /api/admin/qa/simulate-payment — SOLO QA, SOLO Preview.
  *
- * Simula que Mercado Pago aprobó un pago y ejecuta el MISMO flujo interno que
+ * Simula que se aprobó un pago y ejecuta el MISMO flujo interno que
  * ejecutaría un webhook legítimo (`applyApprovedPayment`): confirmado, reglas de
- * stock, notificaciones. No hace ningún UPDATE directo de `orders` y no toca
- * Mercado Pago.
+ * stock, notificaciones. No hace ningún UPDATE directo de `orders` ni llama a
+ * ninguna pasarela.
  *
  * ─── CANDADOS (los tres a la vez, sin fallback) ──────────────────────────────
  *   1. `VERCEL_ENV === 'preview'`
@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Deja constancia en logs/auditoría de que esto NO es un pago de Mercado Pago.
+    // Deja constancia en logs/auditoría de que esto NO es un pago real.
     console.info('[qa-simulate-payment] pago simulado aplicado', {
       orderId: result.orderId,
       orderNumber: result.orderNumber,

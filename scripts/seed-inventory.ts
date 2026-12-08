@@ -37,7 +37,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
-import { config as loadEnv } from 'dotenv';
+import { loadEnvFile } from 'node:process';
 import type { ProductVariant } from '../lib/commerce';
 import type { Product } from '../lib/products';
 
@@ -45,8 +45,13 @@ import type { Product } from '../lib/products';
 // lee `process.env` al importarse. Por eso los imports de la app son dinámicos
 // (dentro de `main()`): un `import` estático se evaluaría antes de estas líneas.
 // (Los `import type` de arriba sí pueden ser estáticos: se borran al compilar.)
-loadEnv({ path: '.env.local' });
-loadEnv({ path: '.env' });
+for (const file of ['.env.local', '.env']) {
+  try {
+    loadEnvFile(file);
+  } catch {
+    // El archivo es opcional: en CI las variables ya vienen del entorno.
+  }
+}
 
 const SEED_TAG = 'seed:v1';
 

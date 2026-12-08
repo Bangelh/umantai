@@ -88,27 +88,22 @@ function requireEmailVerification(): boolean {
 }
 
 /**
- * Previews de Netlify.
+ * Previews de Vercel.
  *
- * Cada PR se publica en `https://deploy-preview-<n>--<sitio>.netlify.app`, un
- * origen distinto de las URLs públicas configuradas (`BETTER_AUTH_URL` apunta
- * a `umantai.com` también en staging). El navegador siempre manda `Origin` en
- * el POST, así que sin este origen Better Auth respondía 403 INVALID_ORIGIN y
- * el login/registro no funcionaban en ningún preview.
+ * Cada deploy de preview vive en `https://<proyecto>-<hash>-<team>.vercel.app`,
+ * un origen distinto de las URLs públicas configuradas (`BETTER_AUTH_URL` apunta
+ * a `umantai.com`). El navegador siempre manda `Origin` en el POST, así que sin
+ * este origen Better Auth respondería 403 INVALID_ORIGIN y el login no
+ * funcionaría en ningún preview.
  *
- * Solo se agrega fuera de Producción: el comodín nunca alcanza al dominio real.
+ * Solo se agrega fuera de Producción.
  */
 function previewOrigins(): string[] {
   if (isProductionRuntime()) return [];
-  const origins = new Set<string>([
-    'https://deploy-preview-*--umantai-staging.netlify.app',
-    'https://umantai-staging.netlify.app',
-  ]);
-  // Si Netlify expone la URL del deploy en runtime, cubre también un sitio
-  // renombrado o un alias propio sin tocar el código.
-  for (const value of [process.env.DEPLOY_PRIME_URL, process.env.DEPLOY_URL]) {
-    const url = (value ?? '').trim().replace(/\/+$/, '');
-    if (url.startsWith('https://')) origins.add(url);
+  const origins = new Set<string>();
+  for (const value of [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL]) {
+    const host = (value ?? '').trim().replace(/^https?:\/\//, '').replace(/\/+$/, '');
+    if (host) origins.add(`https://${host}`);
   }
   return [...origins];
 }
@@ -124,7 +119,7 @@ function trustedOrigins(baseUrl: string): string[] {
     for (const origin of previewOrigins()) origins.add(origin);
   }
   for (const value of [
-    process.env.RAILWAY_PUBLIC_DOMAIN,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
     process.env.NEXT_PUBLIC_SERVER_URL,
     process.env.NEXT_PUBLIC_SITE_URL,
   ]) {

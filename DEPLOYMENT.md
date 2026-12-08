@@ -48,7 +48,6 @@ Se cargan en **Project → Settings → Environment Variables** (Production). Nu
 | Base de datos | `POSTGRES_URL`, `DATABASE_URL`, `POSTGRES_URL_NON_POOLING`, `PGPOOL_MAX=1` |
 | Entorno | `APP_ENV=production`, `NEXT_PUBLIC_SITE_URL=https://umantai.com`, `NEXT_PUBLIC_SERVER_URL`, `NEXT_PUBLIC_APP_URL`, `BETTER_AUTH_URL=https://umantai.com` |
 | Secretos | `PAYLOAD_SECRET`, `BETTER_AUTH_SECRET`, `CRON_SECRET` (32 bytes aleatorios cada uno) |
-| Pagos | `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET`, `BILLING_PROVIDER=mercadopago` |
 | Correo | `RESEND_API_KEY` |
 | Imágenes | `MEDIA_DRIVER=db` (los binarios van a `media_assets`; pasar a `r2` si crece) |
 | WhatsApp | `NEXT_PUBLIC_WHATSAPP_SUPPORT_PHONE`, `NEXT_PUBLIC_WHATSAPP_SALES_PHONE` y sus mensajes |
@@ -112,7 +111,7 @@ Registros que Vercel pide (Project → Domains, o `npx vercel domains verify uma
 - El apex como CNAME funciona porque Cloudflare hace *CNAME flattening*; Vercel lo verifica como `A`.
 - El proxy naranja debe quedar **desactivado**: con proxy, Let's Encrypt no valida el dominio.
 - `www` responde 308 hacia `https://umantai.com` (redirect configurado en el proyecto).
-- **No tocar los registros de correo**: `send`, `rsend`, `resend._domainkey` y `_dmarc` son de Resend/Railway y no tienen relación con el hosting.
+- **No tocar los registros de correo**: `send`, `rsend`, `resend._domainkey` y `_dmarc` son de Resend y no tienen relación con el hosting.
 
 Verificación:
 

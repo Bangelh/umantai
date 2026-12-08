@@ -13,8 +13,6 @@ interface Props {
   categories: Array<{ name: string; count: number }>;
   /** Horario que escribió la tienda; `null` si todavía no lo cargó. */
   hours: string | null;
-  /** Solo se anuncia tarjeta si el cobro online está habilitado en el entorno. */
-  cardPaymentsEnabled: boolean;
 }
 
 /**
@@ -36,7 +34,6 @@ export async function StoreFooter({
   payments,
   categories,
   hours,
-  cardPaymentsEnabled,
 }: Props) {
   const { t } = await getTranslator();
 
@@ -50,7 +47,6 @@ export async function StoreFooter({
   if (payments?.plin) paymentMethods.push(t('storeFooter.payPlin'));
   if (payments?.bankAccount) paymentMethods.push(t('storeFooter.payTransfer'));
   if (payments?.cash) paymentMethods.push(t('storeFooter.payCash'));
-  if (cardPaymentsEnabled) paymentMethods.push(t('storeFooter.payCard'));
 
   const legalName = businessConfig.legalName?.trim();
   const ruc = businessConfig.ruc?.trim();

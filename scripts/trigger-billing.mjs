@@ -2,7 +2,7 @@
 /**
  * scripts/trigger-billing.mjs — disparo manual del cron de PLANES.
  *
- * Llama a `/api/cron/billing` con `CRON_SECRET`. En staging el servicio Railway
+ * Llama a `/api/cron/billing` con `CRON_SECRET`. En staging el servicio Vercel
  * existente usa `scripts/run-cron.mjs`, que ejecuta billing junto con la
  * expiración de reservas; este script queda para disparos puntuales.
  *

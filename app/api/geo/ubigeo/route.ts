@@ -20,10 +20,10 @@ export const dynamic = 'force-dynamic';
 /**
  * Sin caché compartida.
  *
- * Netlify cachea esta ruta por path e ignora el query string: una respuesta de
- * departamentos se sirvió también para `?department=13`, así que el select de
- * provincias llegaba vacío. Son tres consultas indexadas que la UI pide solo al
- * cambiar de nivel: no compensa cachearlas mal.
+ * Un CDN puede cachear por path e ignorar el query string: una respuesta de
+ * departamentos se serviría también para `?department=13` y el select de
+ * provincias llegaría vacío. Son tres consultas indexadas que la UI pide solo
+ * al cambiar de nivel: no compensa cachearlas mal.
  */
 const HEADERS = { 'cache-control': 'no-store' } as const;
 

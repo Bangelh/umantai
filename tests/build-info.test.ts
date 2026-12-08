@@ -1,7 +1,7 @@
 /**
  * tests/build-info.test.ts — identidad del build para /api/health.
  *
- * Caso que motivó esto: `railway up` NO actualiza `RAILWAY_GIT_COMMIT_SHA`, así
+ * Caso que motivó esto: las variables del entorno pueden quedar desfasadas, así
  * que el health mostraba un commit viejo. El manifiesto sellado en build debe
  * ganarle a la variable de plataforma.
  */
@@ -22,8 +22,8 @@ const MANIFEST: BuildManifest = {
   builtAt: '2026-10-19T12:00:00.000Z',
 };
 
-test('el manifiesto del build gana sobre RAILWAY_GIT_COMMIT_SHA desfasado', () => {
-  const identity = resolveBuildIdentity({ RAILWAY_GIT_COMMIT_SHA: 'viejo' }, MANIFEST);
+test('el manifiesto del build gana sobre VERCEL_GIT_COMMIT_SHA desfasado', () => {
+  const identity = resolveBuildIdentity({ VERCEL_GIT_COMMIT_SHA: 'viejo' }, MANIFEST);
   assert.equal(identity.commit, 'abc1234def5678');
   assert.equal(identity.commitSource, 'git');
   assert.equal(identity.buildId, '20261019120000-abc1234');
@@ -45,15 +45,11 @@ test('sin manifiesto, cae a las variables de la plataforma', () => {
     resolveBuildIdentity({ VERCEL_GIT_COMMIT_SHA: 'vercel-sha' }, DEFAULT_BUILD_MANIFEST).commit,
     'vercel-sha',
   );
-  assert.equal(
-    resolveBuildIdentity({ RAILWAY_GIT_COMMIT_SHA: 'railway-sha' }, DEFAULT_BUILD_MANIFEST).commit,
-    'railway-sha',
-  );
 });
 
-test('un build real sin commit NO hereda el SHA desfasado de Railway', () => {
+test('un build real sin commit NO hereda un SHA desfasado del entorno', () => {
   const identity = resolveBuildIdentity(
-    { RAILWAY_GIT_COMMIT_SHA: 'commit-viejo' },
+    { VERCEL_GIT_COMMIT_SHA: 'commit-viejo' },
     {
       buildId: '20261019120000-nogit',
       commit: null,
@@ -92,9 +88,9 @@ test('GIT_COMMIT_SHA ya no cuenta como fuente de commit (variable manual vieja)'
   assert.equal(identity.commitSource, 'none');
 });
 
-test('el deployment nativo de Railway se reporta aunque no haya commit', () => {
+test('el deployment nativo de Vercel se reporta aunque no haya commit', () => {
   const identity = resolveBuildIdentity(
-    { RAILWAY_DEPLOYMENT_ID: 'dep-9', RAILWAY_SNAPSHOT_ID: 'snap-9' },
+    { VERCEL_DEPLOYMENT_ID: 'dpl_9' },
     {
       ...DEFAULT_BUILD_MANIFEST,
       buildId: '20261028153508-0e1517e',
@@ -104,8 +100,8 @@ test('el deployment nativo de Railway se reporta aunque no haya commit', () => {
     },
   );
   assert.equal(identity.commit, null);
-  assert.equal(identity.deploymentId, 'dep-9');
-  assert.equal(identity.snapshotId, 'snap-9');
+  assert.equal(identity.deploymentId, 'dpl_9');
+  assert.equal(identity.snapshotId, null);
   assert.equal(identity.buildId, '20261028153508-0e1517e');
 });
 

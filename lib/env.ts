@@ -6,7 +6,6 @@
  */
 
 import { resolveRuntimeEnvironment } from './runtime-environment.server';
-import { toRuntimeDatabaseUrl } from './db-url';
 
 // Supported prefixes from Vercel Supabase/Postgres integrations
 // Current: BANGELH_* (Bangelh), UMANTAI_URL_* / UMANTAI_* (umantai vercel project e.g. umantai-dh4a-*-umantai.vercel.app)
@@ -15,9 +14,9 @@ const VERCEL_ENV_PREFIXES = ['BANGELH_', 'UMANTAI_URL_', 'UMANTAI_'] as const;
 /**
  * Get env var value with support for Vercel integration prefixes.
  * Tries (in order):
- *   1. direct key (e.g. NEXT_PUBLIC_SUPABASE_URL)
- *   2. <PREFIX>key (e.g. BANGELH_NEXT_PUBLIC_SUPABASE_URL, UMANTAI_URL_POSTGRES_URL)
- *   3. For NEXT_PUBLIC_* keys: NEXT_PUBLIC_<PREFIX>rest (e.g. NEXT_PUBLIC_UMANTAI_URL_SUPABASE_URL)
+ *   1. direct key (e.g. DATABASE_URL)
+ *   2. <PREFIX>key (e.g. BANGELH_DATABASE_URL, UMANTAI_URL_POSTGRES_URL)
+ *   3. For NEXT_PUBLIC_* keys: NEXT_PUBLIC_<PREFIX>rest (e.g. NEXT_PUBLIC_UMANTAI_URL_SITE_URL)
  */
 export const getPrefixedEnv = (key: string): string | undefined => {
   if (process.env[key]) return process.env[key];
@@ -51,9 +50,6 @@ if (rawVercelEnv) {
 }
 
 const env = {
-  NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-  SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
   NEXT_PUBLIC_WHATSAPP_SALES_PHONE: process.env.NEXT_PUBLIC_WHATSAPP_SALES_PHONE,
   NEXT_PUBLIC_WHATSAPP_SUPPORT_PHONE: process.env.NEXT_PUBLIC_WHATSAPP_SUPPORT_PHONE,
   NEXT_PUBLIC_WHATSAPP_SALES_MESSAGE: process.env.NEXT_PUBLIC_WHATSAPP_SALES_MESSAGE,
@@ -68,22 +64,6 @@ const env = {
 
 // Export a clean, typed object with sensible naming and fallbacks
 export const envConfig = {
-  // Supabase - supports BANGELH_/UMANTAI_URL_* prefixes from Vercel integrations
-  supabase: {
-    url:
-      getPrefixedEnv('NEXT_PUBLIC_SUPABASE_URL') ||
-      env.NEXT_PUBLIC_SUPABASE_URL ||
-      '',
-    anonKey:
-      getPrefixedEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY') ||
-      env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-      '',
-    serviceRoleKey:
-      getPrefixedEnv('SUPABASE_SERVICE_ROLE_KEY') ||
-      env.SUPABASE_SERVICE_ROLE_KEY ||
-      '',
-  },
-
   // WhatsApp Floating Button
   whatsapp: {
     salesPhone: env.NEXT_PUBLIC_WHATSAPP_SALES_PHONE || '',
@@ -102,12 +82,11 @@ export const envConfig = {
     // Uses getPrefixedEnv so BANGELH_/UMANTAI_URL_* etc from Vercel integrations are picked up
     // Runtime: pooler de transacción (6543). La conexión directa queda para
     // migraciones/seeds, que leen `POSTGRES_URL_NON_POOLING` por su cuenta.
-    url: toRuntimeDatabaseUrl(
+    url:
       getPrefixedEnv('DATABASE_URL') ||
-        getPrefixedEnv('POSTGRES_URL') ||
-        getPrefixedEnv('POSTGRES_URL_NON_POOLING') ||
-        '',
-    ),
+      getPrefixedEnv('POSTGRES_URL') ||
+      getPrefixedEnv('POSTGRES_URL_NON_POOLING') ||
+      '',
     prismaUrl:
       getPrefixedEnv('POSTGRES_PRISMA_URL') ||
       getPrefixedEnv('POSTGRES_URL') ||
@@ -148,28 +127,11 @@ export function isVercelPreview(): boolean {
 // === Environment Validation & Startup Logging ===
 
 function validateEnvironment() {
-  // APP_ENV manda (Railway, contenedores). En Vercel sin APP_ENV se mantiene
-  // el comportamiento histórico basado en VERCEL_ENV.
   const isProd = resolveRuntimeEnvironment().isProduction;
   const missing: string[] = [];
-  // Supabase ya NO es el motor de datos: la app corre sobre PostgreSQL (`pg`),
-  // el almacenamiento de imágenes es `MEDIA_DRIVER=db` y el único consumidor de
-  // `lib/supabase/*` es `/api/notes`, que devuelve 503 si falta configuración.
-  // Por eso estas variables se avisan, pero no impiden arrancar en Producción:
-  // un deploy productivo sin Supabase es válido (todas las tiendas viven en pg).
-  const missingOptional: string[] = [];
 
-  if (!envConfig.supabase.url) missingOptional.push('NEXT_PUBLIC_SUPABASE_URL (or BANGELH_/UMANTAI_URL_/NEXT_PUBLIC_UMANTAI_URL_ variants)');
-  if (!envConfig.supabase.anonKey) missingOptional.push('NEXT_PUBLIC_SUPABASE_ANON_KEY (or BANGELH_/UMANTAI_URL_/NEXT_PUBLIC_UMANTAI_URL_ variants)');
-  if (!envConfig.supabase.serviceRoleKey) missingOptional.push('SUPABASE_SERVICE_ROLE_KEY (or BANGELH_/UMANTAI_URL_ variants)');
-
-  // La base sí es obligatoria: sin connection string no hay tienda.
+  // La base es obligatoria: sin connection string no hay tienda.
   if (!envConfig.database.url) missing.push('POSTGRES_URL or POSTGRES_URL_NON_POOLING or DATABASE_URL (or BANGELH_/UMANTAI_URL_ prefixed variants) — prefer the DIRECT/non-pooled string for POSTGRES_URL_NON_POOLING');
-
-  if (missingOptional.length > 0) {
-    console.warn('⚠️  Supabase opcional no configurado (solo afecta a /api/notes):');
-    for (const item of missingOptional) console.warn('   - ' + item);
-  }
 
   if (missing.length > 0) {
     const message = `Missing critical environment variables:\n- ${missing.join('\n- ')}`;
@@ -179,26 +141,16 @@ function validateEnvironment() {
       throw new Error('Application cannot start in production with missing environment variables. ' + message);
     } else {
       console.warn('⚠️  ' + message);
-      console.warn('   Some features (especially admin + notes) may not work correctly.');
     }
   } else {
     console.log('✅ Environment variables validated successfully');
     console.log(`   Environment: ${envConfig.vercel.env}`);
-    console.log(`   Supabase: ${envConfig.supabase.url ? 'Connected' : 'Not configured'} (prefix support: BANGELH_/UMANTAI_URL_*)`);
     console.log(`   Database: ${envConfig.database.url ? 'Connected' : 'Not configured'}`);
     console.log(`   WhatsApp: ${envConfig.whatsapp.salesPhone ? 'Configured' : 'Not configured'}`);
 
     // Warn if using a pooled connection string (common source of "fetch failed" / connectivity issues in dev)
     // Only warn in development to avoid noisy build logs on Vercel production deploys.
     // For production, ensure you set the non-pooled DIRECT connection string in Vercel env vars.
-    const dbUrl = envConfig.database.url || '';
-    // El pooler de transacción (6543) es el modo correcto en runtime. Solo el de
-    // sesión (5432) agota conexiones con `EMAXCONNSESSION`.
-    const isSessionPooler = /pooler\.supabase\.com:5432/i.test(dbUrl);
-    if (process.env.NODE_ENV === 'development' && dbUrl && isSessionPooler) {
-      console.warn('⚠️  La conexión usa el pooler de SESIÓN (5432), limitado a `pool_size` clientes.');
-      console.warn('   Usa la cadena de transacción (6543) para runtime; la directa solo para migraciones.');
-    }
     // El detalle de pooling se deriva de la URL en `getEnvDebugInfo`;
     // no se muta `envConfig` (es `as const` y no lo lee nadie).
   }
@@ -212,12 +164,6 @@ if (typeof window === 'undefined') {
 // ============================================
 // DEBUG UTILITIES (server-only, secrets masked)
 // ============================================
-
-function maskValue(val: string | undefined, visible = 4): string {
-  if (!val) return '(empty)';
-  if (val.length <= visible * 2 + 2) return '***';
-  return val.slice(0, visible) + '⋯' + val.slice(-visible);
-}
 
 function maskDatabaseUrl(raw: string): string {
   if (!raw) return '(none)';
@@ -259,8 +205,8 @@ function resolveDatabaseSource() {
   ];
   const found = candidates.find((c) => !!c.val);
   const url = found?.val || '';
-  // `isPooled` = pooler de SESIÓN (el problemático). En 6543 es `false`.
-  const isPooledValue = /pooler\.supabase\.com:5432/i.test(url);
+  // Neon expone el pooler con `-pooler` en el host; se reporta sólo como diagnóstico.
+  const isPooledValue = /pooler/i.test(url);
   const intendedNonPooling = found?.key === 'POSTGRES_URL_NON_POOLING';
   return {
     resolvedFrom: found ? found.key : ('none' as const),
@@ -301,26 +247,9 @@ export interface EnvDebugInfo {
     urlMasked: string;
     urlLength: number;
   };
-  supabase: {
-    urlConfigured: boolean;
-    urlMasked: string;
-    anonKeyConfigured: boolean;
-    anonKeyMasked: string;
-    serviceRoleConfigured: boolean;
-    serviceRoleMasked: string;
-  };
   whatsapp: {
     salesConfigured: boolean;
     supportConfigured: boolean;
-  };
-  mercadoPago: {
-    accessTokenConfigured: boolean;
-    webhookSecretConfigured: boolean;
-    sandboxConfigured: boolean;
-    sandboxEnabled: boolean;
-    backUrlBaseConfigured: boolean;
-    backUrlBaseProtocol: string | null;
-    backUrlBaseHost: string | null;
   };
   presence: Record<string, boolean>;
   note: string;
@@ -329,18 +258,6 @@ export interface EnvDebugInfo {
 export function getEnvDebugInfo(): EnvDebugInfo {
   const dbRes = resolveDatabaseSource();
   const dbMasked = maskDatabaseUrl(dbRes.url);
-
-  let supabaseMaskedUrl = '';
-  if (envConfig.supabase.url) {
-    try {
-      const u = new URL(envConfig.supabase.url);
-      const h = u.hostname;
-      const masked = h.length > 14 ? h.slice(0, 5) + '…' + h.slice(-8) : h;
-      supabaseMaskedUrl = `${u.protocol}//${masked}`;
-    } catch {
-      supabaseMaskedUrl = envConfig.supabase.url.slice(0, 18) + '…';
-    }
-  }
 
   const vercelSystem = {
     VERCEL: process.env.VERCEL || undefined,
@@ -352,32 +269,7 @@ export function getEnvDebugInfo(): EnvDebugInfo {
     VERCEL_GIT_REPO_OWNER: process.env.VERCEL_GIT_REPO_OWNER || undefined,
   };
 
-  // ── Mercado Pago: SOLO presencia y datos NO secretos ────────────────────────
-  // Nunca se expone el access token ni el webhook secret. De BACK_URL_BASE sólo
-  // viajan protocolo y host (es una base pública, sin query ni credenciales).
-  const mpAccessToken = (getPrefixedEnv('MERCADOPAGO_ACCESS_TOKEN') ?? '').trim();
-  const mpWebhookSecret = (getPrefixedEnv('MERCADOPAGO_WEBHOOK_SECRET') ?? '').trim();
-  const mpSandbox = (getPrefixedEnv('MERCADOPAGO_SANDBOX') ?? '').trim();
-  const mpBackUrlBase = (getPrefixedEnv('MERCADOPAGO_BACK_URL_BASE') ?? '').trim();
-
-  let backUrlBaseProtocol: string | null = null;
-  let backUrlBaseHost: string | null = null;
-  if (mpBackUrlBase) {
-    try {
-      const parsed = new URL(mpBackUrlBase);
-      backUrlBaseProtocol = parsed.protocol.replace(/:$/, '');
-      backUrlBaseHost = parsed.host;
-    } catch {
-      // Base malformada: se reporta que está configurada, pero sin inventar host/protocolo.
-      backUrlBaseProtocol = null;
-      backUrlBaseHost = null;
-    }
-  }
-
   const presence: Record<string, boolean> = {
-    'NEXT_PUBLIC_SUPABASE_URL (or BANGELH_/UMANTAI_URL_*)': !!envConfig.supabase.url,
-    'NEXT_PUBLIC_SUPABASE_ANON_KEY (or BANGELH_/UMANTAI_URL_*)': !!envConfig.supabase.anonKey,
-    'SUPABASE_SERVICE_ROLE_KEY (or BANGELH_/UMANTAI_URL_*)': !!envConfig.supabase.serviceRoleKey,
     'POSTGRES_URL* / DATABASE_URL (prefixed ok)': !!envConfig.database.url,
     'POSTGRES_URL_NON_POOLING (direct or prefixed)': !!getPrefixedEnv('POSTGRES_URL_NON_POOLING'),
     'NEXT_PUBLIC_WHATSAPP_SALES_PHONE': !!envConfig.whatsapp.salesPhone,
@@ -404,26 +296,9 @@ export function getEnvDebugInfo(): EnvDebugInfo {
       urlMasked: dbMasked,
       urlLength: dbRes.url ? dbRes.url.length : 0,
     },
-    supabase: {
-      urlConfigured: !!envConfig.supabase.url,
-      urlMasked: supabaseMaskedUrl,
-      anonKeyConfigured: !!envConfig.supabase.anonKey,
-      anonKeyMasked: envConfig.supabase.anonKey ? maskValue(envConfig.supabase.anonKey, 6) : '(empty)',
-      serviceRoleConfigured: !!envConfig.supabase.serviceRoleKey,
-      serviceRoleMasked: envConfig.supabase.serviceRoleKey ? maskValue(envConfig.supabase.serviceRoleKey, 4) : '(empty)',
-    },
     whatsapp: {
       salesConfigured: !!envConfig.whatsapp.salesPhone,
       supportConfigured: !!envConfig.whatsapp.supportPhone,
-    },
-    mercadoPago: {
-      accessTokenConfigured: mpAccessToken.length > 0,
-      webhookSecretConfigured: mpWebhookSecret.length > 0,
-      sandboxConfigured: mpSandbox.length > 0,
-      sandboxEnabled: /^(1|true|yes|on)$/i.test(mpSandbox),
-      backUrlBaseConfigured: mpBackUrlBase.length > 0,
-      backUrlBaseProtocol,
-      backUrlBaseHost,
     },
     presence,
     note: 'All secret values are masked. This data is for diagnostics only.',
