@@ -27,6 +27,7 @@
 
 import { getPrefixedEnv } from './env';
 import { getPlatformAdminGrantState, getPlatformAdminSession } from './platform-admin.server';
+import { isProductionRuntime } from './runtime-environment.server';
 import { logSecurityEvent } from './observability.server';
 
 /** Header donde viaja el token de administración. */
@@ -173,10 +174,7 @@ export function requireAdminToken(request: Request): AdminAccessCheck {
 
   // En Producción la autenticación real es obligatoria. El token compartido
   // solo se admite como emergencia explícita.
-  if (
-    process.env.APP_ENV === 'production' &&
-    process.env.ALLOW_ADMIN_TOKEN_FALLBACK !== '1'
-  ) {
+  if (isProductionRuntime() && process.env.ALLOW_ADMIN_TOKEN_FALLBACK !== '1') {
     return {
       ok: false,
       status: 403,

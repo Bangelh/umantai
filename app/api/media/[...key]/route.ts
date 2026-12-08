@@ -7,6 +7,7 @@
  */
 
 import { NextResponse } from 'next/server';
+import { enforceRateLimit } from '@/lib/rate-limit.server';
 import { getPublicMedia, isValidMediaKey } from '@/lib/storage.server';
 
 export const runtime = 'nodejs';
@@ -16,11 +17,21 @@ interface RouteContext {
   params: Promise<{ key: string[] }>;
 }
 
-export async function GET(_request: Request, context: RouteContext) {
+export async function GET(request: Request, context: RouteContext) {
   const { key: parts } = await context.params;
   const key = Array.isArray(parts) ? parts.join('/') : '';
   if (!isValidMediaKey(key)) {
     return NextResponse.json({ error: 'Imagen no encontrada.' }, { status: 404 });
+  }
+
+  // Sin sesión, este endpoint lee bytes de la base: un límite por IP evita que se
+  // use como amplificador de carga. Las imágenes se cachean aparte en el CDN.
+  const limit = await enforceRateLimit(request, 'media', { limit: 240, windowMs: 60_000 });
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: 'Demasiadas solicitudes.' },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } },
+    );
   }
 
   try {

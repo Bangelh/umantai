@@ -17,6 +17,7 @@ import {
 import { formatMoneyUnits } from "@/lib/format";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { toast } from "sonner";
+import { Loader2 } from "lucide-react";
 
 /**
  * /cart — carrito y confirmación de compra.
@@ -480,8 +481,9 @@ export default function CartPage() {
           type="button"
           onClick={handleOpenConfirmation}
           disabled={isSubmitting}
-          className="min-h-14 flex-1 rounded-xl bg-brand text-body-lg font-semibold text-background transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex items-center justify-center gap-2 min-h-14 flex-1 rounded-xl bg-brand text-body-lg font-semibold text-background transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
         >
+          {isSubmitting && <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin" />}
           {isSubmitting ? t("cart.creating") : t("cart.confirmCta")}
         </button>
         <Link
@@ -679,8 +681,9 @@ export default function CartPage() {
                 type="button"
                 onClick={() => void handleConfirmPurchase()}
                 disabled={isSubmitting}
-                className="min-h-12 flex-1 rounded-xl bg-brand font-semibold text-background hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex items-center justify-center gap-2 min-h-12 flex-1 rounded-xl bg-brand font-semibold text-background hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
               >
+                {isSubmitting && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
                 {isSubmitting ? t("cart.creating") : t("cart.confirmSafetyButton")}
               </button>
             </div>

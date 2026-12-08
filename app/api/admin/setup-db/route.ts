@@ -75,23 +75,18 @@ async function setupDatabase() {
       success: true,
       message: 'Database tables created successfully: product_overrides, categories, brands',
     });
-  } catch (error: any) {
+  } catch (error) {
+    // El detalle (SQL, nombres de tabla) queda en el log del servidor; al cliente
+    // no se le devuelve el mensaje crudo de Postgres.
     console.error('Database setup error:', error);
-    return NextResponse.json(
-      { error: error.message || 'Failed to create tables' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'No se pudo preparar la base de datos.' }, { status: 500 });
   }
 }
 
-export async function GET(request: NextRequest) {
-  const access = await requireAdminAccess(request);
-  if (!access.ok) {
-    return NextResponse.json({ error: access.message, code: access.code }, { status: access.status });
-  }
-  return setupDatabase();
-}
-
+/**
+ * Solo POST: esta ruta ejecuta DDL. Un GET que cambie el esquema puede dispararse
+ * desde un enlace, un prefetch o una imagen; el método seguro no debe mutar nada.
+ */
 export async function POST(request: NextRequest) {
   const access = await requireAdminAccess(request);
   if (!access.ok) {

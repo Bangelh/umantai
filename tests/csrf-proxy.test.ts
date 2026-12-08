@@ -62,10 +62,8 @@ test('POST del mismo origen pasa y recibe CSP con nonce', () => {
   assert.ok(response.headers.get('x-nonce'));
 });
 
-test('los webhooks y el cron quedan fuera del guardia de origen', () => {
+test('el cron y Payload quedan fuera del guardia de origen', () => {
   for (const path of [
-    '/api/payments/webhook',
-    '/api/mp-orders/webhook',
     '/api/cron/billing',
     '/api/cron/expire-reservations',
     '/api/payload/tiendas',
