@@ -9,7 +9,7 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --import tsx --test tests/billing.domain.test.ts tests/commerce.variants.test.ts tests/commerce.reservations.test.ts tests/commerce.duplicate-payments.test.ts tests/commerce.stock-conflict-fulfillment.test.ts tests/payment-simulation.qa.test.ts tests/complaints.test.ts tests/catalog.availability.test.ts tests/qa-order-cleanup.test.ts tests/inventory-audit.test.ts tests/inventory-release.test.ts tests/inventory-receipt-plan.test.ts tests/inventory.admin.test.ts tests/checkout.confirmation.test.ts tests/audit-schema.test.ts tests/db-driver.test.ts tests/db-url.test.ts tests/build-info.test.ts tests/health.test.ts tests/email-routing.test.ts tests/e2e-access.test.ts tests/i18n.test.ts tests/platform-admin.test.ts tests/analytics.domain.test.ts tests/contact.test.ts tests/contact-rate-limit.test.ts tests/legal-config.test.ts tests/legal-demo-data.test.ts tests/geo.test.ts tests/tenancy.test.ts tests/safe-redirect.test.ts tests/payment-proof.test.ts tests/store-identity.test.ts tests/discovery.test.ts tests/cart.single-store.test.ts tests/security-headers.test.ts tests/format.test.ts tests/money.contract.test.ts tests/observability.test.ts tests/theme.test.ts tests/i18n-ui.test.ts tests/auth-lifecycle.test.ts tests/rate-limit.test.ts tests/csrf-proxy.test.ts tests/store-status.test.ts tests/store-location.test.ts tests/geo-ubigeo.test.ts tests/geo-geoapify.test.ts tests/admin-ui.test.ts tests/admin-navigation.test.ts tests/cleanup-smoke-data.test.ts tests/ui-classes.test.ts",
+    "test": "node --import tsx --test tests/billing.domain.test.ts tests/commerce.variants.test.ts tests/commerce.reservations.test.ts tests/commerce.duplicate-payments.test.ts tests/commerce.stock-conflict-fulfillment.test.ts tests/payment-simulation.qa.test.ts tests/complaints.test.ts tests/catalog.availability.test.ts tests/qa-order-cleanup.test.ts tests/inventory-audit.test.ts tests/inventory-release.test.ts tests/inventory-receipt-plan.test.ts tests/inventory.admin.test.ts tests/checkout.confirmation.test.ts tests/audit-schema.test.ts tests/db-driver.test.ts tests/db-url.test.ts tests/build-info.test.ts tests/health.test.ts tests/email-routing.test.ts tests/e2e-access.test.ts tests/i18n.test.ts tests/platform-admin.test.ts tests/analytics.domain.test.ts tests/contact.test.ts tests/contact-rate-limit.test.ts tests/legal-config.test.ts tests/legal-demo-data.test.ts tests/geo.test.ts tests/tenancy.test.ts tests/safe-redirect.test.ts tests/payment-proof.test.ts tests/store-identity.test.ts tests/discovery.test.ts tests/cart.single-store.test.ts tests/security-headers.test.ts tests/format.test.ts tests/money.contract.test.ts tests/observability.test.ts tests/theme.test.ts tests/i18n-ui.test.ts tests/auth-lifecycle.test.ts tests/rate-limit.test.ts tests/csrf-proxy.test.ts tests/store-status.test.ts tests/store-location.test.ts tests/geo-ubigeo.test.ts tests/geo-geoapify.test.ts tests/admin-ui.test.ts tests/admin-navigation.test.ts tests/cleanup-smoke-data.test.ts tests/ui-classes.test.ts tests/media-pipeline.test.ts",
     "test:integration": "node --import tsx --test --test-concurrency=1 tests/db.integration.test.ts tests/complaints.integration.test.ts tests/platform-admin-revocation.integration.test.ts tests/analytics.integration.test.ts tests/multi-tenant.integration.test.ts tests/multi-store-catalog.integration.test.ts tests/billing.integration.test.ts tests/tenant-guards.integration.test.ts tests/rls.integration.test.ts tests/store-location.integration.test.ts tests/store-identity.integration.test.ts tests/payment-proof.integration.test.ts",
     "migrations:drill": "node --import tsx scripts/migrations-drill.ts --out=migrations-004-007-fingerprints.json",
     "audit:schema": "node --import tsx scripts/audit-schema.ts",
@@ -38,11 +38,19 @@
     "react": "19.2.9",
     "react-dom": "19.2.9",
     "resend": "^6.28.1",
-    "sharp": "^0.34.5",
+    "sharp": "^0.35.6",
     "sonner": "^2.0.7",
     "zustand": "^5.0.14"
   },
+  "overrides": {
+    "sharp": "^0.35.6",
+    "@lexical/headless": {
+      "happy-dom": "^21.0.4"
+    }
+  },
   "devDependencies": {
+    "@lexical/headless": "0.50.0",
+    "@lexical/html": "0.50.0",
     "@playwright/test": "^1.64.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
@@ -52,6 +60,7 @@
     "embedded-postgres": "^17.10.0-beta.17",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "lexical": "0.50.0",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
