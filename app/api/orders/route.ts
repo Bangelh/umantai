@@ -49,7 +49,7 @@ import { isPlatformAdminUser } from '@/lib/platform-admin.server';
  *     contactEmail: string,             // requerido
  *     contactPhone?: string,
  *     fullName?: string,
- *     docType?: 'DNI' | 'CE' | ...,     // se guarda en metadata para Mercado Pago
+ *     docType?: 'DNI' | 'CE' | ...,     // se guarda en la metadata del pedido
  *     docNumber?: string,
  *     channel?: 'web' | 'kiosk' | 'admin' | 'whatsapp',
  *     fulfillmentType: 'pickup_locker' | 'pickup_counter' | 'delivery',
@@ -62,7 +62,8 @@ import { isPlatformAdminUser } from '@/lib/platform-admin.server';
  *
  * Respuestas: 201 con el pedido · 400 validación · 409 sin stock/transición inválida · 503 sin BD.
  *
- * Moneda: PEN (Soles). El negocio cobra con Yape/Plin vía Mercado Pago.
+ * Moneda: PEN (Soles). El negocio cobra con Yape, Plin, transferencia o efectivo;
+ * el comprador sube su comprobante y la tienda lo aprueba.
  */
 
 /** TTL de la reserva de stock. Súbelo si el checkout real es más lento. */
@@ -351,7 +352,7 @@ async function handleCreateOrder(request: NextRequest) {
     );
   }
 
-  // ── Metadata: datos del invitado + DNI para Mercado Pago ────────────────────
+  // ── Metadata: datos del invitado y documento ────────────────────────────────
   // El pedido invitado no crea fila en `customers`; guardamos el snapshot de contacto
   // y el documento aquí. Fase 2 puede promoverlo a cliente registrado.
   const buyer: Record<string, string> = {};

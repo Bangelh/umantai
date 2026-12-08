@@ -11,7 +11,7 @@
  *  tablas o leer datos de todos los usuarios.
  *
  *  Este es el mismo patrón pragmático que ya usa el kiosco (`lib/kiosk.server.ts`)
- *  mientras llega la V2 con Supabase Auth + roles: una clave compartida
+ *  mientras llega la V2 con Better Auth + roles: una clave compartida
  *  (`ADMIN_API_SECRET`) verificada en el SERVIDOR, que el navegador manda por el
  *  header `x-admin-token`. No está en el bundle porque el token lo teclea el
  *  administrador y se guarda en su navegador, no en el código.

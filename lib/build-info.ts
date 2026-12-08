@@ -3,24 +3,23 @@
  *
  * El manifiesto (`build-info.generated.json`) lo escribe `scripts/write-build-info.mjs`
  * en tiempo de build y queda EMBEBIDO en el bundle. Por eso `/api/health` puede
- * identificar el build que realmente corre aunque `RAILWAY_GIT_COMMIT_SHA` esté
- * desfasado (p. ej. cuando se despliega con `railway up`).
+ * identificar el build que realmente corre aunque las variables del entorno de
+ * ejecución estén desfasadas.
  *
  * Precedencia:
  *   1. `BUILD_COMMIT`  → override explícito de runtime (útil para corregir un build).
- *   2. manifiesto      → lo resuelto al compilar (git / Vercel / Railway).
+ *   2. manifiesto      → lo resuelto al compilar (git / Vercel).
  *   3. variables de plataforma en runtime → solo si el manifiesto es de desarrollo.
  *
  * Nunca se inventa un SHA: si no hay dato, `commit` es `null`.
  *
  * IDENTIDAD DEL ARTEFACTO
  *
- *   Un commit no siempre existe (imagen subida por `railway up`, sin GitHub y
- *   sin `.git` en el contenedor). En ese caso el build sigue siendo
- *   identificable de forma única por:
+ *   Un commit no siempre existe (build sin `.git` y sin variables de Git). En ese
+ *   caso el build sigue siendo identificable de forma única por:
  *
  *     buildId       timestamp del build, sellado al compilar
- *     deploymentId  `RAILWAY_DEPLOYMENT_ID`, nativo de la plataforma
+ *     deploymentId  `VERCEL_DEPLOYMENT_ID`, nativo de la plataforma
  *
  *   Por eso `GIT_COMMIT_SHA` / `GIT_COMMIT` ya no cuentan: son variables
  *   manuales que quedan viejas y hacían que el health mintiera.
@@ -33,9 +32,9 @@ export interface BuildManifest {
   commit: string | null;
   commitSource: string;
   builtAt: string | null;
-  /** Id del deployment de Railway (mismo que el dashboard). */
+  /** Id del deployment de Vercel (mismo que el dashboard). */
   deploymentId?: string | null;
-  /** Snapshot de build de Railway. */
+  /** Reservado para plataformas con snapshots; Vercel no lo expone. */
   snapshotId?: string | null;
 }
 
@@ -50,9 +49,9 @@ export interface BuildIdentity {
   commitSource: string;
   /** ISO 8601 del build, o `null` si el manifiesto es el de desarrollo. */
   builtAt: string | null;
-  /** Deployment nativo de Railway; `null` fuera de Railway o sin dato. */
+  /** Deployment nativo de Vercel; `null` fuera de Vercel o sin dato. */
   deploymentId: string | null;
-  /** Snapshot de build de Railway; `null` si no aplica. */
+  /** Snapshot de build; `null` en Vercel. */
   snapshotId: string | null;
 }
 
@@ -70,13 +69,13 @@ export const DEFAULT_BUILD_MANIFEST: BuildManifest = {
  * Variables de plataforma que sí son automáticas. `GIT_COMMIT_SHA`/`GIT_COMMIT`
  * quedaron fuera a propósito: se mantenían a mano y quedaban desfasadas.
  */
-const PLATFORM_COMMIT_VARS = ['RAILWAY_GIT_COMMIT_SHA', 'VERCEL_GIT_COMMIT_SHA'] as const;
+const PLATFORM_COMMIT_VARS = ['VERCEL_GIT_COMMIT_SHA'] as const;
 
 function clean(value: string | undefined): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-/** Identidad del deployment: el manifiesto manda; Railway es el respaldo. */
+/** Identidad del deployment: el manifiesto manda; Vercel es el respaldo. */
 function resolveDeployment(
   env: RuntimeEnvSource,
   manifest: BuildManifest,
@@ -84,11 +83,10 @@ function resolveDeployment(
   return {
     deploymentId:
       (typeof manifest.deploymentId === 'string' && manifest.deploymentId.trim()) ||
-      clean(env.RAILWAY_DEPLOYMENT_ID) ||
+      clean(env.VERCEL_DEPLOYMENT_ID) ||
       null,
     snapshotId:
       (typeof manifest.snapshotId === 'string' && manifest.snapshotId.trim()) ||
-      clean(env.RAILWAY_SNAPSHOT_ID) ||
       null,
   };
 }
@@ -124,9 +122,9 @@ export function resolveBuildIdentity(
   }
 
   // Si el manifiesto es de un BUILD REAL (`builtAt` presente) pero no pudo
-  // resolver el commit, NO se cae a `RAILWAY_GIT_COMMIT_SHA`: con `railway up`
-  // esa variable queda en un commit viejo y reportarla sería mentir otra vez.
-  // El build sigue siendo identificable por `build.buildId`.
+  // resolver el commit, NO se cae a una variable de plataforma: puede apuntar a
+  // otro commit y reportarla sería mentir. El build sigue identificándose por
+  // `build.buildId`.
   if (manifest.builtAt) {
     return {
       buildId: clean(env.BUILD_ID) || manifest.buildId || 'dev',

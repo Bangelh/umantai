@@ -44,11 +44,10 @@ import type { MessageKey } from "@/lib/i18n/dictionaries";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * Estados de regreso del checkout de Mercado Pago (`back_urls`).
+ * Parámetros heredados del checkout online (`?pago=...`).
  *
- * `?pago=exitoso` NO significa "pago acreditado": significa que MP nos devolvió al
- * comprador por la URL de pago aprobado. La verdad la dice el pedido cuando llega la
- * confirmación desde MP, no el query param.
+ * `?pago=exitoso` NO significa "pago acreditado": el estado real siempre sale
+ * del pedido, nunca del query param.
  */
 
 /**
@@ -63,11 +62,11 @@ function money(amount: number, currency: string): string {
 }
 
 /**
- * ¿Este pago lo aprobó el SIMULADOR QA y no Mercado Pago?
+ * ¿Este pago lo aprobó el SIMULADOR QA?
  *
  * Lo marca `orders.metadata.payment.source === 'simulation'` (lo escribe
  * `applyApprovedPayment`). Sin cambios de esquema: reutiliza la estructura de
- * metadata que ya existe. Nunca se muestra como un pago real de Mercado Pago.
+ * metadata que ya existe. Nunca se muestra como un pago real.
  */
 type PaymentProofStatus = "submitted" | "approved" | "rejected";
 type PaymentProofMeta = {

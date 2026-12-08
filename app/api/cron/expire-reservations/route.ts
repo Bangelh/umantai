@@ -7,8 +7,8 @@ import { isAdminApiConfigured, requireAdminAccess } from '@/lib/admin.server';
  * GET /api/cron/expire-reservations — libera la reserva de pedidos sin pagar vencidos.
  *
  * Llama a `expire_stale_orders()`, que libera el stock retenido y marca el pedido
- * `expired`. Mercado Pago puede confirmar un pago después del vencimiento: la
- * migración 002 re-reserva el stock en ese caso.
+ * `expired`. Un pago puede confirmarse después del vencimiento (webhook tardío o
+ * aprobación manual): la migración 002 re-reserva el stock en ese caso.
  *
  * ─── POR QUÉ EL CRON ES DIARIO Y NO CADA MINUTO ─────────────────────────────
  * El proyecto está en Vercel **Hobby**, y Hobby sólo admite cron una vez al día:

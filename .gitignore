@@ -40,11 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# OpenNext / Cloudflare build output
-.open-next/
-.vercel
-.env*
-
 # Grok Build / agent / skills artifacts (do not deploy)
 .grok/
 .agents/
@@ -64,9 +59,3 @@ backups/
 
 # plantilla de variables versionable (no contiene secretos)
 !.env.example
-
-# Local Netlify folder
-.netlify
-
-# Supabase CLI local state (linked project, cached binary version)
-supabase/.temp/

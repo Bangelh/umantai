@@ -107,10 +107,6 @@ test('HTTP: 200 cuando la base responde y 503 cuando no', async () => {
 test('commit: la plataforma es el último recurso si el build no lo resolvió', () => {
   // Con el manifiesto por defecto (sin build sellado) sí se usan las variables.
   assert.equal(
-    resolveBuildIdentity({ RAILWAY_GIT_COMMIT_SHA: 'railway-sha' }, DEFAULT_BUILD_MANIFEST).commit,
-    'railway-sha',
-  );
-  assert.equal(
     resolveBuildIdentity({ VERCEL_GIT_COMMIT_SHA: 'vercel-sha' }, DEFAULT_BUILD_MANIFEST).commit,
     'vercel-sha',
   );
@@ -121,13 +117,13 @@ test('commit: la plataforma es el último recurso si el build no lo resolvió', 
   assert.equal(resolveBuildIdentity({}, DEFAULT_BUILD_MANIFEST).commit, null);
 });
 
-test('el build embebido gana sobre un RAILWAY_GIT_COMMIT_SHA desfasado', async () => {
-  // Caso real: `railway up` deja la variable de plataforma en el commit viejo,
-  // pero el manifiesto sellado al compilar tiene el código que sí se desplegó.
+test('el build embebido gana sobre un VERCEL_GIT_COMMIT_SHA desfasado', async () => {
+  // La variable de plataforma puede apuntar al commit viejo, pero el manifiesto
+  // sellado al compilar tiene el código que sí se desplegó.
   const report = await buildHealthReport({
     ...fixedDeps({ reachable: true, type: 'pg' }),
     commit: undefined,
-    env: { APP_ENV: 'staging', RAILWAY_GIT_COMMIT_SHA: 'commit-viejo' },
+    env: { APP_ENV: 'staging', VERCEL_GIT_COMMIT_SHA: 'commit-viejo' },
     build: {
       buildId: '20261019120000-abc1234',
       commit: 'commit-nuevo',
@@ -148,25 +144,25 @@ test('el build embebido gana sobre un RAILWAY_GIT_COMMIT_SHA desfasado', async (
   });
 });
 
-test('un build sin commit se identifica por buildId + deployment nativo de Railway', async () => {
-  // Caso real: `railway up` sin GitHub. No hay `.git` ni RAILWAY_GIT_COMMIT_SHA.
-  // El health NO debe rellenar con GIT_COMMIT_SHA (variable manual y vieja).
+test('un build sin commit se identifica por buildId + deployment nativo de Vercel', async () => {
+  // Build sin `.git` ni variables de Git. El health NO debe rellenar con
+  // GIT_COMMIT_SHA (variable manual y vieja).
   const report = await buildHealthReport({
     ...fixedDeps({ reachable: true, type: 'pg' }),
     commit: undefined,
-    env: { APP_ENV: 'staging', GIT_COMMIT_SHA: 'sha-viejo-de-2024', RAILWAY_DEPLOYMENT_ID: 'dep-123' },
+    env: { APP_ENV: 'staging', GIT_COMMIT_SHA: 'sha-viejo-de-2024', VERCEL_DEPLOYMENT_ID: 'dpl_123' },
     build: {
       buildId: '20261028153508-nogit',
       commit: null,
       commitSource: 'build_manifest_unknown',
       builtAt: '2026-10-28T15:35:08.000Z',
-      deploymentId: 'dep-123',
+      deploymentId: 'dpl_123',
       snapshotId: null,
     },
   });
 
   assert.equal(report.commit, null);
-  assert.equal(report.build.deploymentId, 'dep-123');
+  assert.equal(report.build.deploymentId, 'dpl_123');
   assert.equal(report.build.buildId, '20261028153508-nogit');
   assert.ok(!JSON.stringify(report).includes('sha-viejo-de-2024'));
 });
