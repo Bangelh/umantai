@@ -13,6 +13,7 @@ import { NextResponse } from 'next/server';
 
 import { listDepartments, listDistricts, listProvinces } from '@/lib/geo/ubigeo.server';
 import { isPlatformDbConfigured } from '@/lib/platform-db.server';
+import { rateLimitGate } from '@/lib/rate-limit-http.server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -28,6 +29,9 @@ export const dynamic = 'force-dynamic';
 const HEADERS = { 'cache-control': 'no-store' } as const;
 
 export async function GET(request: Request) {
+  const limited = await rateLimitGate(request, 'geo-ubigeo', { limit: 120, windowMs: 60_000 });
+  if (limited) return limited;
+
   if (!isPlatformDbConfigured()) {
     return NextResponse.json(
       { ok: false, code: 'db_not_configured', error: 'Catálogo no disponible.' },

@@ -8,14 +8,18 @@
 import { NextResponse } from 'next/server';
 import { getStorePaymentInfoBySlug } from '@/lib/stores.server';
 import { validateStoreSlug } from '@/lib/tenancy';
+import { rateLimitGate } from '@/lib/rate-limit-http.server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ slug: string }> },
 ) {
+  const limited = await rateLimitGate(request, 'store-payment', { limit: 120, windowMs: 60_000 });
+  if (limited) return limited;
+
   const { slug } = await context.params;
   const check = validateStoreSlug(slug);
   if (!check.ok) {
