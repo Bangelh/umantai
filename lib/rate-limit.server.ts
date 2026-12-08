@@ -19,9 +19,15 @@
  *  El algoritmo tampoco cambia de forma entre backends: la ventana arranca en la
  *  primera petición y `Retry-After` se calcula desde el TTL restante.
  *
- *  FAIL-CLOSED: si el provider distribuido falla, la ruta NO queda abierta. El
- *  helper devuelve `allowed: false` con `retryAfterSeconds` conservador y emite
- *  un evento seguro (sin IP ni clave) para diagnóstico.
+ *  DEGRADACIÓN: si el provider distribuido falla, la petición NO se bloquea ni
+ *  se deja pasar sin límite: se sigue contando con el provider en memoria y se
+ *  emite un evento seguro (sin IP ni clave). El cupo vuelve a ser por instancia
+ *  mientras dure el fallo, que es justo el comportamiento previo a Redis.
+ *
+ *  ENFRIAMIENTO: tras un fallo no se reintenta Redis en cada petición (cada
+ *  intento cuesta hasta el timeout del provider), sino al cabo de
+ *  `RATE_LIMIT_DEGRADED_COOLDOWN_MS`. Así una caída no suma latencia a todo el
+ *  tráfico ni multiplica las llamadas al servicio caído.
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
@@ -61,6 +67,11 @@ export class MemoryRateLimitProvider implements RateLimitProvider {
   private buckets = new Map<string, Bucket>();
 
   async consume(key: string, limit: number, windowMs: number): Promise<RateLimitResult> {
+    return this.consumeSync(key, limit, windowMs);
+  }
+
+  /** Misma cuenta sin promesa: es el único backend síncrono y sirve de fallback. */
+  consumeSync(key: string, limit: number, windowMs: number): RateLimitResult {
     const now = Date.now();
     const existing = this.buckets.get(key);
 
@@ -111,12 +122,19 @@ const configuredProvider: RateLimitProvider = (() => {
 
 let activeProvider: RateLimitProvider = configuredProvider;
 
+/** Cuánto se espera antes de volver a intentar el backend distribuido caído. */
+export const RATE_LIMIT_DEGRADED_COOLDOWN_MS = 30_000;
+
+/** Momento (epoch ms) hasta el que se usa memoria sin intentar el distribuido. */
+let distributedUnavailableUntil = 0;
+
 /**
  * Sustituye el backend. Una implementación distribuida debe ser idempotente y
  * devolver los mismos campos. Se llama una sola vez al arrancar el proceso.
  */
 export function setRateLimitProvider(provider: RateLimitProvider): void {
   activeProvider = provider;
+  distributedUnavailableUntil = 0;
 }
 
 export function getRateLimitProviderName(): string {
@@ -126,6 +144,7 @@ export function getRateLimitProviderName(): string {
 /** Para tests: vuelve al provider en memoria y lo vacía. */
 export async function resetRateLimits(): Promise<void> {
   activeProvider = memoryProvider;
+  distributedUnavailableUntil = 0;
   await memoryProvider.reset();
 }
 
@@ -137,8 +156,8 @@ export interface RateLimitOptions {
 }
 
 /**
- * Consume una unidad del cupo. Nunca lanza: un provider caído se traduce en
- * `allowed: false` (fail-closed) y un evento seguro.
+ * Consume una unidad del cupo. Nunca lanza: si el provider distribuido falla,
+ * se sigue contando en memoria y se emite un evento seguro.
  */
 export async function enforceRateLimit(
   request: Request,
@@ -149,52 +168,32 @@ export async function enforceRateLimit(
   const windowMs = options.windowMs ?? 60_000;
   const key = options.key ?? rateLimitKeyFor(request, scope);
 
+  // Memoria por configuración o por enfriamiento tras un fallo: no se toca Redis.
+  if (activeProvider === memoryProvider || Date.now() < distributedUnavailableUntil) {
+    return memoryProvider.consumeSync(key, limit, windowMs);
+  }
+
   try {
     return await activeProvider.consume(key, limit, windowMs);
   } catch {
+    distributedUnavailableUntil = Date.now() + RATE_LIMIT_DEGRADED_COOLDOWN_MS;
     logSecurityEvent('rate_limit_provider_failed', {
       scope,
       provider: activeProvider.name,
+      fallback: 'memory',
       requestId: request.headers.get('x-request-id'),
     });
-    return { allowed: false, remaining: 0, retryAfterSeconds: 60 };
+    return memoryProvider.consumeSync(key, limit, windowMs);
   }
 }
 
 /**
  * Compatibilidad síncrona para scripts y tests que ya usaban `consumeRateLimit`.
- * Las rutas deben usar `enforceRateLimit` (async): con Redis activo esta función
- * no puede esperar la respuesta y falla cerrado, así que llamarla desde una ruta
- * la dejaría bloqueada.
+ * Las rutas deben usar `enforceRateLimit` (async): esta variante no puede esperar
+ * a Redis, así que siempre cuenta en memoria local (igual que la degradación).
  */
 export function consumeRateLimit(key: string, limit = 60, windowMs = 60_000): RateLimitResult {
-  const now = Date.now();
-  const provider = activeProvider;
-
-  // El provider en memoria es el único síncrono; los distribuidos se usan vía
-  // `enforceRateLimit`. Si hay uno registrado, se falla cerrado en vez de
-  // inventar un resultado.
-  if (!(provider instanceof MemoryRateLimitProvider)) {
-    return { allowed: false, remaining: 0, retryAfterSeconds: 60 };
-  }
-
-  // Acceso directo al mismo algoritmo para conservar la firma histórica.
-  const buckets = (provider as unknown as { buckets: Map<string, Bucket> }).buckets;
-  const existing = buckets.get(key);
-
-  if (!existing || existing.resetAt <= now) {
-    buckets.set(key, { count: 1, resetAt: now + windowMs });
-    return { allowed: true, remaining: Math.max(0, limit - 1), retryAfterSeconds: 0 };
-  }
-  if (existing.count >= limit) {
-    return {
-      allowed: false,
-      remaining: 0,
-      retryAfterSeconds: Math.max(1, Math.ceil((existing.resetAt - now) / 1000)),
-    };
-  }
-  existing.count += 1;
-  return { allowed: true, remaining: Math.max(0, limit - existing.count), retryAfterSeconds: 0 };
+  return memoryProvider.consumeSync(key, limit, windowMs);
 }
 
 /**
