@@ -22,8 +22,7 @@ import { buildContentSecurityPolicy, createNonce } from './lib/security-headers'
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 const EXEMPT_PREFIXES = [
-  '/api/payments/webhook',
-  '/api/mp-orders/webhook',
+  // Payload y cron validan su propia autenticación/firma.
   '/api/payload',
   '/api/cron/',
 ];

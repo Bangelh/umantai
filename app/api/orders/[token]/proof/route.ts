@@ -105,6 +105,26 @@ export async function POST(request: Request, context: RouteContext) {
       );
     }
 
+    // Un pedido tiene UN comprobante vigente. Sin esta guarda, el mismo enlace
+    // podía subir capturas indefinidamente (2 MB cada una) y la tienda revisaba
+    // una versión distinta de la que el comprador creía haber enviado.
+    const proofRows = (await sql`
+      SELECT metadata -> 'paymentProof' ->> 'status' AS status
+        FROM orders
+       WHERE id = ${order.id}::uuid
+       LIMIT 1
+    `) as Array<Record<string, unknown>>;
+    const proofStatus = proofRows[0]?.status;
+    if (proofStatus === 'submitted' || proofStatus === 'approved') {
+      return NextResponse.json(
+        {
+          error: 'Este pedido ya tiene un comprobante en revisión.',
+          code: 'payment_proof_already_submitted',
+        },
+        { status: 409 },
+      );
+    }
+
     const media = await putImage({
       scope: 'store_banner',
       visibility: 'private',
@@ -129,6 +149,7 @@ export async function POST(request: Request, context: RouteContext) {
              updated_at = NOW()
        WHERE id = ${order.id}::uuid
          AND status = 'pending_payment'
+         AND COALESCE(metadata -> 'paymentProof' ->> 'status', '') NOT IN ('submitted', 'approved')
       RETURNING id
     `) as Array<Record<string, unknown>>;
 

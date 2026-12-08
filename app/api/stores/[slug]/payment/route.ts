@@ -33,5 +33,9 @@ export async function GET(
     );
   }
 
-  return NextResponse.json({ payments });
+  return NextResponse.json(
+    { payments },
+    // Cuenta/teléfono del comercio: no debe quedar en cachés compartidas.
+    { headers: { 'Cache-Control': 'no-store' } },
+  );
 }
