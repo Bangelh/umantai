@@ -18,7 +18,6 @@ import { putImage } from '@/lib/storage.server';
 import { isUuid } from '@/lib/tenancy';
 import { requireStoreAccess } from '@/lib/stores.server';
 import { rateLimitGate } from '@/lib/rate-limit-http.server';
-import { consumeRateLimit } from '@/lib/rate-limit.server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -40,14 +39,6 @@ export async function POST(request: Request, context: RouteContext) {
     key: `media:${user.id}`,
   });
   if (gate) return gate;
-
-  const limit = consumeRateLimit(`media:${user.id}`, 10, 60_000);
-  if (!limit.allowed) {
-    return NextResponse.json(
-      { error: 'Demasiadas subidas seguidas. Espera un momento.', code: 'rate_limited' },
-      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } },
-    );
-  }
 
   const { storeId } = await context.params;
   try {

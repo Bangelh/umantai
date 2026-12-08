@@ -8,12 +8,16 @@
  *  obligaba a tocar todas. Ahora las rutas llaman `enforceRateLimit(request,
  *  scope, options)` y el backend se elige en un solo lugar.
  *
- *  · `memory` (default): sin dependencias ni costo. Suficiente para desarrollo,
- *    staging y una sola réplica. NO es global: con N réplicas cada una lleva su
- *    cuenta, así que el límite efectivo se multiplica por N.
- *  · `distributed` (futuro): cualquier implementación de `RateLimitProvider`
- *    registrada con `setRateLimitProvider()`. El contrato es async justamente
- *    para que Redis/KV encaje sin cambiar las rutas.
+ *  · `memory` (default sin Redis): sin dependencias ni costo. Suficiente para
+ *    desarrollo, staging y una sola réplica. NO es global: con N réplicas cada
+ *    una lleva su cuenta, así que el límite efectivo se multiplica por N.
+ *  · `upstash`: Redis distribuido por REST (ver `rate-limit-redis.server.ts`).
+ *    Se activa solo cuando existen `UPSTASH_REDIS_REST_URL` y
+ *    `UPSTASH_REDIS_REST_TOKEN`; si faltan, se queda en memoria. Cualquier otra
+ *    implementación de `RateLimitProvider` entra por `setRateLimitProvider()`.
+ *
+ *  El algoritmo tampoco cambia de forma entre backends: la ventana arranca en la
+ *  primera petición y `Retry-After` se calcula desde el TTL restante.
  *
  *  FAIL-CLOSED: si el provider distribuido falla, la ruta NO queda abierta. El
  *  helper devuelve `allowed: false` con `retryAfterSeconds` conservador y emite
@@ -22,6 +26,10 @@
  */
 
 import { logSecurityEvent } from './observability.server';
+import {
+  resolveRateLimitRedisConfig,
+  UpstashRateLimitProvider,
+} from './rate-limit-redis.server';
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -91,7 +99,17 @@ export class MemoryRateLimitProvider implements RateLimitProvider {
 }
 
 const memoryProvider = new MemoryRateLimitProvider();
-let activeProvider: RateLimitProvider = memoryProvider;
+
+/**
+ * Provider elegido al importar el módulo: Redis si está configurado, memoria si
+ * no. Se resuelve una sola vez para no releer el entorno en cada petición.
+ */
+const configuredProvider: RateLimitProvider = (() => {
+  const config = resolveRateLimitRedisConfig();
+  return config ? new UpstashRateLimitProvider(config) : memoryProvider;
+})();
+
+let activeProvider: RateLimitProvider = configuredProvider;
 
 /**
  * Sustituye el backend. Una implementación distribuida debe ser idempotente y
@@ -145,8 +163,9 @@ export async function enforceRateLimit(
 
 /**
  * Compatibilidad síncrona para scripts y tests que ya usaban `consumeRateLimit`.
- * Las rutas nuevas deben usar `enforceRateLimit` (async) para no atarse al
- * backend en memoria.
+ * Las rutas deben usar `enforceRateLimit` (async): con Redis activo esta función
+ * no puede esperar la respuesta y falla cerrado, así que llamarla desde una ruta
+ * la dejaría bloqueada.
  */
 export function consumeRateLimit(key: string, limit = 60, windowMs = 60_000): RateLimitResult {
   const now = Date.now();
