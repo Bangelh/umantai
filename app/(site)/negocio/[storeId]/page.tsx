@@ -38,7 +38,7 @@ import { StoreHoursForm } from './StoreHoursForm';
 import { StorePaymentsForm } from './StorePaymentsForm';
 import { StoreLocationForm } from './StoreLocationForm';
 import { OrderStatusBadge } from '@/components/orders/OrderStatusBadge';
-import { SalesChart } from '@/app/admin/analytics/components/SalesChart';
+import { SalesChart } from '@/app/(site)/admin/analytics/components/SalesChart';
 import { resolveAnalyticsRange } from '@/lib/analytics';
 import type { MessageKey } from '@/lib/i18n/dictionaries';
 import { merchantOrderStatusKey, orderStatusCopy } from '@/lib/order-status-copy';

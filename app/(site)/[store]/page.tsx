@@ -7,6 +7,7 @@
  */
 
 import type { Metadata } from 'next';
+import { unstable_cache } from 'next/cache';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Clock, Package, Search } from 'lucide-react';
@@ -29,6 +30,32 @@ import { whatsappUrl } from '@/lib/whatsapp';
 
 export const dynamic = 'force-dynamic';
 
+/**
+ * Datos públicos de la vitrina cacheados 60 s.
+ *
+ * La ruta sigue siendo dinámica (cookies del layout raíz + nonce de la CSP +
+ * `searchParams` del filtro), así que se cachea la consulta y no el HTML. El
+ * catálogo, el horario y los datos de pago cambian poco: 60 s de desfase como
+ * máximo, y el checkout vuelve a validar contra la base.
+ */
+const loadStorefront = unstable_cache(
+  (slug: string) => getStorefront(slug),
+  ['storefront'],
+  { revalidate: 60, tags: ['public-catalog'] },
+);
+
+const loadStoreChrome = unstable_cache(
+  async (slug: string) => {
+    const [payments, hours] = await Promise.all([
+      getStorePaymentInfoBySlug(slug),
+      getStoreHoursBySlug(slug),
+    ]);
+    return { payments, hours };
+  },
+  ['store-chrome'],
+  { revalidate: 60, tags: ['public-catalog'] },
+);
+
 interface PageProps {
   params: Promise<{ store: string }>;
   searchParams: Promise<{ q?: string | string[]; category?: string | string[] }>;
@@ -39,7 +66,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const slugCheck = validateStoreSlug(storeSlug);
   if (!slugCheck.ok) return { title: 'Tienda no encontrada' };
 
-  const storefront = await getStorefront(slugCheck.slug);
+  const storefront = await loadStorefront(slugCheck.slug);
   if (!storefront) return { title: 'Tienda no encontrada' };
 
   const { store } = storefront;
@@ -66,12 +93,11 @@ export default async function StorePage({ params, searchParams }: PageProps) {
   const slugCheck = validateStoreSlug(storeSlug);
   if (!slugCheck.ok) notFound();
 
-  const storefront = await getStorefront(slugCheck.slug);
+  const storefront = await loadStorefront(slugCheck.slug);
   if (!storefront) notFound();
 
   const { store } = storefront;
-  const payments = await getStorePaymentInfoBySlug(store.slug);
-  const hours = await getStoreHoursBySlug(store.slug);
+  const { payments, hours } = await loadStoreChrome(store.slug);
   const { q: rawQuery, category: rawCategory } = await searchParams;
   const queryText = (Array.isArray(rawQuery) ? rawQuery[0] : rawQuery) ?? '';
   const query = normalizeSearchText(queryText);

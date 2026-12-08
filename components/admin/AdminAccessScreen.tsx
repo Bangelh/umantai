@@ -16,7 +16,7 @@
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 
-import { AuthForm } from '@/app/ingresar/AuthForm';
+import { AuthForm } from '@/app/(site)/ingresar/AuthForm';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import type { PlatformAdminStatus } from '@/lib/usePlatformAdminSession';
 

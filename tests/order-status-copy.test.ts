@@ -28,9 +28,9 @@ const ROOT = process.cwd();
 const es = MESSAGES.es as Record<string, string>;
 const en = MESSAGES.en as Record<string, string>;
 
-const CUSTOMER_PAGE = 'app/pedido/[token]/page.tsx';
-const MERCHANT_LIST = 'app/negocio/[storeId]/page.tsx';
-const MERCHANT_DETAIL = 'app/negocio/[storeId]/pedidos/[orderId]/page.tsx';
+const CUSTOMER_PAGE = 'app/(site)/pedido/[token]/page.tsx';
+const MERCHANT_LIST = 'app/(site)/negocio/[storeId]/page.tsx';
+const MERCHANT_DETAIL = 'app/(site)/negocio/[storeId]/pedidos/[orderId]/page.tsx';
 
 test('cada estado tiene etiqueta, explicación y acción en es y en', () => {
   for (const status of ORDER_STATUSES) {

@@ -6,6 +6,7 @@
  */
 
 import type { Metadata } from 'next';
+import { unstable_cache } from 'next/cache';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { StoreProductActions } from './StoreProductActions';
@@ -15,6 +16,18 @@ import { getTranslator } from '@/lib/i18n/server';
 import { whatsappUrl } from '@/lib/whatsapp';
 
 export const dynamic = 'force-dynamic';
+
+/**
+ * Detalle de producto cacheado 60 s. La ruta no puede ser ISR (cookies del
+ * layout raíz + nonce de la CSP); se cachea la consulta tienda+producto, que es
+ * lo que cuesta el render. El stock mostrado puede quedar 60 s atrás y el
+ * checkout lo vuelve a validar.
+ */
+const loadProductDetail = unstable_cache(
+  (storeSlug: string, productSlug: string) => getStoreProductDetail(storeSlug, productSlug),
+  ['product-detail'],
+  { revalidate: 60, tags: ['public-catalog'] },
+);
 
 interface PageProps {
   params: Promise<{ store: string; slug: string }>;
@@ -26,7 +39,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const slugCheck = validateStoreSlug(store);
   if (!slugCheck.ok) return { title: t('product.notFound'), robots: { index: false, follow: false } };
 
-  const detail = await getStoreProductDetail(slugCheck.slug, slug);
+  const detail = await loadProductDetail(slugCheck.slug, slug);
   if (!detail) return { title: t('product.notFound'), robots: { index: false, follow: false } };
 
   return {
@@ -45,7 +58,7 @@ export default async function StoreProductPage({ params }: PageProps) {
   const slugCheck = validateStoreSlug(store);
   if (!slugCheck.ok) notFound();
 
-  const detail = await getStoreProductDetail(slugCheck.slug, slug);
+  const detail = await loadProductDetail(slugCheck.slug, slug);
   if (!detail) notFound();
 
   const { store: shop, product } = detail;

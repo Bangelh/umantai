@@ -58,7 +58,7 @@ test('la cookie de Platform Admin es HttpOnly, SameSite=Strict y expira', () => 
 
 test('los paneles usan la sesión, no un estado de token en localStorage', () => {
   const pages = UI_FILES.filter(
-    (file) => file.includes(`${join('app', 'admin')}`) && file.endsWith('page.tsx'),
+    (file) => file.includes(`${join('app', '(site)', 'admin')}`) && file.endsWith('page.tsx'),
   );
   assert.ok(pages.length >= 5, `se esperaban paneles, se encontraron ${pages.length}`);
 

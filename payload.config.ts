@@ -52,8 +52,12 @@ export default buildConfig({
   },
   // Use /cms to avoid conflict with the existing custom /admin panel.
   // Note: in Payload v3 the admin route is configured at the root `routes.admin`, not under `admin.path`.
+  // La API REST de Payload se monta en `app/api/payload/[...slug]`, así que su
+  // `routes.api` debe coincidir: si se deja el `/api` por defecto, la UI de
+  // administración consulta las rutas propias de la app y falla.
   routes: {
     admin: '/cms',
+    api: '/api/payload',
   },
   collections: [
     // Built-in Users collection is added automatically for auth.
@@ -389,10 +393,16 @@ export default buildConfig({
   ],
   editor: lexicalEditor({}),
   secret: resolvedPayloadSecret,
+  // Las tablas de Payload viven en el esquema `payload`, no en `public`: en
+  // `public` la colección `users` que Payload crea para autenticar choca con
+  // `users` de Better Auth (db/migrations/012_auth.sql). Con `schemaName`,
+  // drizzle califica cada tabla (`"payload"."users"`) y ambos sistemas
+  // conviven sin colisiones.
   db: postgresAdapter({
     pool: {
       connectionString: getDatabaseConnectionString(),
     },
+    schemaName: 'payload',
   }),
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),

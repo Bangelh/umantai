@@ -2,9 +2,9 @@
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "public.notes": {
+    "payload.notes": {
       "name": "notes",
-      "schema": "",
+      "schema": "payload",
       "columns": {
         "id": {
           "name": "id",
@@ -85,9 +85,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.brands": {
+    "payload.brands": {
       "name": "brands",
-      "schema": "",
+      "schema": "payload",
       "columns": {
         "id": {
           "name": "id",
@@ -170,9 +170,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.categories": {
+    "payload.categories": {
       "name": "categories",
-      "schema": "",
+      "schema": "payload",
       "columns": {
         "id": {
           "name": "id",
@@ -294,6 +294,7 @@
           "name": "categories_parent_id_categories_id_fk",
           "tableFrom": "categories",
           "tableTo": "categories",
+          "schemaTo": "payload",
           "columnsFrom": [
             "parent_id"
           ],
@@ -310,9 +311,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.products_specs": {
+    "payload.products_specs": {
       "name": "products_specs",
-      "schema": "",
+      "schema": "payload",
       "columns": {
         "_order": {
           "name": "_order",
@@ -376,6 +377,7 @@
           "name": "products_specs_parent_id_fk",
           "tableFrom": "products_specs",
           "tableTo": "products",
+          "schemaTo": "payload",
           "columnsFrom": [
             "_parent_id"
           ],
@@ -392,9 +394,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.products_images": {
+    "payload.products_images": {
       "name": "products_images",
-      "schema": "",
+      "schema": "payload",
       "columns": {
         "_order": {
           "name": "_order",
@@ -458,6 +460,7 @@
           "name": "products_images_parent_id_fk",
           "tableFrom": "products_images",
           "tableTo": "products",
+          "schemaTo": "payload",
           "columnsFrom": [
             "_parent_id"
           ],
@@ -474,9 +477,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.products_colors": {
+    "payload.products_colors": {
       "name": "products_colors",
-      "schema": "",
+      "schema": "payload",
       "columns": {
         "_order": {
           "name": "_order",
@@ -540,6 +543,7 @@
           "name": "products_colors_parent_id_fk",
           "tableFrom": "products_colors",
           "tableTo": "products",
+          "schemaTo": "payload",
           "columnsFrom": [
             "_parent_id"
           ],
@@ -556,9 +560,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.products_storage": {
+    "payload.products_storage": {
       "name": "products_storage",
-      "schema": "",
+      "schema": "payload",
       "columns": {
         "_order": {
           "name": "_order",
@@ -622,6 +626,7 @@
           "name": "products_storage_parent_id_fk",
           "tableFrom": "products_storage",
           "tableTo": "products",
+          "schemaTo": "payload",
           "columnsFrom": [
             "_parent_id"
           ],
@@ -638,9 +643,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.products": {
+    "payload.products": {
       "name": "products",
-      "schema": "",
+      "schema": "payload",
       "columns": {
         "id": {
           "name": "id",
@@ -814,6 +819,7 @@
           "name": "products_brand_id_brands_id_fk",
           "tableFrom": "products",
           "tableTo": "brands",
+          "schemaTo": "payload",
           "columnsFrom": [
             "brand_id"
           ],
@@ -827,6 +833,7 @@
           "name": "products_category_id_categories_id_fk",
           "tableFrom": "products",
           "tableTo": "categories",
+          "schemaTo": "payload",
           "columnsFrom": [
             "category_id"
           ],
@@ -843,9 +850,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.product_overrides_images": {
+    "payload.product_overrides_images": {
       "name": "product_overrides_images",
-      "schema": "",
+      "schema": "payload",
       "columns": {
         "_order": {
           "name": "_order",
@@ -909,6 +916,7 @@
           "name": "product_overrides_images_parent_id_fk",
           "tableFrom": "product_overrides_images",
           "tableTo": "product_overrides",
+          "schemaTo": "payload",
           "columnsFrom": [
             "_parent_id"
           ],
@@ -925,9 +933,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.product_overrides": {
+    "payload.product_overrides": {
       "name": "product_overrides",
-      "schema": "",
+      "schema": "payload",
       "columns": {
         "id": {
           "name": "id",
@@ -1105,6 +1113,7 @@
           "name": "product_overrides_product_id_products_id_fk",
           "tableFrom": "product_overrides",
           "tableTo": "products",
+          "schemaTo": "payload",
           "columnsFrom": [
             "product_id"
           ],
@@ -1118,6 +1127,7 @@
           "name": "product_overrides_brand_id_brands_id_fk",
           "tableFrom": "product_overrides",
           "tableTo": "brands",
+          "schemaTo": "payload",
           "columnsFrom": [
             "brand_id"
           ],
@@ -1131,6 +1141,7 @@
           "name": "product_overrides_category_id_categories_id_fk",
           "tableFrom": "product_overrides",
           "tableTo": "categories",
+          "schemaTo": "payload",
           "columnsFrom": [
             "category_id"
           ],
@@ -1147,9 +1158,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.payload_kv": {
+    "payload.payload_kv": {
       "name": "payload_kv",
-      "schema": "",
+      "schema": "payload",
       "columns": {
         "id": {
           "name": "id",
@@ -1194,9 +1205,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.users_sessions": {
+    "payload.users_sessions": {
       "name": "users_sessions",
-      "schema": "",
+      "schema": "payload",
       "columns": {
         "_order": {
           "name": "_order",
@@ -1266,6 +1277,7 @@
           "name": "users_sessions_parent_id_fk",
           "tableFrom": "users_sessions",
           "tableTo": "users",
+          "schemaTo": "payload",
           "columnsFrom": [
             "_parent_id"
           ],
@@ -1282,9 +1294,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.users": {
+    "payload.users": {
       "name": "users",
-      "schema": "",
+      "schema": "payload",
       "columns": {
         "id": {
           "name": "id",
@@ -1333,6 +1345,12 @@
         "hash": {
           "name": "hash",
           "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reset_password_requested_at": {
+          "name": "reset_password_requested_at",
+          "type": "timestamp(3) with time zone",
           "primaryKey": false,
           "notNull": false
         },
@@ -1404,9 +1422,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.payload_locked_documents": {
+    "payload.payload_locked_documents": {
       "name": "payload_locked_documents",
-      "schema": "",
+      "schema": "payload",
       "columns": {
         "id": {
           "name": "id",
@@ -1489,9 +1507,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.payload_locked_documents_rels": {
+    "payload.payload_locked_documents_rels": {
       "name": "payload_locked_documents_rels",
-      "schema": "",
+      "schema": "payload",
       "columns": {
         "id": {
           "name": "id",
@@ -1696,6 +1714,7 @@
           "name": "payload_locked_documents_rels_parent_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "payload_locked_documents",
+          "schemaTo": "payload",
           "columnsFrom": [
             "parent_id"
           ],
@@ -1709,6 +1728,7 @@
           "name": "payload_locked_documents_rels_notes_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "notes",
+          "schemaTo": "payload",
           "columnsFrom": [
             "notes_id"
           ],
@@ -1722,6 +1742,7 @@
           "name": "payload_locked_documents_rels_brands_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "brands",
+          "schemaTo": "payload",
           "columnsFrom": [
             "brands_id"
           ],
@@ -1735,6 +1756,7 @@
           "name": "payload_locked_documents_rels_categories_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "categories",
+          "schemaTo": "payload",
           "columnsFrom": [
             "categories_id"
           ],
@@ -1748,6 +1770,7 @@
           "name": "payload_locked_documents_rels_products_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "products",
+          "schemaTo": "payload",
           "columnsFrom": [
             "products_id"
           ],
@@ -1761,6 +1784,7 @@
           "name": "payload_locked_documents_rels_product_overrides_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "product_overrides",
+          "schemaTo": "payload",
           "columnsFrom": [
             "product_overrides_id"
           ],
@@ -1774,6 +1798,7 @@
           "name": "payload_locked_documents_rels_users_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "users",
+          "schemaTo": "payload",
           "columnsFrom": [
             "users_id"
           ],
@@ -1790,9 +1815,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.payload_preferences": {
+    "payload.payload_preferences": {
       "name": "payload_preferences",
-      "schema": "",
+      "schema": "payload",
       "columns": {
         "id": {
           "name": "id",
@@ -1881,9 +1906,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.payload_preferences_rels": {
+    "payload.payload_preferences_rels": {
       "name": "payload_preferences_rels",
-      "schema": "",
+      "schema": "payload",
       "columns": {
         "id": {
           "name": "id",
@@ -1983,6 +2008,7 @@
           "name": "payload_preferences_rels_parent_fk",
           "tableFrom": "payload_preferences_rels",
           "tableTo": "payload_preferences",
+          "schemaTo": "payload",
           "columnsFrom": [
             "parent_id"
           ],
@@ -1996,6 +2022,7 @@
           "name": "payload_preferences_rels_users_fk",
           "tableFrom": "payload_preferences_rels",
           "tableTo": "users",
+          "schemaTo": "payload",
           "columnsFrom": [
             "users_id"
           ],
@@ -2012,9 +2039,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.payload_migrations": {
+    "payload.payload_migrations": {
       "name": "payload_migrations",
-      "schema": "",
+      "schema": "payload",
       "columns": {
         "id": {
           "name": "id",
@@ -2090,7 +2117,9 @@
     }
   },
   "enums": {},
-  "schemas": {},
+  "schemas": {
+    "payload": "payload"
+  },
   "sequences": {},
   "roles": {},
   "policies": {},
@@ -2100,6 +2129,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "c460c416-d5bb-4474-bccb-6445392188e4",
+  "id": "33089c52-9599-443b-a556-0987b304beae",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

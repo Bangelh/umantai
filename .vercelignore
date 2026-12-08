@@ -1,0 +1,13 @@
+# Archivos que no deben subirse en un deploy con la CLI.
+# El 2026-12-07 un `vercel --prod` intentó subir 23.610 archivos y falló por el
+# tope de 15.000: casi todo era caché local (`.tools/`), skills y `.next/`.
+.tools
+.agents
+.next
+node_modules
+backups
+test-results
+playwright-report
+.env
+.env.*
+*.log

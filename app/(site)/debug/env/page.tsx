@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { EnvironmentStatus } from "@/app/admin/components/EnvironmentStatus";
+import { EnvironmentStatus } from "@/app/(site)/admin/components/EnvironmentStatus";
 import { AdminAccessScreen } from "@/components/admin/AdminAccessScreen";
 import type { EnvDebugInfo } from "@/lib/env";
 import { withAdminAuth } from "@/lib/adminAuth";

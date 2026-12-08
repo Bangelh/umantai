@@ -87,7 +87,7 @@ test('ninguna clase Tailwind quedó pegada a la anterior por falta de espacio', 
 });
 
 test('el CTA principal del checkout pinta fondo de marca y tamaño táctil', () => {
-  const source = readFileSync(join(ROOT, 'app/cart/page.tsx'), 'utf8');
+  const source = readFileSync(join(ROOT, 'app/(site)/cart/page.tsx'), 'utf8');
 
   // Fondo de marca + color de contraste en el MISMO className, con espacio real.
   assert.match(
@@ -105,8 +105,8 @@ test('el CTA principal del checkout pinta fondo de marca y tamaño táctil', () 
 });
 
 test('los CTAs del detalle de producto y de la confirmación conservan tamaño táctil', () => {
-  const product = readFileSync(join(ROOT, 'app/[store]/p/[slug]/StoreProductActions.tsx'), 'utf8');
-  const cart = readFileSync(join(ROOT, 'app/cart/page.tsx'), 'utf8');
+  const product = readFileSync(join(ROOT, 'app/(site)/[store]/p/[slug]/StoreProductActions.tsx'), 'utf8');
+  const cart = readFileSync(join(ROOT, 'app/(site)/cart/page.tsx'), 'utf8');
 
   assert.match(product, /min-h-14 flex-1 rounded-xl bg-brand px-6 text-body-lg/);
   assert.match(cart, /min-h-12 flex-1 rounded-xl bg-brand font-semibold text-background/);

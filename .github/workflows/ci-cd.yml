@@ -58,7 +58,11 @@ jobs:
               BASE="origin/main"
             fi
           fi
-          FILES=$(git diff --name-only --diff-filter=ACMR "$BASE" HEAD -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs')
+          # Un archivo movido de carpeta con el mismo contenido (R100) no es
+          # código nuevo: su deuda ya existía en main. Se lintea lo añadido, lo
+          # modificado y los renombrados que además cambian contenido.
+          FILES=$(git diff -M --name-status --diff-filter=ACMR "$BASE" HEAD -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' \
+            | awk '$1 == "R100" { next } { print $NF }')
           if [ -z "$FILES" ]; then
             echo "Sin archivos JS/TS modificados; lint omitido."
             exit 0
