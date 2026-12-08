@@ -31,6 +31,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type RefObject,
 } from 'react';
 import { toast } from 'sonner';
 import {
@@ -99,6 +100,65 @@ function writeSessionGeo(point: GeoSession | null): void {
   }
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Diálogo modal: encierra el foco adentro, bloquea el scroll del documento y
+ * devuelve el foco al control que lo abrió.
+ *
+ * Sin esto, con teclado se podía tabular hacia la página de atrás, el fondo
+ * seguía scrolleando en el celular y al cerrar el foco se perdía en el body.
+ */
+function useModalDialog(
+  open: boolean,
+  dialogRef: RefObject<HTMLDivElement | null>,
+  onClose: () => void,
+) {
+  useEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = dialogRef.current;
+    const timer = window.setTimeout(() => dialog?.focus({ preventScroll: true }), 0);
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key !== 'Tab' || !dialog) return;
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+      if (focusable.length === 0) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || active === dialog || !dialog.contains(active))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !dialog.contains(active))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, [open, dialogRef, onClose]);
+}
+
 export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
   const { locale, t } = useI18n();
   const [q, setQ] = useState('');
@@ -124,8 +184,8 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
   const initialRef = useRef(true);
   const abortRef = useRef<AbortController | null>(null);
   const requestSeq = useRef(0);
-  const keepCartRef = useRef<HTMLButtonElement>(null);
-  const closePreviewRef = useRef<HTMLButtonElement>(null);
+  const previewDialogRef = useRef<HTMLDivElement | null>(null);
+  const conflictDialogRef = useRef<HTMLDivElement | null>(null);
 
   const locationLabel = useMemo(() => {
     if (!location) return null;
@@ -241,30 +301,11 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
     setGeoStatus('idle');
   };
 
-  useEffect(() => {
-    if (!preview) return;
-    closePreviewRef.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setPreview(null);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = previous;
-    };
-  }, [preview]);
+  const closePreview = useCallback(() => setPreview(null), []);
+  const closeCartConflict = useCallback(() => setCartConflict(null), []);
 
-  useEffect(() => {
-    if (!cartConflict) return;
-    keepCartRef.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setCartConflict(null);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [cartConflict]);
+  useModalDialog(preview !== null, previewDialogRef, closePreview);
+  useModalDialog(cartConflict !== null, conflictDialogRef, closeCartConflict);
 
   const snapshot = (product: DiscoveryProduct): Product => ({
     slug: product.productSlug,
@@ -287,6 +328,9 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
     if (!product.inStock || product.hasVariants) return;
     const result = addItem(snapshot(product), 1);
     if (result.status === 'conflict') {
+      // El aviso reemplaza a la vista previa: dos modales apilados se pelean
+      // por el foco y por el bloqueo del scroll.
+      setPreview(null);
       setCartConflict({ conflict: result, product });
       return;
     }
@@ -448,7 +492,7 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
                   document.getElementById('discovery-q')?.focus();
                 }}
                 aria-label={t('search.clearInput')}
-                className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-tertiary transition-colors hover:bg-surface-raised hover:text-primary"
+                className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-tertiary transition-colors hover:bg-surface-raised hover:text-primary"
               >
                 <X aria-hidden="true" className="h-4 w-4" />
               </button>
@@ -467,9 +511,10 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
                       role="option"
                       id={`discovery-suggestion-${index}`}
                       aria-selected={index === activeSuggestion}
+                      tabIndex={-1}
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => chooseSuggestion(suggestion.label)}
-                      className={`flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm transition-colors ${
+                      className={`flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm transition-colors ${
                         index === activeSuggestion ? 'bg-surface-raised' : 'hover:bg-surface-raised'
                       }`}
                     >
@@ -512,7 +557,7 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
                   type="button"
                   onClick={useMyLocation}
                   disabled={geoStatus === 'asking'}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border-strong bg-surface px-3 text-sm font-medium text-secondary transition-colors hover:bg-surface-raised disabled:opacity-60"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border-strong bg-surface px-3 text-sm font-medium text-secondary transition-colors hover:bg-surface-raised disabled:opacity-60"
                 >
                   <MapPin aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
                   {geoStatus === 'asking' ? t('geo.locating') : t('geo.use')}
@@ -529,7 +574,7 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
                       type="button"
                       onClick={clearLocation}
                       aria-label={t('geo.remove')}
-                      className="ml-0.5 text-base leading-none text-success/70 hover:text-success"
+                      className="-my-1.5 ml-0.5 flex h-9 w-9 items-center justify-center rounded-full text-base leading-none text-success/80 hover:bg-success/15 hover:text-success"
                     >
                       ×
                     </button>
@@ -538,14 +583,14 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
                     type="button"
                     onClick={useMyLocation}
                     disabled={geoStatus === 'asking'}
-                    className="min-h-10 rounded-full px-2 text-xs text-tertiary underline-offset-4 hover:text-primary hover:underline disabled:opacity-60"
+                    className="min-h-11 rounded-full px-2 text-sm text-tertiary underline-offset-4 hover:text-primary hover:underline disabled:opacity-60"
                   >
                     {geoStatus === 'asking' ? t('geo.locating') : t('geo.update')}
                   </button>
                 </div>
 
-                <div className="mt-2 flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
-                  <span className="mr-1 shrink-0 text-[11px] font-medium uppercase tracking-[1.5px] text-muted">
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <span className="mr-1 shrink-0 text-xs font-medium uppercase tracking-[1.5px] text-muted">
                     {t('geo.radius')}
                   </span>
                   {RADIUS_OPTIONS_KM.map((option) => (
@@ -554,10 +599,10 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
                       type="button"
                       onClick={() => setRadiusKm(option)}
                       aria-pressed={radiusKm === option}
-                      className={`shrink-0 rounded-full border px-3 py-1 text-xs tabular-nums transition-colors ${
+                      className={`min-h-9 shrink-0 rounded-full border px-3 text-xs tabular-nums transition-colors ${
                         radiusKm === option
                           ? 'border-brand bg-brand text-background'
-                          : 'border-border text-secondary hover:border-border-strong'
+                          : 'border-border-strong text-secondary hover:border-primary'
                       }`}
                     >
                       {option} km
@@ -567,11 +612,10 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
               </>
             )}
 
-            {geoStatus === 'denied' && (
-              <p className="mt-2 text-xs text-warning">{t('geo.denied')}</p>
-            )}
-            {geoStatus === 'unavailable' && (
-              <p className="mt-2 text-xs text-warning">{t('geo.denied')}</p>
+            {(geoStatus === 'denied' || geoStatus === 'unavailable') && (
+              <p role="status" aria-live="polite" className="mt-2 text-xs text-warning">
+                {t('geo.denied')}
+              </p>
             )}
           </div>
         </SpotlightSurface>
@@ -581,7 +625,7 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
       <section aria-label={t('search.resultsSection')} className="mt-9">
         <div className="flex flex-col gap-2 border-b border-border pb-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
-            <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">
+            <h2 className="text-balance text-xl font-semibold tracking-tight break-words sm:text-2xl">
               {q.trim()
                 ? t('search.resultsFor', { query: q.trim() })
                 : location
@@ -607,7 +651,7 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
         {results.products.length > 1 && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <div
-              className="inline-flex rounded-full border border-border bg-surface p-0.5"
+              className="inline-flex rounded-full border border-border-strong bg-surface p-0.5"
               role="group"
               aria-label={t('home.sortLabel')}
             >
@@ -616,7 +660,8 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
               onClick={() => setSort('nearby')}
               aria-pressed={sort === 'nearby'}
               disabled={!location}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+              aria-describedby={!location ? 'home-sort-nearby-hint' : undefined}
+              className={`min-h-9 rounded-full px-3 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                 sort === 'nearby' ? 'bg-brand text-background' : 'text-secondary hover:text-primary'
               }`}
             >
@@ -626,7 +671,7 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
               type="button"
               onClick={() => setSort('best')}
               aria-pressed={sort === 'best'}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`min-h-9 rounded-full px-3 text-xs font-medium transition-colors ${
                 sort === 'best' ? 'bg-brand text-background' : 'text-secondary hover:text-primary'
               }`}
             >
@@ -634,7 +679,9 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
             </button>
             </div>
             {!location && (
-              <span className="text-xs text-muted">{t('home.sortNearbyHint')}</span>
+              <span id="home-sort-nearby-hint" className="text-xs text-muted">
+                {t('home.sortNearbyHint')}
+              </span>
             )}
           </div>
         )}
@@ -690,7 +737,12 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
                   type="button"
                   onClick={() => setPreview(product)}
                   className="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-xl px-1 py-1 text-left transition-colors hover:bg-surface-raised/60"
-                  aria-label={t('home.previewAria', { name: product.name })}
+                  aria-label={t('home.productRowAria', {
+                    name: product.name,
+                    store: product.storeName,
+                    price: formatPriceCents(product.priceCents, product.currency, locale),
+                    stock: product.inStock ? t('search.available') : t('search.outOfStock'),
+                  })}
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-body-lg font-medium leading-tight text-primary">
@@ -709,7 +761,7 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
                       )}
                       {formatPriceCents(product.priceCents, product.currency, locale)}
                     </span>
-                    <span className={`mt-0.5 block text-[13px] font-medium ${product.inStock ? 'text-success' : 'text-destructive'}`}>
+                    <span className={`mt-0.5 block text-sm font-medium ${product.inStock ? 'text-success' : 'text-destructive'}`}>
                       {product.inStock ? t('search.available') : t('search.outOfStock')}
                     </span>
                   </span>
@@ -810,7 +862,7 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
                     </span>
                   </span>
 
-                  <span className="mt-3 flex items-center justify-between text-[13px] text-tertiary">
+                  <span className="mt-3 flex items-center justify-between text-sm text-tertiary">
                     <span className="tabular-nums">
                       {t('search.storeAvailable', { count: store.inStockCount })}
                     </span>
@@ -847,13 +899,15 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
           }}
         >
           <motion.div
+            ref={previewDialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="home-preview-title"
+            tabIndex={-1}
             initial={{ opacity: 0, y: 24, scale: 0.985 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-border bg-surface sm:max-w-lg sm:rounded-3xl"
+            className="max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-border bg-surface outline-none sm:max-w-lg sm:rounded-3xl"
           >
             <div className="relative">
               {preview.imageUrl ? (
@@ -872,11 +926,10 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
                 </div>
               )}
               <button
-                ref={closePreviewRef}
                 type="button"
-                onClick={() => setPreview(null)}
+                onClick={closePreview}
                 aria-label={t('cart.closeConfirm')}
-                className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-background/85 text-xl text-primary backdrop-blur hover:bg-background"
+                className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full bg-background/85 text-xl text-primary backdrop-blur hover:bg-background"
               >
                 ×
               </button>
@@ -913,7 +966,7 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
                 <div className="shrink-0 text-right">
                   <div className="font-mono text-2xl font-semibold tabular-nums">
                     {preview.hasVariants && (
-                      <span className="mr-1 text-[10px] font-normal text-muted">{t('store.from')}</span>
+                      <span className="mr-1 text-xs font-normal text-muted">{t('store.from')}</span>
                     )}
                     {formatPriceCents(preview.priceCents, preview.currency, locale)}
                   </div>
@@ -954,7 +1007,7 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
                   <circle cx="12" cy="10" r="2.5" />
                 </svg>
                 <div className="min-w-0">
-                  <p className="text-[11px] uppercase tracking-[1.5px] text-muted">
+                  <p className="text-xs uppercase tracking-[1.5px] text-muted">
                     {t('home.previewPickup')}
                   </p>
                   <p className="mt-0.5 text-sm text-secondary">
@@ -991,7 +1044,7 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
                 >
                   {t('product.viewCart')}
                   {cartCount > 0 && (
-                    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-semibold tabular-nums text-background">
+                    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-xs font-semibold tabular-nums text-background">
                       {cartCount}
                     </span>
                   )}
@@ -1011,10 +1064,12 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
           }}
         >
           <div
+            ref={conflictDialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="home-cart-conflict-title"
-            className="w-full max-w-md rounded-t-3xl border border-border bg-surface p-6 sm:rounded-3xl"
+            tabIndex={-1}
+            className="w-full max-w-md rounded-t-3xl border border-border bg-surface p-6 outline-none sm:rounded-3xl"
           >
             <h2 id="home-cart-conflict-title" className="text-xl font-semibold">
               {t('product.conflictTitle')}
@@ -1035,9 +1090,8 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
                 {t('product.switchStore')}
               </button>
               <button
-                ref={keepCartRef}
                 type="button"
-                onClick={() => setCartConflict(null)}
+                onClick={closeCartConflict}
                 className="h-12 rounded-xl border border-border-strong px-4 text-body font-medium hover:bg-surface-raised"
               >
                 {t('product.keepCart')}

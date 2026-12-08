@@ -255,6 +255,8 @@ export const MESSAGES = {
     'home.sortBestNote': 'Primero lo que más se vende en UMANTAI.',
     'home.storesHint': 'Desliza →',
     'home.previewAria': 'Ver vista previa de {name}',
+    'home.productRowAria':
+      'Ver {name}, de {store}, {price}. {stock}. Abre la vista previa.',
     'home.previewPickup': 'Retiro en tienda',
     'home.previewNoAddress': 'Coordina el retiro con la tienda al confirmar.',
     'home.previewVariants': 'Tiene {count} variantes. Elige la combinación en la ficha.',
@@ -1994,6 +1996,7 @@ export const MESSAGES = {
     'home.sortBestNote': 'What sells most on UMANTAI first.',
     'home.storesHint': 'Swipe →',
     'home.previewAria': 'Preview {name}',
+    'home.productRowAria': 'Preview {name} from {store}, {price}. {stock}.',
     'home.previewPickup': 'Store pickup',
     'home.previewNoAddress': 'Coordinate pickup with the store when you confirm.',
     'home.previewVariants': 'It has {count} variants. Choose the combination on the product page.',

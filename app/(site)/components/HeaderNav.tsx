@@ -31,7 +31,7 @@ export function HeaderNav() {
           key={link.href}
           href={link.href}
           aria-current={link.active ? 'page' : undefined}
-          className={`rounded-full px-3 py-1.5 text-sm transition-colors ${
+          className={`inline-flex min-h-10 items-center rounded-full px-3 text-sm transition-colors ${
             link.active
               ? 'bg-surface-raised font-semibold text-primary'
               : 'text-secondary hover:bg-surface-raised/60 hover:text-primary'

@@ -39,7 +39,10 @@ export async function SiteFooter() {
             <ul className="mt-3 space-y-2 text-sm">
               {SHOP_NAV_LINKS.map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} className="text-secondary hover:text-primary">
+                  <Link
+                    href={link.href}
+                    className="inline-flex min-h-9 items-center text-secondary hover:text-primary"
+                  >
                     {t(link.labelKey)}
                   </Link>
                 </li>
@@ -52,7 +55,10 @@ export async function SiteFooter() {
             <ul className="mt-3 space-y-2 text-sm">
               {HELP_NAV_LINKS.map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} className="text-secondary hover:text-primary">
+                  <Link
+                    href={link.href}
+                    className="inline-flex min-h-9 items-center text-secondary hover:text-primary"
+                  >
                     {t(link.labelKey)}
                   </Link>
                 </li>
@@ -65,7 +71,10 @@ export async function SiteFooter() {
             <ul className="mt-3 space-y-2 text-sm">
               {LEGAL_NAV_LINKS.map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} className="text-secondary hover:text-primary">
+                  <Link
+                    href={link.href}
+                    className="inline-flex min-h-9 items-center text-secondary hover:text-primary"
+                  >
                     {t(link.labelKey)}
                   </Link>
                 </li>

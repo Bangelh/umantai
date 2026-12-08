@@ -87,6 +87,9 @@ export const viewport: Viewport = {
   colorScheme: "dark light",
   width: "device-width",
   initialScale: 1,
+  // La barra inferior y los modales usan env(safe-area-inset-bottom): sin esto
+  // el home-indicator de iOS se come el último control.
+  viewportFit: "cover",
 };
 
 /**
@@ -170,7 +173,10 @@ export default async function RootLayout({
             FINAL del documento, no como padding del contenido, para no abrir un
             hueco entre el contenido y el footer.
           */}
-          <div aria-hidden="true" className="h-16 lg:hidden" />
+          <div
+            aria-hidden="true"
+            className="h-[calc(4rem+env(safe-area-inset-bottom))] lg:hidden"
+          />
 
           <MobileBottomNav />
         </I18nProvider>
@@ -179,7 +185,7 @@ export default async function RootLayout({
           position="top-center"
           richColors
           closeButton
-          duration={700}
+          duration={4000}
           className="font-sans"
         />
       </body>
