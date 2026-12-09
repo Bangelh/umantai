@@ -16,6 +16,15 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+/**
+ * La CSP del sitio usa un nonce por request (`proxy.ts`) y Next solo lo adjunta
+ * a sus scripts cuando el HTML se renderiza en esa misma request. Si la demo se
+ * prerenderiza en el build, el HTML sale sin nonce y el navegador bloquea todos
+ * los chunks: la página se ve, pero ningún botón responde. Renderizarla bajo
+ * demanda arregla eso y no cuesta nada: no toca base de datos.
+ */
+export const dynamic = 'force-dynamic';
+
 export const viewport: Viewport = {
   themeColor: '#14140f',
   colorScheme: 'light',
