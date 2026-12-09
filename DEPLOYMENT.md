@@ -5,7 +5,7 @@ Runbook del hosting. **Vercel publica la producción y Neon guarda la base.**
 - Ramas del repo: `main` (lo que ve el público) y `dev` (trabajo diario). Todo cambio se hace en `dev`; nunca directo en `main`.
 - El plan es **Vercel Hobby**: no se duerme por inactividad, así que `umantai.com` responde siempre.
 - La base es **Neon** (Postgres 17). Neon sí suspende el cómputo tras un rato sin tráfico y despierta en el primer request (cientos de milisegundos), que es aceptable aquí.
-- El despliegue de producción se hace **con la CLI**, no con git: `vercel.json` fija `git.deploymentEnabled: false`.
+- El despliegue lo hace **la GitHub App de Vercel en cada push**: preview en `dev`, producción en `main`. Hasta `2cc035b` estaba desenganchado con `git.deploymentEnabled: false`; `11dc2ef` lo revirtió y `vercel.json` ya no define esa clave. `npx vercel --prod` sigue sirviendo para publicar un commit concreto a mano.
 
 ## 1. Cuentas y CLIs
 
@@ -144,8 +144,39 @@ curl -sI https://www.umantai.com    # 308 → https://umantai.com/
 | `POSTGRES_URL` (pooler) en migraciones | Errores de prepared statements / timeouts | Migraciones solo con `POSTGRES_URL_NON_POOLING` |
 | `PAYLOAD_SECRET` ausente en producción | El build falla a propósito | Cargarlo en Production (32 bytes aleatorios) |
 | Imágenes en `media_assets` (`MEDIA_DRIVER=db`) | Consume almacenamiento de Neon | Pasar a `r2` cuando crezca |
-| `git.deploymentEnabled: false` | Un push no publica nada | Publicar siempre con `vercel --prod` |
+| Deploy por push a `main` | Un merge publica producción sin pasar por `vercel --prod` | Revisar el estado `Vercel` del commit antes de mergear (§10) |
 
-## 10. Rollback
+## 10. Checks en GitHub
+
+GitHub mezcla dos mecanismos en la lista de ramas: *check runs* (GitHub Actions y las GitHub Apps) y *commit statuses* (Vercel publica `Vercel` como estado, no como check run). En `main` y `dev` deben quedar en verde `ci`, `integration` y `Vercel`; cualquier otra entrada es una integración vieja que sigue enganchada al repo (§11).
+
+| Check | Origen | `main` | `dev` |
+|---|---|---|---|
+| `ci` | Actions (`ci-cd.yml`): tipos, tests unitarios, lint de lo cambiado, build y `payload:migrate --help` | requerido | requerido |
+| `integration` | Actions (`ci-cd.yml`): tests contra Postgres 17 efímero | requerido | requerido |
+| `Vercel` | GitHub App de Vercel | requerido | requerido |
+| `Vercel Preview Comments` | GitHub App de Vercel, solo en previews | — | presente |
+
+- **Los jobs de Actions no despliegan**: `ci` e `integration` solo verifican. El despliegue lo hace la GitHub App de Vercel en cada push (§5): preview en `dev`, producción en `main` desde `11dc2ef`. `npx vercel --prod` sigue disponible para publicar un commit a mano.
+- **Verde no significa útil.** `Supabase Preview` reporta `success` en `main` sobre un proyecto ajeno (§11). Lo que importa es que el check pertenezca a un pipeline que conservamos, no que esté en verde.
+- **Nada bloquea el merge.** `main` y `dev` no tienen *branch protection* (la API devuelve 404), así que ningún check es requerido: un rojo es una señal para leer, no una puerta.
+- El lint del job `ci` es incremental (solo archivos nuevos/modificados contra el merge-base, o contra `github.event.before` en push). No debe fallar por la deuda histórica.
+- Un PR de `dev` → `main` cuenta además con el merge que dispara el mismo workflow ya sobre `main`; ambos commits deben quedar en verde.
+
+## 11. Integraciones desconectadas
+
+El repo pasó por varios hostings antes de Vercel + Neon. Las GitHub Apps de la tabla siguen publicando checks aunque el código ya no las use; hay que desinstalarlas para que la `×` desaparezca del listado de ramas.
+
+| Integración | Check que publica | Situación |
+|---|---|---|
+| Cloudflare Workers and Pages | `Workers Builds: umantai` | Falla en cada push desde siempre, y no por un bug del código. Build `7f010db4-a094-420c-823e-81c7e7f41132` (commit `2086736`, rama `dev`, 2026-12-08): `npm run build` compila y pasa TypeScript, y muere en `Collecting page data` con `❌ Missing critical environment variables: - POSTGRES_URL or POSTGRES_URL_NON_POOLING or DATABASE_URL …` → `Failed to collect page data for /api/account/orders`. Es la validación de `lib/env.ts:131-141`, que aborta un build de producción sin base de datos: correcta. Había dos triggers, ambos con `environment_variables: {}` y creados el 2026-06-01: `Deploy default branch` (`c3414138…`, `main`, `npx wrangler deploy`) y `Deploy non-production branches` (`bbde900f…`, resto de ramas, `npx wrangler versions upload`); se borraron el 2026-12-09 (ver más abajo), así que el Worker ya no construye. El repo no tiene `wrangler.toml`, `open-next.config.ts` ni `@opennextjs/cloudflare`. El Worker `umantai` es el template del dashboard (2 deployments `dash_template` del 2026-06-01, `bindings: []`): nunca desplegó un build de Git. Cloudflare queda **solo como DNS** (§6). |
+| Supabase | `Supabase Preview` | El proyecto enlazado (`xsjavlobjafqvjrlulua`) no es nuestro. Supabase no es dependencia: solo aparece en tests y docs. La base es Neon (§2). |
+| Netlify | `Netlify` | Queda en `queued` sin runs. Stack retirado, no hay `netlify.toml`. |
+
+Cómo sacarlas: **GitHub → repo → Settings → Integrations → GitHub Apps → Configure** sobre cada una y `Uninstall`/`Revoke`. Hace falta ser admin de la instalación (una cuenta con permisos sobre la GitHub App, no solo sobre el repo). Después de desconectar, se borran también desde el panel del proveedor: Cloudflare (Worker `umantai` + *Disconnect Git*), Supabase (desvincular el proyecto) y Netlify (desvincular el sitio). Los dos triggers de Cloudflare se borraron por API el 2026-12-09, sin tocar la GitHub App: `DELETE /accounts/a91810f9781cedd3a82123e71826fd4c/builds/triggers/bbde900f-7ba5-4e99-84d0-a3bc8909deb5` y `…/triggers/c3414138-c29d-431a-932f-388294c1949a` devolvieron `200 ok`, y `GET /builds/triggers` ahora responde `404 Not found`. Ese camino exige un token *user-owned* con **Workers Builds Configuration: Edit**; el token OAuth de `wrangler login` no sirve para esos endpoints (`10000 Authentication error`). Falta solo desinstalar la GitHub App y *Disconnect Git* en el Worker para borrar el rastro de la integración.
+
+> **No** agregar `@opennextjs/cloudflare` ni `wrangler.toml` para "arreglar" el check de Workers: eso volvería a desplegar una segunda copia de la app fuera de Vercel. `next.config.ts` documenta que el adaptador se retiró a propósito.
+
+## 12. Rollback
 
 Producción: **Vercel → Deployments → deployment anterior → Promote to Production**, o `npx vercel rollback`. La base no se revierte sola: si el cambio incluyó migraciones, aplicar el `.down.sql`/`migrate:down` correspondiente antes de promover.
