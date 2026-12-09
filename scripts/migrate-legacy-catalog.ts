@@ -8,8 +8,8 @@
  * NO borra `lib/products.ts` ni `product_overrides`. Se puede ejecutar varias
  * veces: usa claves únicas y actualiza solo los campos editoriales.
  *
- * Uso (staging):
- *   railway run --service web node --import tsx scripts/migrate-legacy-catalog.ts
+ * Uso (con la base y los secretos en el entorno):
+ *   node --import tsx scripts/migrate-legacy-catalog.ts
  */
 
 import { getDatabaseUrl } from '../lib/db';

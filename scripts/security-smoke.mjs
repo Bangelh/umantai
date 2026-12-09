@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * scripts/security-smoke.mjs — suite de hardening contra un entorno YA
- * desplegado (staging por defecto). No requiere credenciales ni modifica datos
+ * desplegado (`SMOKE_BASE_URL`; por defecto `http://localhost:3000`). No requiere
+ * credenciales ni modifica datos
  * reales: crea, como mucho, intentos fallidos de login.
  *
  * Uso:
@@ -14,7 +15,7 @@
  * cookie de sesión falsificada y autorización de Platform Admin.
  */
 
-const base = (process.env.SMOKE_BASE_URL || 'https://web-staging-6756.up.railway.app').replace(
+const base = (process.env.SMOKE_BASE_URL || 'http://localhost:3000').replace(
   /\/+$/,
   '',
 );
