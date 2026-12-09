@@ -2064,29 +2064,34 @@
 
 /* ============================== RESPONSIVE ============================== */
 
-@media (max-width: 1200px) {
+@media (max-width: 900px) {
+  /* Debajo de 900 px el teléfono y la guía ya no caben lado a lado: se apilan.
+     Antes la guía flotaba sobre el teléfono y se comía el carrito, «Agregar» y
+     los CTA del pie de cada pantalla. */
   .umd {
-    gap: 20px;
+    flex-direction: column;
+    gap: 12px;
+    height: 100dvh;
   }
 
-  /* Debajo de 1200 px la tarjeta lateral ya no cabe junto al teléfono: baja a
-     hoja inferior centrada. Así nunca tapa el contenido que se está tocando. */
-  .umd-coach {
-    right: 18px;
-    bottom: 18px;
-    left: 18px;
+  .umd-phone {
+    flex: 1 1 0;
     width: auto;
-    max-width: 540px;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 390 / 844;
+    max-width: 100%;
+  }
+
+  .umd-coach {
+    position: static;
+    flex: 0 0 auto;
+    width: min(520px, 100%);
     margin: 0 auto;
   }
 
   .umd-back {
     display: none;
-  }
-
-  .v-shelf,
-  .d-scroll {
-    padding-bottom: 228px;
   }
 }
 
@@ -2106,15 +2111,16 @@
 
 @media (max-width: 700px) {
   .umd {
-    display: block;
-    min-height: 100dvh;
+    gap: 0;
     padding: 0;
     background: #0c0d0a;
   }
 
   .umd-phone {
+    flex: 1 1 auto;
     width: 100%;
-    height: 100dvh;
+    height: auto;
+    aspect-ratio: auto;
     padding: 0;
     border-radius: 0;
     box-shadow: none;
@@ -2124,13 +2130,15 @@
     border-radius: 0;
   }
 
+  /* La guía es una banda al pie del teléfono, no un flotante sobre él. */
   .umd-coach {
-    right: 8px;
-    bottom: 8px;
-    left: 8px;
-    width: auto;
-    padding: 13px 14px 11px;
-    border-radius: 14px;
+    position: static;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 11px 14px calc(10px + env(safe-area-inset-bottom));
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -10px 26px -18px rgb(0 0 0 / 0.65);
   }
 
   .umd-coach h2 {
@@ -2144,17 +2152,6 @@
 
   .coach-dots {
     margin: 9px 0 8px;
-  }
-
-  .v-shelf,
-  .d-scroll {
-    padding-bottom: 212px;
-  }
-
-  /* El coach tapa la hoja del mapa: se reserva su alto para que la lista siga
-     siendo alcanzable con scroll desde el teléfono. */
-  .m-sheet {
-    padding-bottom: 206px;
   }
 
   .v-code-digits {

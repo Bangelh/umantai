@@ -2,14 +2,12 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import DemoFlow, { type DemoWorld } from './DemoFlow';
 
+// Sin `generateStaticParams`: el layout de la demo se renderiza por request para
+// que los scripts lleven el nonce de la CSP.
 const WORLDS = ['vitrina', 'mapa'] as const;
 
 function isDemoWorld(value: string): value is DemoWorld {
   return (WORLDS as readonly string[]).includes(value);
-}
-
-export function generateStaticParams() {
-  return WORLDS.map((world) => ({ world }));
 }
 
 export async function generateMetadata({
