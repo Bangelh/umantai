@@ -20,6 +20,10 @@ const nextConfig: NextConfig = {
       {
         pathname: '/api/media/file/**',
       },
+      // Fondos estáticos de la demo de rediseño.
+      {
+        pathname: '/demo/**',
+      },
     ],
   },
 
