@@ -2165,3 +2165,1001 @@
     font-size: 46px;
   }
 }
+
+/* =============================================================================
+   AJUSTES DE FIDELIDAD CONTRA LOS COMPS
+
+   Correcciones tras comparar pantalla por pantalla con cliente-1…5 de cada
+   mundo: barra de estado, letrero azul de la vitrina, sellos de goma, tab bar
+   metálica, pago intermedio, serif y manzanas a tinta en el mapa.
+   ============================================================================= */
+
+/* ---- barra de estado del teléfono ---- */
+
+.umd-status {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 18px 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.umd-status.is-light {
+  color: #f4f8f2;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.55);
+}
+
+.umd-status.is-onMetal {
+  background: linear-gradient(180deg, #f0f3f0, #ccd4cf);
+  color: #164a52;
+}
+
+.umd-status.is-dark {
+  color: #1c3566;
+}
+
+.umd-status-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.umd-status-icons i {
+  display: block;
+}
+
+.umd-signal {
+  width: 12px;
+  height: 9px;
+  background: linear-gradient(
+    90deg,
+    currentColor 0 2px,
+    transparent 2px 5px,
+    currentColor 5px 7px,
+    transparent 7px 10px,
+    currentColor 10px 12px
+  );
+}
+
+.umd-wifi {
+  width: 9px;
+  height: 9px;
+  border: 2px solid currentColor;
+  border-bottom-color: transparent;
+  border-left-color: transparent;
+  border-radius: 50%;
+  transform: rotate(-45deg);
+}
+
+.umd-battery {
+  position: relative;
+  width: 17px;
+  height: 8px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+}
+
+.umd-battery::before {
+  content: "";
+  position: absolute;
+  top: 1px;
+  right: -3px;
+  width: 2px;
+  height: 4px;
+  background: currentColor;
+  border-radius: 0 1px 1px 0;
+}
+
+.umd-battery::after {
+  content: "";
+  position: absolute;
+  inset: 1px 3px 1px 1px;
+  background: currentColor;
+}
+
+/* ---- La Vitrina: chrome y resultados ---- */
+
+.v-bar {
+  padding: 8px 14px 9px;
+  background: linear-gradient(180deg, #f5f8f5 0%, #d8dfda 46%, #b6c0bb 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.85),
+    inset 0 -1px 0 rgb(0 0 0 / 0.18),
+    0 3px 9px rgb(0 0 0 / 0.32);
+}
+
+.v-brand {
+  color: #2b4b8f;
+  font-size: 27px;
+  letter-spacing: 0.16em;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.75);
+}
+
+.v-cart {
+  color: #16211f;
+}
+
+.v-cart-badge {
+  top: -5px;
+  right: -9px;
+  padding: 2px 5px;
+  border-radius: 8px 8px 8px 2px;
+  background: #1d1d18;
+  color: #fffdf5;
+  font-size: 9.5px;
+}
+
+.v-search {
+  gap: 0;
+  margin: 12px 15px 6px;
+}
+
+.v-search input {
+  padding: 12px 12px;
+  border-right: 0;
+  font-size: 15px;
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.18);
+}
+
+.v-search button {
+  width: 48px;
+  border: 2px solid #171713;
+  background: #171713;
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.18);
+}
+
+.v-glass-tag.v-open {
+  align-self: center;
+  margin-top: 6px;
+}
+
+.v-count {
+  font-size: 21px;
+}
+
+.v-shelf {
+  gap: 20px;
+  padding-top: 2px;
+}
+
+.v-paper {
+  border-radius: 2px;
+  box-shadow:
+    0 10px 18px -8px rgb(0 0 0 / 0.65),
+    inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+
+.v-paper::before {
+  width: 64px;
+  height: 16px;
+  background: rgb(248 243 224 / 0.72);
+}
+
+.v-stock {
+  font-size: 18px;
+}
+
+.v-chip {
+  padding: 5px 10px 3px;
+  border-radius: 2px;
+  background: #bf3a20;
+  color: #fffdf4;
+  font-size: 19px;
+  letter-spacing: 0.06em;
+  box-shadow:
+    0 2px 0 rgb(0 0 0 / 0.28),
+    inset 0 1px 0 rgb(255 255 255 / 0.3);
+  transform: rotate(-2deg);
+}
+
+.v-chip.is-added {
+  background: #1d5f3f;
+  color: #f4f0df;
+  transform: none;
+}
+
+.v-title {
+  font-size: 34px;
+  letter-spacing: -0.03em;
+}
+
+.v-paper-wide {
+  padding: 18px 16px 14px;
+}
+
+.v-line {
+  font-size: 26px;
+}
+
+.v-paper-small {
+  width: 80%;
+  padding: 14px 15px;
+}
+
+/* ---- tab bar metálica ---- */
+
+.v-tabbar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-around;
+  gap: 4px;
+  padding: 9px 6px calc(9px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, #e9ece9, #bcc3bf 55%, #939b96);
+  border-top: 1px solid #f7f9f7;
+  color: #1d2a26;
+  font-size: 10px;
+}
+
+.v-tabbar button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.v-tabbar .is-active {
+  font-weight: 700;
+}
+
+/* ---- La Vitrina: confirmar compra ---- */
+
+.v-navy {
+  background: #12244a;
+  border-bottom: 0;
+  color: #f5efdd;
+}
+
+.v-navy button {
+  color: #f5efdd;
+}
+
+.v-buyview .d-scroll {
+  padding-top: 6px;
+}
+
+.v-paycard {
+  margin-top: 4px;
+  padding: 16px 14px 12px;
+  transform: rotate(-0.5deg);
+}
+
+.v-payrows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.v-payrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 3px;
+  background: #fffdf7;
+  color: #1c2450;
+  font-family: var(--font-caveat), cursive;
+  font-size: 21px;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.08);
+}
+
+.v-payrow b {
+  font-weight: 700;
+}
+
+.v-payrow em {
+  color: #2c5a3b;
+  font-size: 16px;
+  font-style: normal;
+  text-decoration: underline;
+}
+
+.v-payhint {
+  margin: 10px 0 0 !important;
+  color: #3b3527 !important;
+  font-family: var(--font-poppins), sans-serif !important;
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+}
+
+.v-payhint em {
+  font-style: italic;
+}
+
+.v-resumencard {
+  width: 100%;
+  margin: 16px 0 8px;
+  transform: rotate(0.4deg);
+}
+
+.v-resumencard p {
+  font-size: 21px;
+}
+
+.v-resumencard .v-confirm {
+  margin-top: 10px;
+}
+
+/* ---- La Vitrina: comprobante y código ---- */
+
+.d-top {
+  position: relative;
+}
+
+.d-top:has(.v-seal) {
+  padding-right: 72px;
+}
+
+.v-seal {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  display: grid;
+  width: 56px;
+  height: 56px;
+  margin-top: -28px;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, #f0cf74, #c9a24a 60%, #a9832f);
+  color: #3d2b06;
+  font-size: 7.5px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  transform: rotate(-8deg);
+  box-shadow:
+    0 3px 8px rgb(0 0 0 / 0.35),
+    inset 0 1px 0 rgb(255 255 255 / 0.5);
+}
+
+.v-codeview .v-glass {
+  background:
+    linear-gradient(180deg, rgb(7 42 38 / 0.72), rgb(7 42 38 / 0.5) 45%, rgb(7 38 34 / 0.86)),
+    repeating-linear-gradient(97deg, rgb(255 255 255 / 0.05) 0 2px, transparent 2px 94px);
+}
+
+.v-code-top {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 14px 7px;
+  background: #12244a;
+  color: #f5efdd;
+}
+
+.v-code-top .d-top-brand {
+  color: #e8d9a8;
+}
+
+.v-code-back {
+  width: 24px;
+}
+
+.v-seal-green {
+  background: radial-gradient(circle at 30% 25%, #7cc08a, #3f7d4f 65%, #2c5d3a);
+  color: #fff;
+}
+
+.v-code-scroll {
+  padding-top: 16px;
+}
+
+.v-ticket {
+  position: relative;
+  padding: 26px 18px 18px;
+  border-radius: 2px;
+  box-shadow:
+    0 26px 46px -26px rgb(0 0 0 / 0.9),
+    inset 0 0 0 1px rgb(255 255 255 / 0.25);
+}
+
+.v-ticket-stamp {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  padding: 3px 6px;
+  border: 1px solid rgb(31 42 68 / 0.55);
+  color: #1f2a44;
+  font-family: var(--font-barlow), sans-serif;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  transform: rotate(-4deg);
+}
+
+.v-ticket-kicker {
+  margin-top: 6px;
+  font-size: 13px;
+  text-align: center;
+}
+
+.v-code-digits {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 14px 0 10px;
+  font-size: 0;
+  letter-spacing: 0;
+}
+
+.v-code-digits span {
+  display: grid;
+  width: 42px;
+  height: 52px;
+  place-items: center;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #fffdf6, #efe6cf);
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.22);
+  color: #1f2a44;
+  font-family: var(--font-barlow), sans-serif;
+  font-size: 38px;
+  font-weight: 700;
+}
+
+.v-ticket-copy {
+  text-align: center;
+}
+
+/* ---- El Mapa: serif de los comps ---- */
+
+.umd[data-world="mapa"] {
+  --font-ui: var(--font-fraunces), Georgia, serif;
+}
+
+.m-stage,
+.m-page,
+.m-sheet,
+.m-formcard,
+.m-ordercard,
+.m-ticket,
+.m-confirmcard {
+  font-family: var(--font-fraunces), Georgia, serif;
+}
+
+.m-brand,
+.m-cart,
+.m-search,
+.m-add,
+.m-selected-state,
+.m-cartrow,
+.m-cta,
+.m-payrow em,
+.m-gold,
+.m-green,
+.m-tabbar {
+  font-family: var(--font-poppins), sans-serif;
+}
+
+/* ---- El Mapa: búsqueda y hoja de resultados ---- */
+
+.m-search {
+  padding: 5px 5px 5px 16px;
+}
+
+.m-search button {
+  padding: 9px 18px;
+}
+
+.m-sheet {
+  max-height: 58%;
+  padding: 18px 18px calc(24px + env(safe-area-inset-bottom));
+  border-radius: 22px;
+}
+
+.m-sheet-head h2 {
+  font-size: 19px;
+}
+
+.m-sheet-icon {
+  width: 30px;
+  height: 30px;
+  font-size: 14px;
+}
+
+.m-result-body h3 {
+  font-size: 15px;
+}
+
+.m-result-body p {
+  font-size: 10.5px;
+}
+
+.m-add {
+  padding: 9px 13px;
+  border-radius: 10px;
+  font-size: 11px;
+}
+
+.m-selected {
+  padding-top: 10px;
+}
+
+.m-selected-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgb(28 53 102 / 0.12);
+  font-size: 16px;
+}
+
+.m-selected-line span {
+  font-weight: 600;
+}
+
+.m-selected-meta {
+  margin: 2px 0 12px;
+  color: #5b6b93;
+  font-size: 10.5px;
+}
+
+.m-selected-state {
+  width: 100%;
+  padding: 11px;
+  border: 0;
+  border-radius: 10px;
+  background: #2b58c8;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.m-cartrow {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 9px;
+  padding: 10px 12px;
+  border: 1px solid #2b58c8;
+  border-radius: 10px;
+  background: #fffdf7;
+  color: #2b58c8;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---- El Mapa: carrito ---- */
+
+.m-page .d-scroll {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+}
+
+.m-wash {
+  top: 30px;
+  right: auto;
+  left: 50%;
+  width: 290px;
+  height: 290px;
+  margin-left: -145px;
+  border-radius: 50%;
+  opacity: 0.38;
+  filter: blur(1px);
+}
+
+.m-title {
+  margin-top: 6px;
+  font-size: 32px;
+  font-weight: 600;
+}
+
+.m-sub {
+  font-size: 12px;
+}
+
+.m-cartlines {
+  margin-top: 6px;
+}
+
+.m-cartlines > div {
+  font-size: 14px;
+}
+
+.m-formcard {
+  margin-top: auto;
+  margin-bottom: 14px;
+  padding: 22px 18px 18px;
+  border-radius: 22px;
+}
+
+.m-formcard input {
+  padding: 11px 12px;
+  font-size: 12.5px;
+}
+
+.m-totals {
+  margin: 14px 0;
+  font-size: 11.5px;
+}
+
+.m-totals b {
+  font-size: 21px;
+}
+
+.m-cta {
+  padding: 15px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+/* ---- El Mapa: confirmar compra ---- */
+
+.m-confirmview .d-scroll {
+  display: block;
+  padding: 0 12px 20px;
+}
+
+.m-apples-strip {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 260px;
+  overflow: hidden;
+}
+
+.m-apples-strip img {
+  object-fit: cover;
+  object-position: center top;
+}
+
+.m-apples-strip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(246 240 221 / 0.05), rgb(246 240 221 / 0.1) 52%, #f6f0dd 96%);
+}
+
+.m-confirmcard {
+  position: relative;
+  z-index: 2;
+  margin-top: 132px;
+  padding: 24px 18px 18px;
+  border-radius: 24px;
+  background: #fffdf7;
+  box-shadow: 0 24px 50px -30px rgb(28 53 102 / 0.75);
+}
+
+.m-confirm-title {
+  margin: 0;
+  font-size: 27px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.m-confirmview .m-sub {
+  margin: 2px 0 16px;
+  text-align: center;
+}
+
+.m-confirmview .m-payblock {
+  margin-bottom: 10px;
+  padding: 0;
+  border: 0;
+}
+
+.m-confirmview .m-payhead {
+  color: #1c3566;
+}
+
+.m-confirmview .m-payrow {
+  margin-bottom: 7px;
+  padding: 9px 10px;
+  border: 1px solid rgb(28 53 102 / 0.14);
+  border-radius: 8px;
+}
+
+.m-confirmview .m-payrow:first-of-type {
+  border-color: #2b58c8;
+}
+
+.m-confirmview .m-copyhint {
+  margin: 2px 0 12px;
+}
+
+.m-resumen {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f7f2e4;
+}
+
+.m-resumen h3 {
+  margin: 0 0 8px;
+  color: #5b6b93;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.m-resumen p {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 5px;
+  color: #5b6b93;
+  font-size: 11.5px;
+}
+
+.m-resumen p b {
+  color: #1c3566;
+}
+
+.m-resumen .m-resumen-total {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgb(28 53 102 / 0.15);
+  color: #1c3566;
+  font-size: 13px;
+}
+
+.m-resumen-total b {
+  font-size: 22px;
+}
+
+.m-timer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #e8f1e6;
+  color: #2e7d4f;
+  font-size: 10.5px;
+}
+
+/* ---- El Mapa: comprobante y código ---- */
+
+.m-head-pay {
+  padding: 16px 16px 6px;
+}
+
+.m-ordercard {
+  margin-top: 6px;
+  padding: 18px;
+}
+
+.m-ordercard > h2 {
+  font-size: 22px;
+}
+
+.m-apples-photo {
+  object-fit: cover;
+  object-position: center;
+}
+
+.m-head-code {
+  top: 30px;
+}
+
+.m-code .d-scroll {
+  padding: 96px 16px 24px;
+}
+
+.m-code .m-ticket {
+  padding: 22px 16px 16px;
+  border-radius: 14px;
+  transform: rotate(-1.2deg);
+  box-shadow: 0 22px 44px -26px rgb(28 53 102 / 0.55);
+}
+
+.m-kicker {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-align: center;
+}
+
+.m-code-digits {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 14px 0 12px;
+  font-size: 0;
+  letter-spacing: 0;
+}
+
+.m-code-digits span {
+  display: grid;
+  width: 44px;
+  height: 54px;
+  place-items: center;
+  border: 1px solid #1c3566;
+  border-radius: 4px;
+  background: #fffdf7;
+  box-shadow: 2px 2px 0 rgb(28 53 102 / 0.14);
+  font-family: var(--font-fraunces), Georgia, serif;
+  font-size: 34px;
+  font-weight: 600;
+}
+
+.m-ticket-copy {
+  text-align: center;
+  font-size: 12px;
+}
+
+.m-code .m-cta {
+  margin-top: 16px;
+}
+
+/* ---- segunda pasada: capas y proporciones ---- */
+
+.v-tabbar {
+  position: relative;
+  z-index: 4;
+}
+
+.v-codeview .umd-status.is-onMetal {
+  background: #12244a;
+  color: #f5efdd;
+}
+
+.v-code-top {
+  padding-right: 78px;
+  padding-left: 22px;
+}
+
+.v-code-top .d-top-brand {
+  font-size: 16px;
+}
+
+.v-code-top .v-seal {
+  right: 8px;
+}
+
+.v-seal {
+  width: 60px;
+  height: 60px;
+  margin-top: -30px;
+  font-size: 8px;
+}
+
+/* El carrito del mapa: el lavado azul llena el hueco entre las líneas y la
+   hoja blanca, que queda anclada al borde inferior como en el comp. */
+.m-wash {
+  top: 54px;
+  width: 360px;
+  height: 400px;
+  margin-left: -180px;
+  opacity: 0.5;
+}
+
+.m-formcard {
+  margin-bottom: 12px;
+  padding: 26px 20px 20px;
+}
+
+.m-formcard label {
+  margin-bottom: 14px;
+  font-size: 11px;
+}
+
+.m-formcard input {
+  padding: 13px 12px;
+}
+
+.m-totals {
+  margin: 18px 0 16px;
+}
+
+.m-totals span {
+  font-size: 11px;
+}
+
+.m-confirmcard {
+  margin-top: 170px;
+}
+
+.m-apples-strip {
+  height: 330px;
+}
+
+.m-proofview .d-scroll {
+  display: flex;
+  flex-direction: column;
+}
+
+.m-proofview .m-ordercard {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.m-proofview .m-paytotals {
+  margin-top: auto;
+}
+
+/* La tarjeta de confirmación del mapa llega hasta el borde inferior, igual que
+   la hoja del comp. */
+.m-confirmview .d-scroll {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+.m-confirmcard {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.v-stage .v-glass {
+  opacity: 0.84;
+}
+
+.v-stage .v-photo {
+  filter: saturate(0.95) contrast(1.02) brightness(1.1);
+}
+
+/* El scroll del mapa vive debajo de la cabecera: no debe medir el alto total
+   de la pantalla o desborda 48 px por abajo. */
+.m-page .d-scroll {
+  min-height: 0;
+}
+
+/* El chip par también va en rojo de sello, no en azul. */
+.v-chip:nth-of-type(even) {
+  background: #bf3a20;
+}
+
+.v-chip.is-added,
+.v-chip.is-added:nth-of-type(even) {
+  background: #1d5f3f;
+}
+
+/* El comprobante del mapa respira más: miniatura grande y bloques amplios. */
+.m-proofview .m-ordercard {
+  padding: 22px;
+}
+
+.m-proofview .m-payblock {
+  padding: 16px;
+}
+
+.m-proofview .m-payrow {
+  padding: 7px 0;
+  font-size: 12.5px;
+}
+
+.m-proofview .m-upload {
+  margin: 12px 0 6px;
+}
+
+.m-proofview .m-proofshot {
+  width: 108px;
+  height: 72px;
+}
+
+.m-proofview .m-confirmbox {
+  padding: 14px;
+}
+
+.m-proofview .m-paytotals {
+  padding-top: 14px;
+}
+
+/* Borde suave para el lavado de acuarela del carrito. */
+.m-wash {
+  -webkit-mask-image: radial-gradient(closest-side, #000 52%, transparent 80%);
+  mask-image: radial-gradient(closest-side, #000 52%, transparent 80%);
+}
