@@ -11,8 +11,7 @@ import { getPrefixedEnv } from './lib/env'
 const getDatabaseConnectionString = () =>
   getPrefixedEnv('POSTGRES_URL_NON_POOLING') ||
   getPrefixedEnv('POSTGRES_URL') ||
-  getPrefixedEnv('DATABASE_URL') ||
-  getPrefixedEnv('SUPABASE_URL') // fallback if someone uses Supabase direct, but prefer Postgres strings
+  getPrefixedEnv('DATABASE_URL')
 
 /**
  * PAYLOAD_SECRET firma las sesiones del CMS (/cms). Sin él, cualquiera puede
