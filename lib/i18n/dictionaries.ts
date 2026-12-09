@@ -1420,8 +1420,6 @@ export const MESSAGES = {
     'order.itemCountMany': '{count} artículos',
     'order.checkAgain': 'Volver a consultar el estado',
     'order.paymentKicker': 'PAGO',
-    'order.paymentBody':
-      'Paga con Yape, Plin, tarjeta o tu saldo de Mercado Pago. El stock queda reservado hasta que venza la reserva.',
     'order.paymentUnavailableTitle': 'El pago online no está disponible por ahora',
     'order.paymentUnavailableBody':
       'El pago online está temporalmente no disponible y no se realizó ningún cobro. La reserva de stock vence pronto: si vence antes de que el pago vuelva, el pedido se cierra y tendrás que hacer uno nuevo.',
@@ -1518,16 +1516,6 @@ export const MESSAGES = {
     'order.askStore': 'Pregunta en la tienda',
     'order.locker': 'Recojo en tienda',
     'order.storeCounter': 'Mostrador de la tienda',
-    'order.return.exitoso':
-      'Mercado Pago aprobó tu pago. Estamos confirmándolo con este pedido; si el estado aún no cambió, vuelve a consultar en unos segundos.',
-    'order.return.pendiente':
-      'Tu pago está pendiente. Yape, Plin y otros métodos pueden tardar unos minutos en confirmarse; el pedido se actualiza cuando Mercado Pago lo reporta.',
-    'order.return.fallido':
-      'El pago no se completó y no se cobró nada. Puedes intentarlo de nuevo con otro medio de pago.',
-    'order.payOpening': 'Abriendo Mercado Pago…',
-    'order.payCta': 'Pagar {amount} con Mercado Pago',
-    'order.payRedirect': 'Te redirigiremos a Mercado Pago para terminar el pago.',
-    'order.payFailed': 'No pudimos abrir Mercado Pago. Inténtalo de nuevo.',
     'order.payNetwork': 'Error de red. Tu pago no se inició.',
 
     'list.kicker': 'ORGANIZACIÓN',
@@ -3145,8 +3133,6 @@ export const MESSAGES = {
     'order.itemCountMany': '{count} items',
     'order.checkAgain': 'Check status again',
     'order.paymentKicker': 'PAYMENT',
-    'order.paymentBody':
-      'Pay with Yape, Plin, card or your Mercado Pago balance. The stock stays reserved for you until the reservation expires.',
     'order.paymentUnavailableTitle': 'Online payment is unavailable right now',
     'order.paymentUnavailableBody':
       'Online payment is temporarily unavailable and no charge was made. The stock reservation expires soon: if it expires before payment is back, the order closes and you will need to place a new one.',
@@ -3243,16 +3229,6 @@ export const MESSAGES = {
     'order.askStore': 'Ask the store',
     'order.locker': 'Store pickup',
     'order.storeCounter': 'Store counter',
-    'order.return.exitoso':
-      'Mercado Pago approved your payment. We are confirming it against this order — if the status has not changed yet, check again in a few seconds.',
-    'order.return.pendiente':
-      'Your payment is pending. Yape, Plin and other methods can take a few minutes to confirm; the order updates as soon as Mercado Pago reports it.',
-    'order.return.fallido':
-      'The payment was not completed and nothing was charged. You can try again with another payment method.',
-    'order.payOpening': 'Opening Mercado Pago…',
-    'order.payCta': 'Pay {amount} with Mercado Pago',
-    'order.payRedirect': 'You will be redirected to Mercado Pago to finish the payment.',
-    'order.payFailed': 'We could not open Mercado Pago. Please try again.',
     'order.payNetwork': 'Network error. Your payment was not started.',
 
     'list.kicker': 'PLANNING',
