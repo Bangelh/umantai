@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -70,7 +71,7 @@ function coachCopy(step: number, view: View, proof: Proof) {
     case 1:
       return {
         title: 'Elige y agrega',
-        body: 'Toca AGREGAR en «Tela de algodón · Telas del Sur».',
+        body: 'Toca «Agregar» en «Tela de algodón · Telas del Sur».',
       };
     case 2:
       return view === 'cart'
@@ -80,7 +81,7 @@ function coachCopy(step: number, view: View, proof: Proof) {
           }
         : {
             title: 'Revisa tu carrito',
-            body: 'Toca el carrito de arriba para ver lo que llevas.',
+            body: 'Toca el carrito para ver lo que llevas.',
           };
     case 3:
       return proof === 'picked'
@@ -102,11 +103,11 @@ function coachCopy(step: number, view: View, proof: Proof) {
 
 function CartIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
       <path
         d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h6.9a2 2 0 0 0 2-1.5L20 8H6"
         stroke="currentColor"
-        strokeWidth="1.7"
+        strokeWidth="1.8"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -116,76 +117,26 @@ function CartIcon() {
   );
 }
 
-function PageBar({ title, onBack }: { title: string; onBack: () => void }) {
+function SearchIcon() {
   return (
-    <header className="d-pagebar">
-      <button type="button" onClick={onBack} aria-label="Volver">
-        ←
-      </button>
-      <h2>{title}</h2>
-      <span aria-hidden="true" />
-    </header>
-  );
-}
-
-function MapArt() {
-  return (
-    <svg
-      className="m-art"
-      viewBox="0 0 390 844"
-      preserveAspectRatio="xMidYMid slice"
-      aria-hidden="true"
-    >
-      <g fill="#fffdf6" stroke="#3a5590" strokeWidth="1.3" strokeLinejoin="round" opacity="0.9">
-        <rect x="-20" y="54" width="150" height="176" rx="4" />
-        <rect x="214" y="38" width="196" height="196" rx="4" />
-        <rect x="-20" y="276" width="136" height="220" rx="4" />
-        <rect x="214" y="268" width="200" height="228" rx="4" />
-        <rect x="-20" y="606" width="146" height="200" rx="4" />
-        <rect x="210" y="604" width="210" height="220" rx="4" />
-      </g>
-      <g fill="none" stroke="#3a5590" strokeWidth="1.1" opacity="0.55">
-        <path d="M12 104h98v70H12zM236 84h58v54h-58zM304 150h64v46h-64zM8 318h88v96H8z" />
-        <path d="M236 310h66v84h-66zM318 312h62v56h-62zM20 654h92v88H20zM244 652h70v92h-70z" />
-        <path d="M330 668h58v62h-58z" />
-      </g>
-      <g stroke="#3a5590" strokeWidth="1.2" opacity="0.6" fill="none">
-        <path d="M24 82h76M248 62h60M314 128h52M18 300h70M250 292h52M330 290h40" />
-        <path d="M26 212h66M250 208h56M24 520h112M256 500h84" />
-      </g>
-      <g stroke="#3a5590" strokeWidth="1.1" opacity="0.45" strokeDasharray="7 9" fill="none">
-        <path d="M164 0v844M0 554h390" />
-      </g>
-      <g opacity="0.65">
-        <g fill="#f3ecd8" stroke="#3a5590" strokeWidth="1.2">
-          <circle cx="86" cy="486" r="17" />
-          <circle cx="330" cy="566" r="15" />
-          <circle cx="250" cy="750" r="16" />
-          <circle cx="60" cy="760" r="14" />
-        </g>
-        <g stroke="#3a5590" strokeWidth="1.2">
-          <path d="M86 503v14M330 581v13M250 766v12M60 774v12" />
-        </g>
-      </g>
-      <g fill="#fffdf6" stroke="#3a5590" strokeWidth="1.1" opacity="0.75">
-        <rect x="272" y="504" width="34" height="34" rx="3" />
-        <path d="M272 512h34M280 504v-8h18v8" fill="none" />
-      </g>
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+      <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" strokeWidth="2" />
+      <path d="m15.5 15.5 4.5 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }
 
 function CodeArt() {
   return (
-    <svg className="d-apples" viewBox="0 0 390 600" aria-hidden="true">
-      <g fill="none" stroke="#2f4f92" strokeWidth="1.4" opacity="0.4">
-        <circle cx="52" cy="80" r="26" />
-        <circle cx="76" cy="86" r="22" />
-        <path d="M62 50c4-12 2-18-2-24M62 78c-8-8-16-8-22-4M64 78c8-8 16-8 22-4" />
-        <circle cx="330" cy="520" r="26" />
-        <circle cx="306" cy="528" r="22" />
-        <path d="M318 490c-4-12-2-18 2-24M318 518c-8-8-16-8-22-4M316 518c8-8 16-8 22-4" />
-        <path d="M20 240c22-14 44-14 66 0M304 180c20-12 40-12 60 0" />
+    <svg className="m-apples" viewBox="0 0 390 700" aria-hidden="true">
+      <g fill="none" stroke="#2f4f92" strokeWidth="1.5" opacity="0.45">
+        <circle cx="54" cy="86" r="27" />
+        <circle cx="79" cy="92" r="22" />
+        <path d="M65 55c4-13 2-19-3-25M64 84c-9-8-17-8-23-4M67 84c9-8 17-8 23-4" />
+        <circle cx="332" cy="612" r="27" />
+        <circle cx="307" cy="620" r="22" />
+        <path d="M319 580c-4-13-2-19 3-25M320 610c-9-8-17-8-23-4M317 610c9-8 17-8 23-4" />
+        <path d="M18 250c20-12 40-12 60 0M312 190c18-10 36-10 54 0" />
       </g>
     </svg>
   );
@@ -237,7 +188,7 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
 
   function addProduct(id: string) {
     if (id !== 'algodon') {
-      setNudge('En esta demo compramos la Tela de algodón. Toca su AGREGAR.');
+      setNudge('En esta demo compramos la Tela de algodón. Toca su botón Agregar.');
       return;
     }
     setAdded(true);
@@ -283,21 +234,6 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
     window.setTimeout(() => inputRef.current?.focus(), 60);
   }
 
-  const productButton = (product: Product) => {
-    const isAdded = added && product.id === 'algodon';
-    const guided = step === 1 && product.id === 'algodon' && view === 'search';
-    return (
-      <button
-        type="button"
-        className={`d-add${isAdded ? ' is-added' : ''}${guided ? ' is-guided' : ''}`}
-        onClick={() => addProduct(product.id)}
-        disabled={isAdded}
-      >
-        {isAdded ? 'Agregado ✓' : 'Agregar'}
-      </button>
-    );
-  };
-
   return (
     <main className="umd" data-world={world}>
       <Link href="/rediseno" className="umd-back">
@@ -308,71 +244,119 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
         <div className="umd-screen">
           {view === 'search' && world === 'vitrina' && (
             <section className="v-stage">
-              <div className="v-streaks" aria-hidden="true" />
-              <header className="v-head">
+              <Image
+                className="v-photo"
+                src="/demo/vitrina-bg.jpg"
+                alt=""
+                fill
+                sizes="390px"
+                priority
+              />
+              <div className="v-glass" aria-hidden="true" />
+
+              <header className="v-bar">
                 <span className="v-brand">UMANTAI</span>
                 <button
                   type="button"
-                  className={`v-cart${step === 2 && view === 'search' ? ' is-guided' : ''}`}
+                  className={`v-cart${step === 2 ? ' is-guided' : ''}`}
                   onClick={openCart}
-                  aria-label={`Carrito, ${cartCount} artículos`}
+                  aria-label={`Carrito, ${cartCount} unidades`}
                 >
                   <CartIcon />
-                  <span className="v-badge">{cartCount}</span>
+                  <span className="v-cart-badge">{cartCount} u</span>
                 </button>
               </header>
 
-              <form className={`v-search${step === 0 ? ' is-guided' : ''}`} onSubmit={handleSearch}>
+              <form
+                className={`v-search${step === 0 ? ' is-guided' : ''}`}
+                onSubmit={handleSearch}
+              >
                 <input
                   ref={inputRef}
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="¿Qué buscas hoy?"
+                  placeholder="tela"
                   aria-label="Buscar productos"
                   autoComplete="off"
                 />
-                <button type="submit">Buscar</button>
+                <button type="submit" aria-label="Buscar">
+                  <SearchIcon />
+                </button>
               </form>
 
               {!searchDone ? (
-                <div className="v-empty">
-                  <p className="v-empty-title">Abarrotes, telas, ferretería…</p>
-                  <p className="v-empty-copy">Lo que buscas está en la vitrina de tu barrio.</p>
+                <div className="v-glass-tags">
+                  <span className="v-glass-tag">Tienda abierta</span>
+                  <span className="v-glass-tag">Telas del Sur</span>
+                  <p className="v-glass-hint">
+                    Escribe lo que buscas y la vitrina te muestra lo que hay.
+                  </p>
                 </div>
               ) : (
                 <div className="v-shelf">
-                  <p className="v-results">{PRODUCTS.length} resultados cerca</p>
-                  {PRODUCTS.map((product) => (
-                    <article className="v-label" key={product.id}>
-                      <span className="v-tape" aria-hidden="true" />
-                      <div className="v-label-head">
-                        <h3>{product.name}</h3>
-                        <span className="v-price">{money(product.price)}</span>
-                      </div>
-                      <p className="v-label-meta">
-                        {product.store} · {product.distance} · por {product.unit}
-                      </p>
-                      <div className="v-label-foot">
-                        <span>{product.id === 'algodon' ? 'Hay stock' : 'Últimas unidades'}</span>
-                        {productButton(product)}
-                      </div>
-                    </article>
-                  ))}
+                  <p className="v-count">{PRODUCTS.length} resultados cerca</p>
+                  {PRODUCTS.map((product) => {
+                    const isAdded = added && product.id === 'algodon';
+                    const guided = step === 1 && product.id === 'algodon';
+                    return (
+                      <article className="v-paper" key={product.id}>
+                        <h3>
+                          {product.name} <span>/</span>
+                        </h3>
+                        <p>
+                          {product.store} · {product.distance} · {money(product.price)}
+                        </p>
+                        <div className="v-paper-foot">
+                          <span className="v-stock">
+                            {product.id === 'algodon' ? 'Hay stock' : 'Últimas unidades'}
+                          </span>
+                          <button
+                            type="button"
+                            className={`v-chip${isAdded ? ' is-added' : ''}${
+                              guided ? ' is-guided' : ''
+                            }`}
+                            onClick={() => addProduct(product.id)}
+                            disabled={isAdded}
+                          >
+                            {isAdded ? 'Agregado ✓' : 'Agregar'}
+                          </button>
+                        </div>
+                      </article>
+                    );
+                  })}
                 </div>
               )}
 
-              <div className="v-counter" aria-hidden="true" />
+              <nav className="v-nav" aria-label="Navegación de la demo">
+                <span>Inicio</span>
+                <span>Tienda</span>
+                <button
+                  type="button"
+                  className={step === 2 ? 'is-guided' : ''}
+                  onClick={openCart}
+                >
+                  Carrito
+                </button>
+                <span>Comercio</span>
+              </nav>
             </section>
           )}
 
           {view === 'search' && world === 'mapa' && (
             <section className="m-stage">
-              <MapArt />
+              <Image
+                className="m-photo"
+                src="/demo/mapa-bg.jpg"
+                alt=""
+                fill
+                sizes="390px"
+                priority
+              />
               <header className="m-head">
                 <span className="m-brand">UMANTAI</span>
                 <button
                   type="button"
-                  className={`m-cart${step === 2 && view === 'search' ? ' is-guided' : ''}`}
+                  className={`m-cart${step === 2 ? ' is-guided' : ''}`}
                   onClick={openCart}
                 >
                   Carrito · {cartCount}
@@ -384,7 +368,7 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
                   ref={inputRef}
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Busca en tu barrio"
+                  placeholder="tela"
                   aria-label="Buscar productos"
                   autoComplete="off"
                 />
@@ -392,43 +376,69 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
               </form>
 
               {searchDone && (
-                <div className="m-pins" aria-hidden="true">
-                  <span className="m-pin m-pin-1">1</span>
-                  <span className="m-pin m-pin-2">2</span>
-                  <span className="m-pin m-pin-3">3</span>
+                <div className="m-labels" aria-hidden="true">
+                  <span className="m-label m-label-1">
+                    <b>Tela de algodón</b>
+                    <i>Telas del Sur</i>
+                    <em>1,2 km · S/ 15,00</em>
+                  </span>
+                  <span className="m-label m-label-2">
+                    <b>Tela de lino</b>
+                    <i>Telas del Sur</i>
+                    <em>1,2 km · S/ 49,90</em>
+                  </span>
+                  <span className="m-label m-label-3">
+                    <b>Polo pima</b>
+                    <i>Hilos &amp; Estilo</i>
+                    <em>400 m · S/ 49,90</em>
+                  </span>
+                  <span className="m-pin" />
                 </div>
               )}
 
               <div className={`m-sheet${searchDone ? ' is-open' : ''}`}>
                 {!searchDone ? (
                   <div className="m-prompt">
+                    <span className="m-sheet-icon" aria-hidden="true">
+                      ◎
+                    </span>
                     <p className="m-prompt-title">¿Qué necesitas hoy?</p>
-                    <p>
-                      Busca un producto y te mostramos las tiendas más cercanas que lo tienen.
-                    </p>
+                    <p>Busca un producto y te mostramos las tiendas más cercanas que lo tienen.</p>
                   </div>
                 ) : (
                   <>
                     <div className="m-sheet-head">
+                      <span className="m-sheet-icon" aria-hidden="true">
+                        ◎
+                      </span>
                       <h2>{PRODUCTS.length} resultados cerca</h2>
                       <span>Tela · 2 km</span>
                     </div>
                     <ul className="m-results">
-                      {PRODUCTS.map((product, index) => (
-                        <li className="m-result" key={product.id}>
-                          <span className="m-num">{index + 1}</span>
-                          <div className="m-result-body">
-                            <h3>{product.name}</h3>
-                            <p>
-                              {product.store} · {product.distance}
-                            </p>
-                          </div>
-                          <div className="m-result-side">
-                            <b>{money(product.price)}</b>
-                            {productButton(product)}
-                          </div>
-                        </li>
-                      ))}
+                      {PRODUCTS.map((product) => {
+                        const isAdded = added && product.id === 'algodon';
+                        const guided = step === 1 && product.id === 'algodon';
+                        return (
+                          <li className="m-result" key={product.id}>
+                            <div className="m-result-body">
+                              <h3>{product.name}</h3>
+                              <p>
+                                {product.store} · {product.distance} · {money(product.price)}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              className={`m-add${isAdded ? ' is-added' : ''}${
+                                guided ? ' is-guided' : ''
+                              }`}
+                              onClick={() => addProduct(product.id)}
+                              disabled={isAdded}
+                            >
+                              {isAdded ? 'Agregado ✓' : 'Agregar'}
+                            </button>
+                          </li>
+                        );
+                      })}
                     </ul>
                   </>
                 )}
@@ -436,122 +446,178 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
             </section>
           )}
 
-          {view === 'cart' && (
+          {view === 'cart' && world === 'vitrina' && (
             <section className="d-view">
-              <PageBar
-                title="Tu carrito"
-                onBack={() => {
-                  setView('search');
-                }}
-              />
-              <div className="d-scroll">
-                <p className="d-store">Telas del Sur · 1,2 km</p>
-
-                <article className="d-lineitem">
-                  <div className="d-thumb" aria-hidden="true">
-                    <span />
-                    <span />
-                    <span />
-                  </div>
-                  <div className="d-lineitem-body">
-                    <h3>Tela de algodón</h3>
-                    <p>{money(PRICE)} por metro</p>
-                    <div className="d-qty">
-                      <button type="button" onClick={() => editQty(-1)} aria-label="Quitar uno">
-                        –
-                      </button>
-                      <span>{qty}</span>
-                      <button type="button" onClick={() => editQty(1)} aria-label="Agregar uno">
-                        +
-                      </button>
-                    </div>
-                  </div>
-                  <b className="d-lineitem-total">{money(subtotal)}</b>
-                </article>
-
-                <dl className="d-lines">
-                  <div>
-                    <dt>Subtotal</dt>
-                    <dd>{money(subtotal)}</dd>
-                  </div>
-                  <div>
-                    <dt>Envío</dt>
-                    <dd>{money(SHIPPING)}</dd>
-                  </div>
-                  <div className="d-total-row">
-                    <dt>Total</dt>
-                    <dd>{money(total)}</dd>
-                  </div>
-                </dl>
-
-                <p className="d-note">
-                  Reservamos tus artículos por 15 minutos después de confirmar el pedido.
-                </p>
-
-                <button
-                  type="button"
-                  className={`d-cta${step === 2 ? ' is-guided' : ''}`}
-                  onClick={() => {
-                    setView('pay');
-                    setStep(3);
-                    setNudge('');
-                  }}
-                >
-                  Confirmar compra
+              <Image className="d-bg" src="/demo/vitrina-bg.jpg" alt="" fill sizes="390px" />
+              <div className="v-glass" aria-hidden="true" />
+              <header className="d-top">
+                <button type="button" onClick={() => setView('search')} aria-label="Volver">
+                  ←
                 </button>
+                <span className="d-top-brand">UMANTAI</span>
+                <span />
+              </header>
+              <div className="d-scroll">
+                <h2 className="v-title">Tu carrito</h2>
+                <p className="v-sub">Telas del Sur · retiro en tienda</p>
+
+                <div className="v-paper v-paper-wide">
+                  <p className="v-line">
+                    Tela de algodón <b>{money(subtotal)}</b>
+                  </p>
+                  <div className="v-qtyline">
+                    <button type="button" onClick={() => editQty(-1)} aria-label="Quitar uno">
+                      –
+                    </button>
+                    <span>{qty} m</span>
+                    <button type="button" onClick={() => editQty(1)} aria-label="Agregar uno">
+                      +
+                    </button>
+                  </div>
+                </div>
+
+                <div className="v-paper v-paper-small">
+                  <p>
+                    Subtotal <span>{money(subtotal)}</span>
+                  </p>
+                  <p>
+                    Retiro en tienda <span>{money(SHIPPING)}</span>
+                  </p>
+                  <p className="v-total">
+                    Total <span>{money(total)}</span>
+                  </p>
+                </div>
+
+                <div className="v-form">
+                  <label>
+                    Tu nombre
+                    <input defaultValue="Ana Quispe" readOnly />
+                  </label>
+                  <label>
+                    Tu correo
+                    <input defaultValue="ana@correo.pe" readOnly />
+                  </label>
+                  <button
+                    type="button"
+                    className={`v-confirm${step === 2 ? ' is-guided' : ''}`}
+                    onClick={() => {
+                      setView('pay');
+                      setStep(3);
+                      setNudge('');
+                    }}
+                  >
+                    Confirmar compra
+                  </button>
+                  <p className="v-tiny">Guardamos tus artículos 15 minutos</p>
+                </div>
               </div>
             </section>
           )}
 
-          {view === 'pay' && (
-            <section className="d-view">
-              <PageBar
-                title="Paga a la tienda"
-                onBack={() => {
-                  setView('cart');
-                  setStep(2);
-                  setProof('none');
-                }}
-              />
+          {view === 'cart' && world === 'mapa' && (
+            <section className="d-view m-page">
+              <div className="m-wash" aria-hidden="true" />
+              <header className="m-topbar">
+                <button type="button" onClick={() => setView('search')} aria-label="Volver">
+                  ←
+                </button>
+                <span>UMANTAI</span>
+                <span />
+              </header>
               <div className="d-scroll">
-                <p className="d-kicker">PAGO</p>
+                <h2 className="m-title">Tu carrito</h2>
+                <p className="m-sub">Telas del Sur · 1,2 km</p>
 
-                <div className="d-paycard">
-                  <button type="button" className="d-method is-selected">
-                    <span>Yape</span>
-                    <b>999 999 999</b>
-                    <em>Copiar</em>
-                  </button>
-                  <button type="button" className="d-method">
-                    <span>Plin</span>
-                    <b>999 999 999</b>
-                    <em>Copiar</em>
-                  </button>
-                  <p className="d-small">
-                    Paga por Yape o Plin directo a la tienda y sube aquí la captura.{' '}
-                    <span className="d-example">Número de ejemplo.</span>
-                  </p>
-                </div>
-
-                <div className="d-summary">
+                <div className="m-cartlines">
                   <div>
-                    <span>Productos ({qty})</span>
-                    <b>{money(subtotal)}</b>
+                    <span>
+                      Tela de algodón <b>{money(subtotal)}</b>
+                    </span>
+                    <span className="m-qty">
+                      <button type="button" onClick={() => editQty(-1)} aria-label="Quitar uno">
+                        –
+                      </button>
+                      <b>{qty}</b>
+                      <button type="button" onClick={() => editQty(1)} aria-label="Agregar uno">
+                        +
+                      </button>
+                    </span>
                   </div>
                   <div>
-                    <span>Envío</span>
+                    <span>Envío · retiro en tienda</span>
                     <b>{money(SHIPPING)}</b>
                   </div>
-                  <div className="d-total-row">
-                    <span>Total</span>
-                    <b>{money(total)}</b>
+                </div>
+
+                <div className="m-formcard">
+                  <label>
+                    Tu nombre
+                    <input defaultValue="Ana Quispe" readOnly />
+                  </label>
+                  <label>
+                    Tu correo
+                    <input defaultValue="ana@correo.pe" readOnly />
+                  </label>
+                  <div className="m-totals">
+                    <span>Subtotal {money(subtotal)}</span>
+                    <b>Total {money(total)}</b>
                   </div>
+                  <button
+                    type="button"
+                    className={`m-cta${step === 2 ? ' is-guided' : ''}`}
+                    onClick={() => {
+                      setView('pay');
+                      setStep(3);
+                      setNudge('');
+                    }}
+                  >
+                    Confirmar compra
+                  </button>
+                  <p className="m-tiny">Guardamos tus artículos 30 minutos</p>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {view === 'pay' && world === 'vitrina' && (
+            <section className="d-view">
+              <Image className="d-bg" src="/demo/vitrina-bg.jpg" alt="" fill sizes="390px" />
+              <div className="v-glass" aria-hidden="true" />
+              <header className="d-top">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setView('cart');
+                    setProof('none');
+                    setStep(2);
+                  }}
+                  aria-label="Volver"
+                >
+                  ←
+                </button>
+                <span className="d-top-brand">UMANTAI</span>
+                <span className="v-warn">Pendiente de pago</span>
+              </header>
+
+              <div className="d-scroll">
+                <h2 className="v-title v-left">Pedido #A7K2</h2>
+                <p className="v-sub v-left">Telas del Sur · retiro en tienda</p>
+
+                <div className="v-paper v-pay">
+                  <p className="v-pay-title">PAGO</p>
+                  <p>
+                    Yape / <b>999 999 999</b>
+                  </p>
+                  <p>
+                    Plin / <b>999 999 999</b> <span className="v-copy">Copiar</span>
+                  </p>
+                  <p className="v-copied">Cop. Copiado</p>
                 </div>
 
                 {proof === 'none' && (
                   <button
                     type="button"
-                    className={`d-cta${step === 3 ? ' is-guided' : ''}`}
+                    className={`v-white${step === 3 ? ' is-guided' : ''}`}
                     onClick={() => {
                       setProof('picked');
                       setNudge('');
@@ -561,49 +627,176 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
                   </button>
                 )}
 
+                <p className="v-hint">
+                  Adjunta una captura del pago (JPG o PNG, máximo 2 MB).{' '}
+                  <em>Número de ejemplo.</em>
+                </p>
+
                 {proof !== 'none' && (
-                  <div className="d-proof">
-                    <div className="d-shot" aria-hidden="true">
-                      <span className="d-shot-app">Yape</span>
-                      <span className="d-shot-ok">✓</span>
-                      <span className="d-shot-amount">{money(total)}</span>
-                      <span className="d-shot-time">12:41</span>
+                  <div className="v-upload">
+                    <div className="v-proofshot" aria-hidden="true">
+                      <span className="v-proofshot-top">Yape</span>
+                      <span className="v-proofshot-ok">✓</span>
+                      <b>{money(total)}</b>
+                      <span className="v-proofshot-meta">Pago exitoso · 12:41</span>
                     </div>
-                    <p>{proof === 'sent' ? 'Comprobante enviado.' : 'Captura lista para enviar.'}</p>
+                    <p>{proof === 'sent' ? 'Comprobante enviado' : 'Captura lista'}</p>
                   </div>
                 )}
 
                 {proof === 'picked' && (
                   <button
                     type="button"
-                    className={`d-cta${step === 3 ? ' is-guided' : ''}`}
+                    className={`v-white${step === 3 ? ' is-guided' : ''}`}
                     onClick={sendProof}
                   >
                     Enviar comprobante
                   </button>
                 )}
 
-                {proof === 'sent' && (
-                  <p className="d-status">
-                    {verifying ? 'Revisando tu pago…' : 'Pago confirmado por la tienda.'}
-                  </p>
+                {proof !== 'none' && (
+                  <div className="v-band">
+                    <p>
+                      <span>✓</span>{' '}
+                      {proof === 'sent' ? 'Comprobante recibido.' : 'Comprobante listo.'}
+                    </p>
+                    <p>
+                      <span>✓</span> La tienda está revisando tu pago.
+                    </p>
+                  </div>
                 )}
 
-                <p className="d-countdown">Tienes 14:58 para completar el pago.</p>
+                {verifying && <p className="v-verifying">Revisando tu pago…</p>}
+
+                <div className="v-summary">
+                  <p>
+                    {qty} producto{qty > 1 ? 's' : ''}
+                  </p>
+                  <p>
+                    Total <b>{money(total)}</b>
+                  </p>
+                </div>
               </div>
+              <div className="v-countdown">Tienes 14:58 para completar el pago</div>
             </section>
           )}
 
-          {view === 'code' && (
-            <section className="d-view d-code">
-              {world === 'mapa' && <CodeArt />}
+          {view === 'pay' && world === 'mapa' && (
+            <section className="d-view m-page">
+              <header className="m-head m-head-pay">
+                <span className="m-brand">UMANTAI</span>
+                <span className="m-gold">Pendiente de pago</span>
+              </header>
+              <div className="d-scroll">
+                <div className="m-ordercard">
+                  <h2>Pedido #A7K2</h2>
+                  <p>Telas del Sur · 1,2 km</p>
+
+                  <div className="m-payblock">
+                    <div className="m-payhead">
+                      <span>PAGO</span>
+                      <span aria-hidden="true">×</span>
+                    </div>
+                    <button type="button" className="m-payrow">
+                      <span>
+                        Yape / <b>999 999 999</b>
+                      </span>
+                      <em>Copiar</em>
+                    </button>
+                    <button type="button" className="m-payrow">
+                      <span>
+                        Plin / <b>999 999 999</b>
+                      </span>
+                      <em>Copiado</em>
+                    </button>
+                    <p className="m-copyhint">
+                      Copia el número y paga desde tu app. <em>Número de ejemplo.</em>
+                    </p>
+                  </div>
+
+                  {proof === 'none' && (
+                    <button
+                      type="button"
+                      className={`m-cta${step === 3 ? ' is-guided' : ''}`}
+                      onClick={() => {
+                        setProof('picked');
+                        setNudge('');
+                      }}
+                    >
+                      Subir captura del pago
+                    </button>
+                  )}
+
+                  <p className="m-uploadhint">
+                    Adjunta una captura del pago (JPG o PNG, máximo 2 MB).
+                  </p>
+
+                  {proof !== 'none' && (
+                    <div className="m-upload">
+                      <p>{proof === 'sent' ? 'Comprobante enviado' : 'Captura lista'}</p>
+                      <div className="m-proofshot" aria-hidden="true">
+                        <span>Yape</span>
+                        <span>✓</span>
+                        <b>{money(total)}</b>
+                      </div>
+                    </div>
+                  )}
+
+                  {proof === 'picked' && (
+                    <button
+                      type="button"
+                      className={`m-cta${step === 3 ? ' is-guided' : ''}`}
+                      onClick={sendProof}
+                    >
+                      Enviar comprobante
+                    </button>
+                  )}
+
+                  {proof !== 'none' && (
+                    <div className="m-confirmbox">
+                      <span>✓</span>
+                      <p>
+                        {proof === 'sent'
+                          ? 'Comprobante recibido. La tienda está revisando tu pago.'
+                          : 'Comprobante listo para enviar.'}
+                      </p>
+                    </div>
+                  )}
+
+                  {verifying && <p className="m-verifying">Revisando tu pago…</p>}
+
+                  <div className="m-paytotals">
+                    <p>
+                      {qty} producto{qty > 1 ? 's' : ''}
+                    </p>
+                    <p>
+                      Total <b>{money(total)}</b>
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div className="m-goldbar">Tiempo para pagar · 14:58</div>
+            </section>
+          )}
+
+          {view === 'code' && world === 'vitrina' && (
+            <section className="d-view">
+              <Image className="d-bg" src="/demo/vitrina-bg.jpg" alt="" fill sizes="390px" />
+              <div className="v-glass" aria-hidden="true" />
+              <header className="d-top">
+                <span className="d-top-left">UMANTAI</span>
+                <span className="v-ready">Listo para recoger</span>
+                <span />
+              </header>
+
               <div className="d-scroll d-code-scroll">
-                <span className="d-badge">Listo para recoger</span>
-                <div className="d-ticket">
-                  <p className="d-kicker">TU CÓDIGO DE RETIRO</p>
-                  <p className="d-digits">{PICKUP_CODE.split('').join(' ')}</p>
-                  <p className="d-code-copy">Muéstralo en el mostrador para llevarte tu pedido.</p>
-                  <dl className="d-receipt">
+                <div className="v-ticket">
+                  <p className="v-ticket-kicker">Tu código de retiro</p>
+                  <p className="v-code-digits">{PICKUP_CODE.split('').join(' ')}</p>
+                  <p className="v-ticket-copy">
+                    Muéstralo en el mostrador para llevarte tu pedido.
+                  </p>
+                  <dl className="v-receipt">
                     <div>
                       <dt>Retira en</dt>
                       <dd>Telas del Sur · 1,2 km</dd>
@@ -614,12 +807,53 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
                     </div>
                     <div>
                       <dt>Estado</dt>
-                      <dd>Pagado · 12:41</dd>
+                      <dd>Pagado · en preparación</dd>
                     </div>
                   </dl>
                 </div>
 
-                <button type="button" className="d-cta" onClick={reset}>
+                <button type="button" className="v-white" onClick={reset}>
+                  Volver a empezar
+                </button>
+                <Link className="d-ghost" href={`/rediseno/${other.other}`}>
+                  Ver {other.otherName} →
+                </Link>
+              </div>
+            </section>
+          )}
+
+          {view === 'code' && world === 'mapa' && (
+            <section className="d-view m-page m-code">
+              <CodeArt />
+              <header className="m-head">
+                <span className="m-brand">UMANTAI</span>
+                <span className="m-green">Listo para recoger</span>
+              </header>
+
+              <div className="d-scroll d-code-scroll">
+                <div className="m-ticket">
+                  <p className="m-kicker">Tu código de retiro</p>
+                  <p className="m-code-digits">{PICKUP_CODE.split('').join(' ')}</p>
+                  <p className="m-ticket-copy">
+                    Muéstralo en el mostrador para llevarte tu pedido.
+                  </p>
+                  <dl className="m-receipt">
+                    <div>
+                      <dt>Retira en</dt>
+                      <dd>Telas del Sur · 1,2 km</dd>
+                    </div>
+                    <div>
+                      <dt>Pedido</dt>
+                      <dd>#A7K2 · {money(total)}</dd>
+                    </div>
+                    <div>
+                      <dt>Estado</dt>
+                      <dd>Pagado · en preparación</dd>
+                    </div>
+                  </dl>
+                </div>
+
+                <button type="button" className="m-cta" onClick={reset}>
                   Volver a empezar
                 </button>
                 <Link className="d-ghost" href={`/rediseno/${other.other}`}>

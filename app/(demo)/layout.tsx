@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { barlow, caveat, poppins } from './fonts';
 import './demo.css';
 
 /**
@@ -26,7 +27,9 @@ export const viewport: Viewport = {
 export default function DemoLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es">
-      <body className="umd-body">{children}</body>
+      <body className={`umd-body ${barlow.variable} ${caveat.variable} ${poppins.variable}`}>
+        {children}
+      </body>
     </html>
   );
 }
