@@ -35,6 +35,16 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ['lucide-react'],
   },
 
+  // La demo de rediseño se comparte con la URL escrita en español. El segmento
+  // real es `/rediseno` (sin ñ) para que no dependa del encoding del filesystem;
+  // este redirect acepta la forma con ñ y cualquier variante codificada.
+  async redirects() {
+    return [
+      { source: '/rediseño', destination: '/rediseno', permanent: false },
+      { source: '/redise%C3%B1o', destination: '/rediseno', permanent: false },
+    ];
+  },
+
   // Headers de seguridad portables: se aplican en Vercel, Railway y cualquier
   // hosting Node (antes vivían sólo en vercel.json, que Railway no lee).
   async headers() {

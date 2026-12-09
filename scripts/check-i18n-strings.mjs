@@ -44,6 +44,14 @@ const JSON_OUT = ARGS.has('--json');
  */
 const ALLOWED_FILES = new Map([
   [
+    'app/(demo)/rediseno/page.tsx',
+    'Demo interna de dirección visual (/rediseno, noindex): se muestra en español y no es una superficie del producto.',
+  ],
+  [
+    'app/(demo)/rediseno/[world]/DemoFlow.tsx',
+    'Demo interna de dirección visual (/rediseno, noindex): el copy del recorrido es español fijo, no una pantalla traducible.',
+  ],
+  [
     'lib/i18n/dictionaries.ts',
     'Es el diccionario es/en: acá VIVE el texto traducible, no es deuda pendiente.',
   ],
