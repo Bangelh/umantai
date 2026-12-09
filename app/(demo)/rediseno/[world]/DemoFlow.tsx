@@ -7,12 +7,13 @@ import type { FormEvent } from 'react';
 
 export type DemoWorld = 'vitrina' | 'mapa';
 
-type View = 'search' | 'cart' | 'pay' | 'code';
+type View = 'search' | 'cart' | 'confirm' | 'pay' | 'code';
 type Proof = 'none' | 'picked' | 'sent';
 
 const PRICE = 15;
 const SHIPPING = 4.5;
 const PICKUP_CODE = '482916';
+const EXAMPLE_NUMBER = '999 999 999';
 
 type Product = {
   id: string;
@@ -84,6 +85,12 @@ function coachCopy(step: number, view: View, proof: Proof) {
             body: 'Toca el carrito para ver lo que llevas.',
           };
     case 3:
+      if (view === 'confirm') {
+        return {
+          title: 'Revisa el pago',
+          body: 'Copia el número y paga desde tu app. Cuando esté, toca «Confirmar compra».',
+        };
+      }
       return proof === 'picked'
         ? {
             title: 'Avisa a la tienda',
@@ -103,7 +110,7 @@ function coachCopy(step: number, view: View, proof: Proof) {
 
 function CartIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true">
       <path
         d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h6.9a2 2 0 0 0 2-1.5L20 8H6"
         stroke="currentColor"
@@ -126,19 +133,37 @@ function SearchIcon() {
   );
 }
 
-function CodeArt() {
+function StatusBar({ tone = 'light' }: { tone?: 'light' | 'onMetal' | 'dark' }) {
   return (
-    <svg className="m-apples" viewBox="0 0 390 700" aria-hidden="true">
-      <g fill="none" stroke="#2f4f92" strokeWidth="1.5" opacity="0.45">
-        <circle cx="54" cy="86" r="27" />
-        <circle cx="79" cy="92" r="22" />
-        <path d="M65 55c4-13 2-19-3-25M64 84c-9-8-17-8-23-4M67 84c9-8 17-8 23-4" />
-        <circle cx="332" cy="612" r="27" />
-        <circle cx="307" cy="620" r="22" />
-        <path d="M319 580c-4-13-2-19 3-25M320 610c-9-8-17-8-23-4M317 610c9-8 17-8 23-4" />
-        <path d="M18 250c20-12 40-12 60 0M312 190c18-10 36-10 54 0" />
-      </g>
-    </svg>
+    <div className={`umd-status is-${tone}`} aria-hidden="true">
+      <span className="umd-status-time">9:41</span>
+      <span className="umd-status-icons">
+        <i className="umd-signal" />
+        <i className="umd-wifi" />
+        <i className="umd-battery" />
+      </span>
+    </div>
+  );
+}
+
+function VitrinaTabs({ active, onCart }: { active: string; onCart?: () => void }) {
+  return (
+    <nav className="v-tabbar" aria-label="Navegación de la demo">
+      <span className={active === 'inicio' ? 'is-active' : ''}>Inicio</span>
+      <span>Tienda</span>
+      {onCart ? (
+        <button
+          type="button"
+          className={active === 'carrito' ? 'is-active' : ''}
+          onClick={onCart}
+        >
+          Carrito
+        </button>
+      ) : (
+        <span className={active === 'carrito' ? 'is-active' : ''}>Carrito</span>
+      )}
+      <span>Comercio</span>
+    </nav>
   );
 }
 
@@ -151,6 +176,7 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
   const [qty, setQty] = useState(1);
   const [proof, setProof] = useState<Proof>('none');
   const [verifying, setVerifying] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [nudge, setNudge] = useState('');
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -210,6 +236,19 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
     setNudge('');
   }
 
+  function openCartFromPay() {
+    setProof('none');
+    setView('cart');
+    setStep(2);
+    setNudge('');
+  }
+
+  function copyNumber() {
+    navigator.clipboard?.writeText(EXAMPLE_NUMBER).catch(() => {});
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2200);
+  }
+
   function sendProof() {
     setProof('sent');
     setVerifying(true);
@@ -230,6 +269,7 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
     setQty(1);
     setProof('none');
     setVerifying(false);
+    setCopied(false);
     setNudge('');
     window.setTimeout(() => inputRef.current?.focus(), 60);
   }
@@ -286,7 +326,7 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
 
               {!searchDone ? (
                 <div className="v-glass-tags">
-                  <span className="v-glass-tag">Tienda abierta</span>
+                  <span className="v-glass-tag v-open">Abierto</span>
                   <span className="v-glass-tag">Telas del Sur</span>
                   <p className="v-glass-hint">
                     Escribe lo que buscas y la vitrina te muestra lo que hay.
@@ -414,32 +454,46 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
                       <h2>{PRODUCTS.length} resultados cerca</h2>
                       <span>Tela · 2 km</span>
                     </div>
-                    <ul className="m-results">
-                      {PRODUCTS.map((product) => {
-                        const isAdded = added && product.id === 'algodon';
-                        const guided = step === 1 && product.id === 'algodon';
-                        return (
-                          <li className="m-result" key={product.id}>
-                            <div className="m-result-body">
-                              <h3>{product.name}</h3>
-                              <p>
-                                {product.store} · {product.distance} · {money(product.price)}
-                              </p>
-                            </div>
-                            <button
-                              type="button"
-                              className={`m-add${isAdded ? ' is-added' : ''}${
-                                guided ? ' is-guided' : ''
-                              }`}
-                              onClick={() => addProduct(product.id)}
-                              disabled={isAdded}
-                            >
-                              {isAdded ? 'Agregado ✓' : 'Agregar'}
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
+
+                    {added ? (
+                      <div className="m-selected">
+                        <div className="m-selected-line">
+                          <b>Tela de algodón</b>
+                          <span>{money(PRICE)}</span>
+                        </div>
+                        <p className="m-selected-meta">Telas del Sur · 1,2 km · 1 metro</p>
+                        <button type="button" className="m-selected-state" disabled>
+                          Agregado ▾
+                        </button>
+                        <button type="button" className="m-cartrow" onClick={openCart}>
+                          <span>Carrito · {qty}</span>
+                          <b>{money(subtotal)}</b>
+                        </button>
+                      </div>
+                    ) : (
+                      <ul className="m-results">
+                        {PRODUCTS.map((product) => {
+                          const guided = step === 1 && product.id === 'algodon';
+                          return (
+                            <li className="m-result" key={product.id}>
+                              <div className="m-result-body">
+                                <h3>{product.name}</h3>
+                                <p>
+                                  {product.store} · {product.distance} · {money(product.price)}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                className={`m-add${guided ? ' is-guided' : ''}`}
+                                onClick={() => addProduct(product.id)}
+                              >
+                                Agregar
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
                   </>
                 )}
               </div>
@@ -450,6 +504,7 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
             <section className="d-view">
               <Image className="d-bg" src="/demo/vitrina-bg.jpg" alt="" fill sizes="390px" />
               <div className="v-glass" aria-hidden="true" />
+              <StatusBar tone="light" />
               <header className="d-top">
                 <button type="button" onClick={() => setView('search')} aria-label="Volver">
                   ←
@@ -501,16 +556,17 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
                     type="button"
                     className={`v-confirm${step === 2 ? ' is-guided' : ''}`}
                     onClick={() => {
-                      setView('pay');
+                      setView('confirm');
                       setStep(3);
                       setNudge('');
                     }}
                   >
                     Confirmar compra
                   </button>
-                  <p className="v-tiny">Guardamos tus artículos 15 minutos</p>
+                  <p className="v-tiny">Guardamos tus artículos 30 minutos</p>
                 </div>
               </div>
+              <VitrinaTabs active="carrito" onCart={openCart} />
             </section>
           )}
 
@@ -566,7 +622,7 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
                     type="button"
                     className={`m-cta${step === 2 ? ' is-guided' : ''}`}
                     onClick={() => {
-                      setView('pay');
+                      setView('confirm');
                       setStep(3);
                       setNudge('');
                     }}
@@ -579,16 +635,16 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
             </section>
           )}
 
-          {view === 'pay' && world === 'vitrina' && (
-            <section className="d-view">
+          {view === 'confirm' && world === 'vitrina' && (
+            <section className="d-view v-buyview">
               <Image className="d-bg" src="/demo/vitrina-bg.jpg" alt="" fill sizes="390px" />
               <div className="v-glass" aria-hidden="true" />
-              <header className="d-top">
+              <StatusBar tone="light" />
+              <header className="d-top v-navy">
                 <button
                   type="button"
                   onClick={() => {
                     setView('cart');
-                    setProof('none');
                     setStep(2);
                   }}
                   aria-label="Volver"
@@ -596,7 +652,147 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
                   ←
                 </button>
                 <span className="d-top-brand">UMANTAI</span>
-                <span className="v-warn">Pendiente de pago</span>
+                <span />
+              </header>
+
+              <div className="d-scroll">
+                <h2 className="v-title">Confirmar compra</h2>
+                <p className="v-sub">Telas del Sur · 1,2 km</p>
+
+                <div className="v-paper v-paycard">
+                  <p className="v-pay-title">PAGO</p>
+                  <div className="v-payrows">
+                    <button type="button" className="v-payrow" onClick={copyNumber}>
+                      <span>
+                        Yape / <b>{EXAMPLE_NUMBER}</b>
+                      </span>
+                      <em>{copied ? 'Copiado' : 'Copiar'}</em>
+                    </button>
+                    <button type="button" className="v-payrow" onClick={copyNumber}>
+                      <span>
+                        Plin / <b>{EXAMPLE_NUMBER}</b>
+                      </span>
+                      <em>{copied ? 'Copiado' : 'Copiar'}</em>
+                    </button>
+                  </div>
+                  <p className="v-payhint">
+                    Copia el número y paga desde tu app. <em>Número de ejemplo.</em>
+                  </p>
+                </div>
+
+                <div className="v-paper v-paper-small v-resumencard">
+                  <p>
+                    {qty} producto{qty > 1 ? 's' : ''} <span>{money(subtotal)}</span>
+                  </p>
+                  <p className="v-total">
+                    Total <span>{money(total)}</span>
+                  </p>
+                  <button
+                    type="button"
+                    className="v-confirm"
+                    onClick={() => {
+                      setView('pay');
+                      setStep(3);
+                      setNudge('');
+                    }}
+                  >
+                    Confirmar compra
+                  </button>
+                  <p className="v-tiny">Guardamos tu pedido · 29:41</p>
+                </div>
+              </div>
+              <VitrinaTabs active="carrito" onCart={openCartFromPay} />
+            </section>
+          )}
+
+          {view === 'confirm' && world === 'mapa' && (
+            <section className="d-view m-page m-confirmview">
+              <div className="m-apples-strip" aria-hidden="true">
+                <Image src="/demo/mapa-apples.jpg" alt="" fill sizes="390px" />
+              </div>
+              <div className="d-scroll">
+                <div className="m-confirmcard">
+                  <h2 className="m-confirm-title">Confirmar compra</h2>
+                  <p className="m-sub">Telas del Sur · 1,2 km</p>
+
+                  <div className="m-payblock">
+                    <div className="m-payhead">
+                      <span>PAGO</span>
+                      <span aria-hidden="true">×</span>
+                    </div>
+                    <button type="button" className="m-payrow" onClick={copyNumber}>
+                      <span>
+                        Yape / <b>{EXAMPLE_NUMBER}</b>
+                      </span>
+                      <em>{copied ? 'Copiado' : 'Copiar'}</em>
+                    </button>
+                    <button type="button" className="m-payrow" onClick={copyNumber}>
+                      <span>
+                        Plin / <b>{EXAMPLE_NUMBER}</b>
+                      </span>
+                      <em>{copied ? 'Copiado' : 'Copiar'}</em>
+                    </button>
+                    <p className="m-copyhint">
+                      Copia el número y paga desde tu app. <em>Número de ejemplo.</em>
+                    </p>
+                  </div>
+
+                  <div className="m-resumen">
+                    <h3>Resumen</h3>
+                    <p>
+                      {qty} producto{qty > 1 ? 's' : ''} <b>{money(subtotal)}</b>
+                    </p>
+                    <p>
+                      Envío · retiro en tienda <b>{money(SHIPPING)}</b>
+                    </p>
+                    <p className="m-resumen-total">
+                      Total <b>{money(total)}</b>
+                    </p>
+                  </div>
+
+                  <div className="m-timer">
+                    <span aria-hidden="true">◷</span> Guardamos tu pedido · 29:41
+                  </div>
+
+                  <button
+                    type="button"
+                    className="m-cta"
+                    onClick={() => {
+                      setView('pay');
+                      setStep(3);
+                      setNudge('');
+                    }}
+                  >
+                    Confirmar compra
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {view === 'pay' && world === 'vitrina' && (
+            <section className="d-view v-proofview">
+              <Image className="d-bg" src="/demo/vitrina-bg.jpg" alt="" fill sizes="390px" />
+              <div className="v-glass" aria-hidden="true" />
+              <StatusBar tone="light" />
+              <header className="d-top">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setView('confirm');
+                    setProof('none');
+                    setStep(3);
+                  }}
+                  aria-label="Volver"
+                >
+                  ←
+                </button>
+                <span className="d-top-brand">UMANTAI</span>
+                <span className="v-seal">
+                  Pendiente
+                  <br />
+                  de pago
+                </span>
               </header>
 
               <div className="d-scroll">
@@ -606,10 +802,10 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
                 <div className="v-paper v-pay">
                   <p className="v-pay-title">PAGO</p>
                   <p>
-                    Yape / <b>999 999 999</b>
+                    Yape / <b>{EXAMPLE_NUMBER}</b>
                   </p>
                   <p>
-                    Plin / <b>999 999 999</b> <span className="v-copy">Copiar</span>
+                    Plin / <b>{EXAMPLE_NUMBER}</b> <span className="v-copy">Copiar</span>
                   </p>
                   <p className="v-copied">Cop. Copiado</p>
                 </div>
@@ -661,7 +857,10 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
                       {proof === 'sent' ? 'Comprobante recibido.' : 'Comprobante listo.'}
                     </p>
                     <p>
-                      <span>✓</span> La tienda está revisando tu pago.
+                      <span>✓</span>{' '}
+                      {proof === 'sent'
+                        ? 'La tienda está revisando tu pago.'
+                        : 'Envíalo para que la tienda lo revise.'}
                     </p>
                   </div>
                 )}
@@ -677,12 +876,13 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
                   </p>
                 </div>
               </div>
-              <div className="v-countdown">Tienes 14:58 para completar el pago</div>
+              <VitrinaTabs active="carrito" onCart={openCartFromPay} />
+              <div className="v-countdown">Guardamos tu pedido · 27:12</div>
             </section>
           )}
 
           {view === 'pay' && world === 'mapa' && (
-            <section className="d-view m-page">
+            <section className="d-view m-page m-proofview">
               <header className="m-head m-head-pay">
                 <span className="m-brand">UMANTAI</span>
                 <span className="m-gold">Pendiente de pago</span>
@@ -697,17 +897,17 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
                       <span>PAGO</span>
                       <span aria-hidden="true">×</span>
                     </div>
-                    <button type="button" className="m-payrow">
+                    <button type="button" className="m-payrow" onClick={copyNumber}>
                       <span>
-                        Yape / <b>999 999 999</b>
+                        Yape / <b>{EXAMPLE_NUMBER}</b>
                       </span>
-                      <em>Copiar</em>
+                      <em>{copied ? 'Copiado' : 'Copiar'}</em>
                     </button>
-                    <button type="button" className="m-payrow">
+                    <button type="button" className="m-payrow" onClick={copyNumber}>
                       <span>
-                        Plin / <b>999 999 999</b>
+                        Plin / <b>{EXAMPLE_NUMBER}</b>
                       </span>
-                      <em>Copiado</em>
+                      <em>{copied ? 'Copiado' : 'Copiar'}</em>
                     </button>
                     <p className="m-copyhint">
                       Copia el número y paga desde tu app. <em>Número de ejemplo.</em>
@@ -775,24 +975,34 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
                   </div>
                 </div>
               </div>
-              <div className="m-goldbar">Tiempo para pagar · 14:58</div>
+              <div className="m-goldbar">Guardamos tu pedido · 27:12</div>
             </section>
           )}
 
           {view === 'code' && world === 'vitrina' && (
-            <section className="d-view">
+            <section className="d-view v-codeview">
               <Image className="d-bg" src="/demo/vitrina-bg.jpg" alt="" fill sizes="390px" />
               <div className="v-glass" aria-hidden="true" />
-              <header className="d-top">
-                <span className="d-top-left">UMANTAI</span>
-                <span className="v-ready">Listo para recoger</span>
-                <span />
+              <StatusBar tone="onMetal" />
+              <header className="v-code-top">
+                <span className="v-code-back" />
+                <span className="d-top-brand">UMANTAI</span>
+                <span className="v-seal v-seal-green">
+                  Listo
+                  <br />
+                  para recoger
+                </span>
               </header>
 
               <div className="d-scroll d-code-scroll">
                 <div className="v-ticket">
+                  <span className="v-ticket-stamp">UMANTAI</span>
                   <p className="v-ticket-kicker">Tu código de retiro</p>
-                  <p className="v-code-digits">{PICKUP_CODE.split('').join(' ')}</p>
+                  <p className="v-code-digits">
+                    {PICKUP_CODE.split('').map((digit) => (
+                      <span key={digit}>{digit}</span>
+                    ))}
+                  </p>
                   <p className="v-ticket-copy">
                     Muéstralo en el mostrador para llevarte tu pedido.
                   </p>
@@ -800,6 +1010,10 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
                     <div>
                       <dt>Retira en</dt>
                       <dd>Telas del Sur · 1,2 km</dd>
+                    </div>
+                    <div>
+                      <dt>Código válido hasta</dt>
+                      <dd>16 dic · 19:50</dd>
                     </div>
                     <div>
                       <dt>Pedido</dt>
@@ -819,13 +1033,22 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
                   Ver {other.otherName} →
                 </Link>
               </div>
+              <VitrinaTabs active="carrito" />
             </section>
           )}
 
           {view === 'code' && world === 'mapa' && (
             <section className="d-view m-page m-code">
-              <CodeArt />
-              <header className="m-head">
+              <Image
+                className="m-apples-photo"
+                src="/demo/mapa-apples.jpg"
+                alt=""
+                fill
+                sizes="390px"
+                priority
+              />
+              <StatusBar tone="dark" />
+              <header className="m-head m-head-code">
                 <span className="m-brand">UMANTAI</span>
                 <span className="m-green">Listo para recoger</span>
               </header>
@@ -833,7 +1056,11 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
               <div className="d-scroll d-code-scroll">
                 <div className="m-ticket">
                   <p className="m-kicker">Tu código de retiro</p>
-                  <p className="m-code-digits">{PICKUP_CODE.split('').join(' ')}</p>
+                  <p className="m-code-digits">
+                    {PICKUP_CODE.split('').map((digit) => (
+                      <span key={digit}>{digit}</span>
+                    ))}
+                  </p>
                   <p className="m-ticket-copy">
                     Muéstralo en el mostrador para llevarte tu pedido.
                   </p>
@@ -841,6 +1068,10 @@ export default function DemoFlow({ world }: { world: DemoWorld }) {
                     <div>
                       <dt>Retira en</dt>
                       <dd>Telas del Sur · 1,2 km</dd>
+                    </div>
+                    <div>
+                      <dt>Código válido hasta</dt>
+                      <dd>16 dic · 19:50</dd>
                     </div>
                     <div>
                       <dt>Pedido</dt>
