@@ -570,8 +570,8 @@ Convenciones: JSON, errores `{ error, code }`, 400 validación, 401/403 auth,
 
 - **Producción:** Vercel Hobby, región `iad1`; Neon Postgres 17 en `us-east-1`.
 - **Dominio:** `umantai.com` con CNAME a Vercel y proxy DNS desactivado.
-- **Deploy:** `npx vercel --prod --archive=tgz` desde `main`
-  (`git.deploymentEnabled: false`).
+- **Deploy:** la GitHub App de Vercel construye cada push (`dev` preview,
+  `main` producción); `npx vercel --prod --archive=tgz` republica un commit a mano.
 - **Migraciones:** `scripts/apply-migrations.ts` para plataforma y
   `payload migrate` para el CMS, siempre con la cadena **directa**.
 - **Cron:** `/api/cron/expire-reservations` diario a las 03:00 UTC

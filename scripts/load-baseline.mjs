@@ -4,7 +4,8 @@
  *
  * No es un benchmark ni promete SLA. Mide el staging real con concurrencia baja:
  *
- *   SMOKE_BASE_URL=https://staging... node scripts/load-baseline.mjs
+ *   node scripts/load-baseline.mjs                              (local)
+ *   SMOKE_BASE_URL=https://umantai.com node scripts/load-baseline.mjs
  *   --requests=20 --concurrency=5
  *
  * Endpoints:
@@ -17,7 +18,7 @@
  * Salida: tabla + JSON con p50/p95/error rate por endpoint.
  */
 
-const base = (process.env.SMOKE_BASE_URL || 'https://web-staging-6756.up.railway.app').replace(
+const base = (process.env.SMOKE_BASE_URL || 'http://localhost:3000').replace(
   /\/+$/,
   '',
 );

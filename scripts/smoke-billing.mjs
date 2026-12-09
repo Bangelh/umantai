@@ -1,14 +1,13 @@
 #!/usr/bin/env node
 /**
- * scripts/smoke-billing.mjs — smoke REAL de PLANS + SUBSCRIPTIONS en staging.
+ * scripts/smoke-billing.mjs — smoke REAL de PLANS + SUBSCRIPTIONS contra un
+ * entorno desplegado.
  *
- * Se ejecuta DENTRO del contenedor `web` (donde viven DATABASE_URL y los
- * secretos), nunca imprime tokens. No usa Mercado Pago de pedidos.
+ * Se ejecuta donde viven la DB URL y los secretos, nunca imprime tokens. No usa
+ * Mercado Pago de pedidos.
  *
  * Uso:
- *   railway ssh -s web -- sh -lc \
- *     'export PATH=/mise/installs/node/24.21.0/bin:$PATH; \
- *      node scripts/smoke-billing.mjs'
+ *   SMOKE_BASE_URL=https://umantai.com node scripts/smoke-billing.mjs
  *
  * Requiere: ADMIN_API_SECRET, CRON_SECRET, DB URL. Crea usuarios/tiendas de
  * smoke con correos únicos; no borra datos existentes.
@@ -18,7 +17,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { Client } from 'pg';
 
-const base = (process.env.SMOKE_BASE_URL || 'https://web-staging-6756.up.railway.app').replace(/\/+$/, '');
+const base = (process.env.SMOKE_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
 const adminToken = (process.env.ADMIN_API_SECRET || '').trim();
 const cronSecret = (process.env.CRON_SECRET || '').trim();
 const databaseUrl =

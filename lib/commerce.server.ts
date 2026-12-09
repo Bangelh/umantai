@@ -388,31 +388,6 @@ export async function createOrder(
   return toOrderWithItems(orderRow, itemRows);
 }
 
-/**
- * Guarda el snapshot de la Preference de Mercado Pago dentro de `orders.metadata`.
- *
- * Se hace `||` sobre `metadata -> 'payment'` para no pisar otras claves de metadata
- * (el `buyer` del checkout, etc.). No toca `status`/`payment_status`, así que el
- * trigger de transiciones no se interpone.
- */
-export async function saveOrderPaymentPreference(
-  orderId: string,
-  snapshot: Record<string, unknown>,
-): Promise<void> {
-  const sql = requireSql();
-
-  await sql`
-    UPDATE orders
-       SET metadata = jsonb_set(
-             COALESCE(metadata, '{}'::jsonb),
-             '{payment}',
-             COALESCE(metadata -> 'payment', '{}'::jsonb) || ${JSON.stringify(snapshot)}::jsonb,
-             true
-           )
-     WHERE id = ${orderId}::uuid
-  `;
-}
-
 // =============================================================================
 //  2. PEDIDOS — LECTURA
 // =============================================================================
@@ -1276,7 +1251,7 @@ async function commitAndTransition(
 }
 
 // =============================================================================
-//  3.b CONFIRMACIÓN DE PAGO (webhook de Mercado Pago)
+//  3.b CONFIRMACIÓN DE PAGO (manual y simulada)
 //
 //  Toda la lógica vive en `confirm_order_payment()` (migración 002) porque tiene
 //  que ser UNA unidad atómica: bloquear el pedido, re-reservar el stock liberado
@@ -1637,7 +1612,7 @@ export async function rereserveOrderStock(orderId: string, locationCode = 'MAIN'
  *   1. el cron diario de Vercel (`/api/cron/expire-reservations`), como backstop;
  *   2. la expiración perezosa de `POST /api/orders`, ANTES de reservar, para no
  *      rechazar una venta por stock que en realidad ya está libre;
- *   3. la expiración dirigida de `/api/payments/preference` y de la página del pedido,
+ *   3. la expiración dirigida de la página del pedido,
  *      para que el estado que ve el comprador sea el real y el stock se suelte ya.
  *
  * Es idempotente y acotado; reintenta una vez si Postgres reporta deadlock (40P01).

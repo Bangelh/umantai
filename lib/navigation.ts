@@ -61,6 +61,4 @@ export const ADMIN_NAV_LINKS: readonly AdminNavLink[] = [
   { href: '/admin/inventario', labelKey: 'adminNav.inventory', group: 'tools' },
   { href: '/admin/planes', labelKey: 'adminNav.plans', group: 'tools' },
   { href: '/admin/kiosco', labelKey: 'adminNav.kiosk', group: 'tools' },
-  // `/admin/notes` queda fuera del menú: es una demo de notas Supabase que no
-  // forma parte del producto y sólo agrega una opción que nadie opera.
 ];

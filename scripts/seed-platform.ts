@@ -13,8 +13,8 @@
  * Re-ejecutarlo NO duplica tiendas ni stock (usa las claves únicas y la
  * idempotencia de `inventory_apply_movement`).
  *
- * Uso (staging, con las variables de Railway inyectadas):
- *   railway run --service web node --import tsx scripts/seed-platform.ts
+ * Uso (con la base y los secretos en el entorno):
+ *   node --import tsx scripts/seed-platform.ts
  *
  * Opcional: SEED_OWNER_EMAIL=tu@correo hace owner de las 4 tiendas a un usuario
  * ya registrado, para probar el panel de comerciante.

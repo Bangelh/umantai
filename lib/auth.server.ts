@@ -5,7 +5,7 @@
  *  POR QUÉ BETTER AUTH Y NO SUPABASE AUTH
  *
  *  Ver AUTH_DECISION.md. Resumen:
- *    · La base de la plataforma es PostgreSQL en Railway. Better Auth guarda
+ *    · La base de la plataforma es PostgreSQL (Neon en producción). Better Auth guarda
  *      usuarios y sesiones EN ESA MISMA BASE: no hay un segundo proveedor, ni
  *      una segunda fuente de identidad, ni costo externo.
  *    · Sesiones en base + cookie HttpOnly (no JWT legible por JS).

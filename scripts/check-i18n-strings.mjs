@@ -44,6 +44,14 @@ const JSON_OUT = ARGS.has('--json');
  */
 const ALLOWED_FILES = new Map([
   [
+    'app/(demo)/rediseno/page.tsx',
+    'Demo interna de dirección visual (/rediseno, noindex): se muestra en español y no es una superficie del producto.',
+  ],
+  [
+    'app/(demo)/rediseno/[world]/DemoFlow.tsx',
+    'Demo interna de dirección visual (/rediseno, noindex): el copy del recorrido es español fijo, no una pantalla traducible.',
+  ],
+  [
     'lib/i18n/dictionaries.ts',
     'Es el diccionario es/en: acá VIVE el texto traducible, no es deuda pendiente.',
   ],
@@ -51,8 +59,6 @@ const ALLOWED_FILES = new Map([
     'app/(site)/admin/productos/page.tsx',
     'Editor legacy del catálogo base del sitio (no es el marketplace). Se aísla en /admin/productos hasta retirarlo o migrarlo a i18n.',
   ],
-  ['app/(site)/admin/notes/page.tsx', 'Demo de notas Supabase, no forma parte del producto.'],
-  ['app/(site)/debug/supabase/page.tsx', 'Diagnóstico interno, no indexado ni visible al público.'],
   ['app/(site)/debug/page.tsx', 'Diagnóstico interno de staging.'],
   [
     'app/(site)/legal/page.tsx',

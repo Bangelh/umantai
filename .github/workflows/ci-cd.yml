@@ -103,8 +103,9 @@ jobs:
       - name: PostgreSQL integration tests
         run: npm run test:integration
 
-  # Sin deploys automáticos: producción se publica con `vercel --prod`
-  # (`git.deploymentEnabled: false` en vercel.json). Este workflow solo verifica.
+  # Este workflow solo verifica: no despliega. El deploy lo hace la GitHub App
+  # de Vercel en cada push (`dev` preview, `main` producción); ver
+  # `DEPLOYMENT.md` §10.
 
   # Ejemplo de migración de Payload en CD (descomentar tras cargar los secretos)
   # payload-migrate:

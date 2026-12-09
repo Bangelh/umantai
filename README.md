@@ -78,12 +78,12 @@ npm run e2e             # Playwright
 
 ## Despliegue
 
-Producción se publica con la CLI desde `main`:
+Producción se publica desde `main`: la GitHub App de Vercel construye cada push. Para republicar un commit concreto a mano:
 
 ```bash
 npx vercel --prod --archive=tgz
 curl -s https://umantai.com/api/health
 ```
 
-`vercel.json` fija `git.deploymentEnabled: false`: un push no publica nada.
+`vercel.json` ya no fija `git.deploymentEnabled` (se reactivó en `11dc2ef`): un push a `main` publica producción y uno a `dev` genera preview.
 Los detalles (variables, dominio, CMS, cron, rollback) están en `DEPLOYMENT.md`.

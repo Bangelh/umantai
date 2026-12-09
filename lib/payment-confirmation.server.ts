@@ -5,12 +5,10 @@
  * ─────────────────────────────────────────────────────────────────────────────
  *  POR QUÉ EXISTE
  *
- *  `POST /api/payments/webhook` hace dos cosas muy distintas y conviene no
- *  confundirlas:
+ *  Un pago aprobado puede llegar por dos caminos, y conviene no confundirlos:
  *
- *    1. VALIDACIÓN EXTERNA — firma HMAC, tipo de notificación y releer el pago
- *       contra la API de Mercado Pago con nuestro access token. Es lo único que un
- *       atacante no puede fabricar.
+ *    1. VALIDACIÓN EXTERNA — no hay gateway: la tienda revisa el comprobante que
+ *       sube el comprador y confirma el pago a mano desde el panel.
  *    2. TRABAJO INTERNO — confirmar el pedido (atómico e idempotente), decidir si
  *       el fulfillment queda bloqueado y avisar a la TIENDA.
  *
@@ -18,8 +16,8 @@
  *  pago aprobado falso que entre por el MISMO camino, sin reimplementar ni una
  *  regla de negocio.
  *
- *  Este módulo expone esa frontera. Nada de acá valida firmas ni llama a Mercado
- *  Pago: recibe un pago ya considerado aprobado y aplica el flujo interno.
+ *  Este módulo expone esa frontera. Nada de acá valida comprobantes ni llama a un
+ *  gateway: recibe un pago ya considerado aprobado y aplica el flujo interno.
  *  Si cambia la semántica de "pago aplicado", cambia en un solo lugar.
  * ─────────────────────────────────────────────────────────────────────────────
  */
@@ -28,7 +26,12 @@ import { readOrderPaymentAudit, type Order, type OrderPaymentAudit } from './com
 import { confirmOrderPayment } from './commerce.server';
 import { notifyNewOrderSafely, type CustomerNotificationResult } from './notifications.server';
 
-/** De dónde salió el pago aprobado. Queda en `orders.metadata.payment.source`. */
+/**
+ * De dónde salió el pago aprobado. Queda en `orders.metadata.payment.source`.
+ *
+ * `'mercadopago'` es legado: los pedidos anteriores al retiro del gateway lo
+ * tienen guardado, así que se conserva para no romper esos datos.
+ */
 export type PaymentSource = 'mercadopago' | 'simulation';
 
 export interface ApplyApprovedPaymentInput {
