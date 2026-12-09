@@ -137,7 +137,7 @@ export function canTransitionOrder(from: OrderStatus, to: OrderStatus): boolean 
 /**
  * Motivos por los que un pedido no se puede pagar. `'payable'` = sí se puede.
  *
- * Se usan como código de error en la API (`POST /api/payments/preference`).
+ * Se usan como código de error en la API de pedidos.
  */
 export type OrderPayability = 'payable' | 'order_not_payable' | 'reservation_expired';
 

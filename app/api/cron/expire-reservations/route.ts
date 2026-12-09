@@ -17,7 +17,7 @@ import { isAdminApiConfigured, requireAdminAccess } from '@/lib/admin.server';
  *
  * La frescura la dan las expiraciones perezosas, que llaman al MISMO reaper:
  *   · `POST /api/orders`    — antes de reservar (liberar lo vencido y así no rechazar la venta);
- *   · `/api/payments/preference` y `/pedido/<token>` — liberación dirigida del pedido.
+ *   · `/pedido/<token>` — liberación dirigida del pedido.
  *
  * Este endpoint queda como **backstop de limpieza**: barre lo que nadie volvió a
  * mirar (un carrito abandonado cuyo SKU nadie vuelve a comprar ni a consultar).

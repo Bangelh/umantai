@@ -51,8 +51,6 @@ const ALLOWED_FILES = new Map([
     'app/(site)/admin/productos/page.tsx',
     'Editor legacy del catálogo base del sitio (no es el marketplace). Se aísla en /admin/productos hasta retirarlo o migrarlo a i18n.',
   ],
-  ['app/(site)/admin/notes/page.tsx', 'Demo de notas Supabase, no forma parte del producto.'],
-  ['app/(site)/debug/supabase/page.tsx', 'Diagnóstico interno, no indexado ni visible al público.'],
   ['app/(site)/debug/page.tsx', 'Diagnóstico interno de staging.'],
   [
     'app/(site)/legal/page.tsx',

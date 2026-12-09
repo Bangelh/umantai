@@ -18,7 +18,7 @@
  *  que hace falta antes de exponer un endpoint que mueve stock.
  *
  *  LO QUE NO RESUELVE: la clave es compartida, así que no identifica a la persona
- *  (para eso hace falta Supabase Auth con roles, que es el siguiente bloque).
+ *  (para eso hace falta sesión de usuario con roles).
  *  Y si falta la variable, el kiosco queda CERRADO, no abierto: falla cerrado.
  * ─────────────────────────────────────────────────────────────────────────────
  */

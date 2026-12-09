@@ -53,11 +53,6 @@ test('rechaza Producción incluso con URL de base configurada', () => {
     cleanEnv({
       APP_ENV: 'production',
       DATABASE_URL: 'postgres://user:pass@example.test:5432/db',
-      // `lib/env.ts` valida el entorno de Producción al importar. Se completa con
-      // valores ficticios para llegar a la puerta propia del script.
-      NEXT_PUBLIC_SUPABASE_URL: 'https://example.supabase.co',
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: 'test-anon-key',
-      SUPABASE_SERVICE_ROLE_KEY: 'test-service-role-key',
     }),
   );
 

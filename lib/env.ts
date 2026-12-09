@@ -7,7 +7,7 @@
 
 import { resolveRuntimeEnvironment } from './runtime-environment.server';
 
-// Supported prefixes from Vercel Supabase/Postgres integrations
+// Prefijos que agrega la integración de Vercel al importar el proyecto
 // Current: BANGELH_* (Bangelh), UMANTAI_URL_* / UMANTAI_* (umantai vercel project e.g. umantai-dh4a-*-umantai.vercel.app)
 const VERCEL_ENV_PREFIXES = ['BANGELH_', 'UMANTAI_URL_', 'UMANTAI_'] as const;
 
