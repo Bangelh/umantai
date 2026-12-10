@@ -44,14 +44,6 @@ const JSON_OUT = ARGS.has('--json');
  */
 const ALLOWED_FILES = new Map([
   [
-    'app/(demo)/rediseno/page.tsx',
-    'Demo interna de dirección visual (/rediseno, noindex): se muestra en español y no es una superficie del producto.',
-  ],
-  [
-    'app/(demo)/rediseno/[world]/DemoFlow.tsx',
-    'Demo interna de dirección visual (/rediseno, noindex): el copy del recorrido es español fijo, no una pantalla traducible.',
-  ],
-  [
     'lib/i18n/dictionaries.ts',
     'Es el diccionario es/en: acá VIVE el texto traducible, no es deuda pendiente.',
   ],
@@ -110,6 +102,15 @@ const ALLOWED_FILES = new Map([
     'Avisos al comprador y al kiosco (correo y pantalla operativa): español, igual que app/admin/kiosco/*.',
   ],
 ]);
+
+/**
+ * Demo interna de dirección visual (/rediseno, noindex): tiene su propio
+ * diccionario ES/EN en `app/(demo)/rediseno/i18n.tsx`, donde la clave es el
+ * texto en español. El escáner no puede resolver esas claves contra
+ * `lib/i18n/dictionaries.ts`, y la demo no es una superficie del producto, así
+ * que toda la carpeta queda fuera de este contrato.
+ */
+const DEMO_SURFACE = 'app/(demo)/rediseno/';
 
 /**
  * Cadenas que no se traducen aunque parezcan español: nombres propios, siglas,
@@ -263,6 +264,7 @@ function usedKeys() {
   const dirs = [...SCAN_DIRS.map((dir) => join(ROOT, dir))];
   for (const dir of dirs) {
     for (const file of walk(dir)) {
+      if (rel(file).startsWith(DEMO_SURFACE)) continue;
       const source = stripComments(readFileSync(file, 'utf8'));
       for (const match of source.matchAll(/\bt\(\s*'([a-zA-Z0-9_.]+)'/g)) {
         used.push({ key: match[1], file: rel(file), line: lineAt(source, match.index) });
@@ -283,7 +285,7 @@ const hardcoded = [];
 for (const dir of SCAN_DIRS) {
   for (const file of walk(join(ROOT, dir))) {
     const name = rel(file);
-    if (ALLOWED_FILES.has(name)) continue;
+    if (name.startsWith(DEMO_SURFACE) || ALLOWED_FILES.has(name)) continue;
     const findings = scanStrings(readFileSync(file, 'utf8'));
     if (findings.length > 0) hardcoded.push({ file: name, findings });
   }
