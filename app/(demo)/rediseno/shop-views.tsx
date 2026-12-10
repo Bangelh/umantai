@@ -1121,11 +1121,11 @@ export function OrderView({ token }: { token: string }) {
                 <b>{money(order.subtotal)}</b>
               </p>
               <p>
-                <span>Retiro en tienda</span>
-                <b>Gratis</b>
+                <span>{t('Retiro en tienda')}</span>
+                <b>{t('Gratis')}</b>
               </p>
               <p className="is-total">
-                <span>Total</span>
+                <span>{t('Total')}</span>
                 <b>{money(order.total)}</b>
               </p>
             </div>

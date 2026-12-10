@@ -645,7 +645,7 @@ export function MerchantView() {
                   <input
                     value={productForm.name}
                     onChange={(event) => setProductForm({ ...productForm, name: event.target.value })}
-                    placeholder="Tela de lino rústico"
+                    placeholder={t('Tela de lino rústico')}
                   />
                 </Field>
                 <Field label={t('Categoría')}>
@@ -785,9 +785,9 @@ export function MerchantView() {
               <table className="rd-table">
                 <thead>
                   <tr>
-                    <th>Producto</th>
-                    <th>Stock</th>
-                    <th>Ajuste rápido</th>
+                    <th>{t('Producto')}</th>
+                    <th>{t('Stock')}</th>
+                    <th>{t('Ajuste rápido')}</th>
                   </tr>
                 </thead>
                 <tbody>

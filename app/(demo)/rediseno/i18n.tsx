@@ -994,6 +994,8 @@ const EN: Record<string, string> = {
   'Productos publicados': 'Published products',
   Plan: 'Plan',
   'Producto o servicio': 'Product or service',
+  'Tela de lino rústico': 'Rustic linen fabric',
+  'Pedido UM-7C12 · Tela dril': 'Order UM-7C12 · Drill fabric',
 };
 
 export function tr(text: string, lang: Lang): string {

@@ -249,7 +249,7 @@ export function ComplaintsView() {
                   <input
                     value={form.item}
                     onChange={(event) => setForm({ ...form, item: event.target.value })}
-                    placeholder="Pedido UM-7C12 · Tela dril"
+                    placeholder={t('Pedido UM-7C12 · Tela dril')}
                   />
                 </Field>
                 <Field label={t('Monto reclamado (opcional)')}>
