@@ -18,64 +18,77 @@ export default function RedisenoHome() {
   const liveOrders = ready
     ? orders.filter((order) => order.status !== 'entregado' && order.status !== 'cancelado').slice(0, 2)
     : [];
-  const heroStores = activeStores.slice(0, 3);
+  const nearestStores = [...activeStores].sort((a, b) => a.distanceKm - b.distanceKm);
 
   return (
     <div className="rd-home">
-      <section className="rd-maphero">
+      <section className="rd-maphero" aria-label={t('Mapa de tiendas del barrio')}>
         <Image className="rd-maphero-img" src="/demo/mapa-bg.jpg" alt="" fill priority sizes="100vw" />
-        <div className="rd-maphero-veil" aria-hidden="true" />
+        <div className="rd-maphero-scrim" aria-hidden="true" />
 
-        <div className="rd-maphero-inner">
-          <p className="rd-kicker is-light">{t('Miraflores · Surquillo')}</p>
-          <h1>
-            {t('El barrio que ya conoces,')}
-            <em>{t(' ahora te alcanza.')}</em>
-          </h1>
-          <p className="rd-maphero-sub">
-            {t(
-              'Busca lo que necesitas, mira qué tienda cercana lo tiene y recógelo hoy. Sin filas y sin esperar al repartidor.',
-            )}
-          </p>
+        <h1 className="rd-sr-only">
+          {t('El barrio que ya conoces,')}
+          {t(' ahora te alcanza.')}
+        </h1>
+
+        <div className="rd-maphero-search">
           <SearchForm />
-          <div className="rd-chips" aria-label={t('Categorías')}>
-            {CATEGORIES.map((category) => (
-              <Link
-                key={category}
-                href={category === 'Todas' ? '/rediseno/buscar' : `/rediseno/buscar?cat=${encodeURIComponent(category)}`}
-                className="rd-chip"
-              >
-                {t(category)}
-              </Link>
-            ))}
-          </div>
-          <p className="rd-herometa">
+        </div>
+
+        <div className="rd-map-pins">
+          {nearestStores.map((store, index) => (
+            <Link
+              key={store.slug}
+              href={`/rediseno/tienda/${store.slug}`}
+              className={`rd-map-pin${index > 2 ? ' is-minor' : ''}${store.x < 24 ? ' is-left' : ''}${store.x > 76 ? ' is-right' : ''}`}
+              style={{ left: `${store.x}%`, top: `${store.y}%` }}
+              aria-label={tf('{store}, a {distance} km', {
+                store: store.name,
+                distance: store.distanceKm.toFixed(1).replace('.', ','),
+              })}
+            >
+              <span className="rd-pin-card">
+                <b>{store.name}</b>
+                <em>
+                  {store.distanceKm.toFixed(1).replace('.', ',')} km · {t(store.category)}
+                </em>
+              </span>
+              <span className="rd-pin-dot" aria-hidden="true" />
+            </Link>
+          ))}
+
+          <span className="rd-map-user" style={{ left: '44%', top: '74%' }}>
+            <span className="rd-pin-card">{t('Tu ubicación')}</span>
+            <span className="rd-pin-dot" aria-hidden="true" />
+          </span>
+        </div>
+
+        <div className="rd-maphero-foot">
+          <p className="rd-maphero-legend">
+            <MapPin size={13} aria-hidden="true" />
             {tf('{stores} tiendas activas · {products} productos · retiro el mismo día', {
               stores: activeStores.length,
               products: visibleProducts.length,
             })}
           </p>
-        </div>
-
-        <div className="rd-map-pins" aria-hidden="true">
-          {heroStores.map((store) => (
-            <span
-              key={store.slug}
-              className="rd-map-pin"
-              style={{ left: `${store.x}%`, top: `${store.y}%` }}
-            >
-              <b>{store.name}</b>
-              <em>
-                {store.distanceKm.toFixed(1).replace('.', ',')} km ·{' '}
-                {products.filter((product) => product.storeSlug === store.slug && product.stock > 0).length}{' '}
-                {t('con stock')}
-              </em>
-            </span>
-          ))}
+          <a href="#tiendas" className="rd-maphero-scroll">
+            {t('Ver las tiendas')} ↓
+          </a>
         </div>
       </section>
 
       <section className="rd-section" id="tiendas">
+        <div className="rd-catstrip" aria-label={t('Categorías')}>
+          {CATEGORIES.map((category) => (
+            <Link
+              key={category}
+              href={category === 'Todas' ? '/rediseno/buscar' : `/rediseno/buscar?cat=${encodeURIComponent(category)}`}
+              className="rd-chip"
+            >
+              {t(category)}
+            </Link>
+          ))}
+        </div>
         <SectionHead
           kicker={t('A pocas cuadras')}
           title={t('Tiendas cerca de ti')}
