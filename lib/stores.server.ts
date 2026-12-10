@@ -415,6 +415,8 @@ export async function searchDiscovery(
             s.district,
             s.city,
             s.logo_url,
+            s.latitude,
+            s.longitude,
             CASE WHEN ${hasGeo}::boolean
               THEN geo_distance_km(
                 ${location.latitude}::float8, ${location.longitude}::float8,
@@ -525,6 +527,8 @@ export async function searchDiscovery(
     district: (row.district as string | null) ?? null,
     city: (row.city as string | null) ?? null,
     logoUrl: (row.logo_url as string | null) ?? null,
+    latitude: toNullableNumber(row.latitude),
+    longitude: toNullableNumber(row.longitude),
     distanceKm: toNullableNumber(row.distance_km),
     productCount: toNumber(row.product_count),
     inStockCount: toNumber(row.in_stock_count),

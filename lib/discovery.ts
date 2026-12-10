@@ -173,6 +173,9 @@ export interface DiscoveryStore {
   district: string | null;
   city: string | null;
   logoUrl: string | null;
+  /** Coordenada pública del pin de la tienda (null si no la publicó). */
+  latitude: number | null;
+  longitude: number | null;
   distanceKm: number | null;
   productCount: number;
   inStockCount: number;
