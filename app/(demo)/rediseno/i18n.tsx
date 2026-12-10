@@ -76,6 +76,10 @@ const EN: Record<string, string> = {
   'Miraflores · Surquillo': 'Miraflores · Surquillo',
   'El barrio que ya conoces,': 'The neighborhood you know,',
   ' ahora te alcanza.': ' now within reach.',
+  'Mapa de tiendas del barrio': 'Neighborhood store map',
+  'Tu ubicación': 'Your location',
+  'Ver las tiendas': 'See the stores',
+  '{store}, a {distance} km': '{store}, {distance} km away',
   'Busca lo que necesitas, mira qué tienda cercana lo tiene y recógelo hoy. Sin filas y sin esperar al repartidor.':
     'Find what you need, see which nearby store has it and pick it up today. No queues, no waiting for a courier.',
   Categorías: 'Categories',

@@ -120,8 +120,14 @@
 .rd-panelmass,
 .rd-panelside {
   display: grid;
+  min-width: 0;
   gap: 12px;
   align-content: start;
+}
+
+.rd-panelmass > *,
+.rd-panelside > * {
+  min-width: 0;
 }
 
 .rd-panelmass .rd-card,
