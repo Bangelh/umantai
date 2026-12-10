@@ -1008,6 +1008,7 @@
 }
 
 .rd-user-marker .rd-pin-card {
+  margin-top: 2px;
   padding: 3px 9px;
   border-color: var(--blue);
   border-radius: 999px;
