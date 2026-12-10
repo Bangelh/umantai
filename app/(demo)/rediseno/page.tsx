@@ -1,12 +1,12 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowUpRight, MapPin } from 'lucide-react';
 import { CATEGORIES, money } from './mock';
 import { useLang } from './i18n';
 import { ProductCard, SectionHead, StoreCard } from './parts';
-import { OrderStatusPill, SearchForm, useDemo } from './ui';
+import { RealMap } from './real-map';
+import { OrderStatusPill, useDemo } from './ui';
 
 export default function RedisenoHome() {
   const { stores, products, orders, ready } = useDemo();
@@ -18,63 +18,15 @@ export default function RedisenoHome() {
   const liveOrders = ready
     ? orders.filter((order) => order.status !== 'entregado' && order.status !== 'cancelado').slice(0, 2)
     : [];
-  const nearestStores = [...activeStores].sort((a, b) => a.distanceKm - b.distanceKm);
 
   return (
     <div className="rd-home">
       <section className="rd-maphero" aria-label={t('Mapa de tiendas del barrio')}>
-        <Image className="rd-maphero-img" src="/demo/mapa-bg.jpg" alt="" fill priority sizes="100vw" />
-        <div className="rd-maphero-scrim" aria-hidden="true" />
-
         <h1 className="rd-sr-only">
           {t('El barrio que ya conoces,')}
           {t(' ahora te alcanza.')}
         </h1>
-
-        <div className="rd-maphero-search">
-          <SearchForm />
-        </div>
-
-        <div className="rd-map-pins">
-          {nearestStores.map((store, index) => (
-            <Link
-              key={store.slug}
-              href={`/rediseno/tienda/${store.slug}`}
-              className={`rd-map-pin${index > 2 ? ' is-minor' : ''}${store.x < 24 ? ' is-left' : ''}${store.x > 76 ? ' is-right' : ''}`}
-              style={{ left: `${store.x}%`, top: `${store.y}%` }}
-              aria-label={tf('{store}, a {distance} km', {
-                store: store.name,
-                distance: store.distanceKm.toFixed(1).replace('.', ','),
-              })}
-            >
-              <span className="rd-pin-card">
-                <b>{store.name}</b>
-                <em>
-                  {store.distanceKm.toFixed(1).replace('.', ',')} km · {t(store.category)}
-                </em>
-              </span>
-              <span className="rd-pin-dot" aria-hidden="true" />
-            </Link>
-          ))}
-
-          <span className="rd-map-user" style={{ left: '44%', top: '74%' }}>
-            <span className="rd-pin-card">{t('Tu ubicación')}</span>
-            <span className="rd-pin-dot" aria-hidden="true" />
-          </span>
-        </div>
-
-        <div className="rd-maphero-foot">
-          <p className="rd-maphero-legend">
-            <MapPin size={13} aria-hidden="true" />
-            {tf('{stores} tiendas activas · {products} productos · retiro el mismo día', {
-              stores: activeStores.length,
-              products: visibleProducts.length,
-            })}
-          </p>
-          <a href="#tiendas" className="rd-maphero-scroll">
-            {t('Ver las tiendas')} ↓
-          </a>
-        </div>
+        <RealMap />
       </section>
 
       <section className="rd-section" id="tiendas">
@@ -215,7 +167,7 @@ export default function RedisenoHome() {
 
       <p className="rd-disclaimer">
         {t(
-          'Maqueta de rediseño con datos de ejemplo. No hay base de datos ni pedidos reales: todo lo que hagas se queda en este navegador.',
+          'Maqueta de rediseño: el mapa y las tiendas son reales. Los pedidos, el stock y los pagos son de ejemplo y se quedan en este navegador.',
         )}
       </p>
     </div>

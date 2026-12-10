@@ -798,26 +798,35 @@
   background: var(--paper-3);
 }
 
-.rd-maphero-img {
-  object-fit: cover;
-  object-position: center 46%;
-  filter: saturate(0.92) contrast(1.02);
+.rd-map-canvas,
+.rd-map-canvas.maplibregl-map {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--paper-3);
+}
+
+/* Las teselas de OSM vienen a color: se apagan para que el plano no compita
+   con la paleta de papel y tinta del rediseño. */
+.rd-map-canvas .maplibregl-canvas {
+  filter: saturate(0.68) sepia(0.12) contrast(0.96) brightness(1.02);
 }
 
 .rd-maphero-scrim {
   position: absolute;
   inset: 0;
+  z-index: 2;
   pointer-events: none;
   background:
-    linear-gradient(180deg, rgb(246 240 221 / 0.5) 0%, transparent 18%),
-    linear-gradient(0deg, rgb(246 240 221 / 0.92) 0%, rgb(246 240 221 / 0.4) 12%, transparent 28%);
+    linear-gradient(180deg, rgb(246 240 221 / 0.5) 0%, transparent 16%),
+    linear-gradient(0deg, rgb(246 240 221 / 0.94) 0%, rgb(246 240 221 / 0.45) 10%, transparent 26%);
 }
 
 .rd-maphero-search {
   position: absolute;
   top: 22px;
   left: 50%;
-  z-index: 4;
+  z-index: 6;
   width: min(560px, calc(100% - 32px));
   transform: translateX(-50%);
 }
@@ -825,6 +834,72 @@
 .rd-maphero-search .rd-search {
   width: 100%;
   box-shadow: 0 18px 34px -26px rgb(28 53 102 / 0.95), 4px 4px 0 rgb(28 53 102 / 0.1);
+}
+
+.rd-maphero-info {
+  position: absolute;
+  top: 22px;
+  right: 22px;
+  z-index: 6;
+  display: flex;
+  max-width: min(280px, calc(100% - 32px));
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+}
+
+.rd-map-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgb(255 253 247 / 0.94);
+  color: var(--ink-soft);
+  font-size: 10px;
+  line-height: 1.3;
+  text-align: right;
+}
+
+.rd-map-status.is-ok {
+  border-color: rgb(46 125 79 / 0.35);
+  color: var(--green);
+}
+
+.rd-map-status.is-warn {
+  border-color: rgb(178 58 46 / 0.35);
+  color: var(--red);
+}
+
+.rd-spin {
+  animation: rd-spin 1s linear infinite;
+}
+
+@keyframes rd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.rd-maplocate {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 11px;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper-2);
+  color: var(--ink);
+  box-shadow: 3px 3px 0 rgb(28 53 102 / 0.12);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rd-maplocate:hover {
+  background: var(--ink);
+  color: var(--paper-2);
 }
 
 .rd-chips {
@@ -849,23 +924,34 @@
   color: #fff;
 }
 
-.rd-map-pins {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-}
-
-.rd-map-pin,
-.rd-map-user {
-  position: absolute;
+.rd-map-marker,
+.rd-user-marker {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  transform: translate(-50%, -100%);
-  pointer-events: auto;
   text-align: center;
+}
+
+.rd-map-marker {
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.rd-map-marker .rd-pin-card {
+  transition: transform 140ms ease, border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+
+.rd-map-marker:hover .rd-pin-card {
+  transform: translateY(-2px);
+  border-color: var(--blue);
+  background: #fff;
+  color: var(--blue);
+}
+
+.rd-map-marker.is-demo .rd-pin-dot {
+  background: var(--gold);
+  box-shadow: 0 2px 5px rgb(120 90 20 / 0.35);
 }
 
 .rd-pin-card {
@@ -908,17 +994,11 @@
   box-shadow: 0 2px 5px rgb(120 30 20 / 0.35);
 }
 
-.rd-map-pin:hover .rd-pin-card {
-  border-color: var(--blue);
-  background: #fff;
-  color: var(--blue);
-}
-
-.rd-map-user {
+.rd-user-marker {
   pointer-events: none;
 }
 
-.rd-map-user .rd-pin-dot {
+.rd-user-marker .rd-pin-dot {
   width: 17px;
   height: 17px;
   border-radius: 50%;
@@ -927,7 +1007,7 @@
   box-shadow: 0 0 0 6px rgb(43 88 200 / 0.18), 0 2px 5px rgb(20 40 90 / 0.35);
 }
 
-.rd-map-user .rd-pin-card {
+.rd-user-marker .rd-pin-card {
   padding: 3px 9px;
   border-color: var(--blue);
   border-radius: 999px;
@@ -941,12 +1021,20 @@
   right: 0;
   bottom: 0;
   left: 0;
-  z-index: 4;
+  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 14px 22px;
+}
+
+.rd-map-attrib {
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgb(255 253 247 / 0.82);
+  color: var(--ink-faint);
+  font-size: 9px;
 }
 
 .rd-maphero-legend {
@@ -1665,18 +1753,36 @@
     font-size: 9.5px;
   }
 
-  .rd-map-pin.is-minor .rd-pin-card {
-    display: none;
-  }
-
-  .rd-map-pin.is-left {
+  .rd-maphero-info {
+    top: 66px;
+    right: 12px;
+    left: 12px;
+    max-width: none;
+    flex-direction: column;
     align-items: flex-start;
-    transform: translate(0, -100%);
+    gap: 6px;
   }
 
-  .rd-map-pin.is-right {
-    align-items: flex-end;
-    transform: translate(-100%, -100%);
+  .rd-map-status {
+    max-width: 100%;
+    font-size: 9px;
+    text-align: left;
+  }
+
+  .rd-maplocate {
+    align-self: flex-end;
+    padding: 6px 10px;
+    font-size: 10px;
+  }
+
+  .rd-maphero-foot {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .rd-map-attrib {
+    order: 3;
+    font-size: 8px;
   }
 
   .rd-pin-card {
@@ -1692,7 +1798,7 @@
     font-size: 8.5px;
   }
 
-  .rd-map-user .rd-pin-card {
+  .rd-user-marker .rd-pin-card {
     font-size: 9px;
   }
 

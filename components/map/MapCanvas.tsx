@@ -90,6 +90,10 @@ export function MapCanvas({ center, marker, onMarkerChange, label, className }: 
       const maplibregl = await import('maplibre-gl');
       if (cancelled || !containerRef.current) return;
 
+      // El worker que arma el bundler no resuelve con Next 16; se sirve el
+      // worker autocontenido del paquete desde /public.
+      maplibregl.setWorkerUrl('/maplibre/maplibre-gl-worker.mjs');
+
       const map = new maplibregl.Map({
         container,
         style: rasterStyle(),
