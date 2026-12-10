@@ -43,15 +43,12 @@
   box-sizing: border-box;
 }
 
-.rd-root a {
+.rd-root :where(a) {
   color: inherit;
   text-decoration: none;
 }
 
-.rd-root button,
-.rd-root input,
-.rd-root select,
-.rd-root textarea {
+.rd-root :where(button, input, select, textarea) {
   font: inherit;
   color: inherit;
 }
@@ -60,6 +57,15 @@
 .rd-kiosk :focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
+}
+
+.rd-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .rd-root h1,
@@ -202,6 +208,48 @@
 .rd-textlink:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* La hoja global del sitio aplica `color: inherit` a todo enlace con más
+   especificidad que una clase suelta (`.umd-body a`). Reforzamos aquí los
+   enlaces del rediseño que llevan color propio. */
+.rd-root .rd-textlink {
+  color: var(--blue);
+}
+
+.rd-root .rd-btn-ink {
+  color: var(--paper-2);
+}
+
+.rd-root .rd-btn-blue {
+  color: #fff;
+}
+
+.rd-root .rd-nav-link {
+  color: var(--ink-soft);
+}
+
+.rd-root .rd-nav-link:hover,
+.rd-root .rd-nav-link.is-active {
+  color: var(--ink);
+}
+
+.rd-root .rd-chip {
+  color: var(--ink);
+}
+
+.rd-root .rd-chip:hover {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: #fff;
+}
+
+.rd-root .rd-product-media {
+  color: var(--blue);
+}
+
+.rd-root .rd-maphero-scroll {
+  color: var(--paper-2);
 }
 
 .rd-pill {
@@ -742,60 +790,41 @@
 
 .rd-maphero {
   position: relative;
-  width: min(1200px, calc(100% - 32px));
-  height: 544px;
-  margin: 18px auto 0;
+  width: 100%;
+  height: clamp(560px, calc(100dvh - 100px), 900px);
+  margin: 0;
   overflow: hidden;
-  border: 1px solid var(--line-strong);
-  border-radius: 22px;
+  border-bottom: 1px solid var(--line-strong);
   background: var(--paper-3);
-  box-shadow: 0 30px 50px -40px rgb(28 53 102 / 0.9);
 }
 
 .rd-maphero-img {
   object-fit: cover;
-  object-position: center;
-  filter: saturate(0.95) contrast(1.02);
+  object-position: center 46%;
+  filter: saturate(0.92) contrast(1.02);
 }
 
-.rd-maphero-veil {
+.rd-maphero-scrim {
   position: absolute;
   inset: 0;
+  pointer-events: none;
   background:
-    linear-gradient(90deg, rgb(246 240 221 / 0.98) 0%, rgb(246 240 221 / 0.92) 38%, rgb(246 240 221 / 0.55) 62%, rgb(246 240 221 / 0.05) 100%),
-    linear-gradient(0deg, rgb(246 240 221 / 0.7), transparent 35%);
+    linear-gradient(180deg, rgb(246 240 221 / 0.5) 0%, transparent 18%),
+    linear-gradient(0deg, rgb(246 240 221 / 0.92) 0%, rgb(246 240 221 / 0.4) 12%, transparent 28%);
 }
 
-.rd-maphero-inner {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  max-width: 610px;
-  flex-direction: column;
-  gap: 16px;
-  padding: 62px 54px;
+.rd-maphero-search {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  z-index: 4;
+  width: min(560px, calc(100% - 32px));
+  transform: translateX(-50%);
 }
 
-.rd-maphero h1 {
-  font-size: clamp(38px, 4.6vw, 57px);
-  line-height: 1.02;
-  letter-spacing: -0.025em;
-}
-
-.rd-maphero h1 em {
-  font-style: normal;
-  color: var(--blue);
-  text-decoration: underline;
-  text-decoration-color: rgb(178 58 46 / 0.6);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 5px;
-}
-
-.rd-maphero-sub {
-  max-width: 42ch;
-  color: var(--ink-soft);
-  font-size: 13.5px;
-  line-height: 1.6;
+.rd-maphero-search .rd-search {
+  width: 100%;
+  box-shadow: 0 18px 34px -26px rgb(28 53 102 / 0.95), 4px 4px 0 rgb(28 53 102 / 0.1);
 }
 
 .rd-chips {
@@ -820,61 +849,155 @@
   color: #fff;
 }
 
-.rd-herometa {
-  color: var(--ink-faint);
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
 .rd-map-pins {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 3;
   pointer-events: none;
 }
 
-.rd-map-pin {
+.rd-map-pin,
+.rd-map-user {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transform: translate(-50%, -100%);
+  pointer-events: auto;
+  text-align: center;
+}
+
+.rd-pin-card {
+  display: block;
+  max-width: 178px;
+  padding: 5px 8px;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  background: rgb(255 253 247 / 0.97);
+  box-shadow: 3px 3px 0 rgb(28 53 102 / 0.14);
+  color: var(--ink);
+  line-height: 1.15;
+}
+
+.rd-pin-card b {
+  display: block;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rd-pin-card em {
+  display: block;
+  margin-top: 1px;
+  color: var(--ink-soft);
+  font-size: 9px;
+  font-style: normal;
+  white-space: nowrap;
+}
+
+.rd-pin-dot {
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--paper-2);
+  border-radius: 50% 50% 50% 0;
+  background: var(--red);
+  transform: rotate(-45deg);
+  box-shadow: 0 2px 5px rgb(120 30 20 / 0.35);
+}
+
+.rd-map-pin:hover .rd-pin-card {
+  border-color: var(--blue);
+  background: #fff;
+  color: var(--blue);
+}
+
+.rd-map-user {
+  pointer-events: none;
+}
+
+.rd-map-user .rd-pin-dot {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--blue);
+  transform: none;
+  box-shadow: 0 0 0 6px rgb(43 88 200 / 0.18), 0 2px 5px rgb(20 40 90 / 0.35);
+}
+
+.rd-map-user .rd-pin-card {
+  padding: 3px 9px;
+  border-color: var(--blue);
+  border-radius: 999px;
+  color: var(--blue);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.rd-maphero-foot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 22px;
+}
+
+.rd-maphero-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgb(255 253 247 / 0.92);
+  color: var(--ink-soft);
+  font-size: 10.5px;
+}
+
+.rd-maphero-scroll {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper-2);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rd-maphero-scroll:hover {
+  background: var(--blue);
+}
+
+.rd-catstrip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-bottom: 18px;
+  padding-bottom: 3px;
+  scrollbar-width: none;
+}
+
+.rd-catstrip::-webkit-scrollbar {
   display: none;
 }
 
-@media (min-width: 981px) {
-  .rd-map-pin {
-    position: absolute;
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-    min-width: 124px;
-    padding: 4px 7px;
-    transform: translate(-50%, -50%);
-    border: 1px solid var(--red);
-    background: rgb(255 253 247 / 0.96);
-    color: var(--red);
-    box-shadow: 0 2px 6px rgb(120 30 20 / 0.14);
-    font-size: 9px;
-    line-height: 1.2;
-  }
+.rd-catstrip .rd-chip {
+  flex: 0 0 auto;
+  background: var(--paper-2);
+}
 
-  .rd-map-pin b {
-    font-size: 10px;
-    font-weight: 600;
-  }
-
-  .rd-map-pin em {
-    font-style: normal;
-    opacity: 0.9;
-  }
-
-  .rd-map-pin::after {
-    content: "";
-    position: absolute;
-    top: 100%;
-    left: 50%;
-    width: 1px;
-    height: 26px;
-    background: var(--red);
-    opacity: 0.6;
-  }
+#tiendas {
+  scroll-margin-top: 86px;
 }
 
 /* -------------------------------- tiendas --------------------------------- */
@@ -1526,28 +1649,51 @@
   }
 
   .rd-maphero {
-    height: auto;
-    min-height: 520px;
-    margin-top: 12px;
-    border-radius: 16px;
+    height: clamp(500px, calc(100dvh - 92px), 700px);
   }
 
-  .rd-maphero-veil {
-    background:
-      linear-gradient(180deg, rgb(246 240 221 / 0.96) 0%, rgb(246 240 221 / 0.9) 52%, rgb(246 240 221 / 0.55) 78%, rgb(246 240 221 / 0.25) 100%);
+  .rd-maphero-search {
+    top: 12px;
+    width: calc(100% - 24px);
   }
 
-  .rd-maphero-inner {
-    padding: 30px 20px 34px;
-    gap: 13px;
+  .rd-maphero-foot {
+    padding: 10px 12px;
   }
 
-  .rd-maphero h1 {
-    font-size: clamp(32px, 9vw, 42px);
+  .rd-maphero-legend {
+    font-size: 9.5px;
   }
 
-  .rd-maphero-sub {
-    font-size: 12.5px;
+  .rd-map-pin.is-minor .rd-pin-card {
+    display: none;
+  }
+
+  .rd-map-pin.is-left {
+    align-items: flex-start;
+    transform: translate(0, -100%);
+  }
+
+  .rd-map-pin.is-right {
+    align-items: flex-end;
+    transform: translate(-100%, -100%);
+  }
+
+  .rd-pin-card {
+    max-width: 124px;
+    padding: 4px 6px;
+  }
+
+  .rd-pin-card b {
+    font-size: 10px;
+  }
+
+  .rd-pin-card em {
+    font-size: 8.5px;
+  }
+
+  .rd-map-user .rd-pin-card {
+    font-size: 9px;
   }
 
   .rd-search {
@@ -1663,10 +1809,6 @@
 
   .rd-logo-text small {
     font-size: 7px;
-  }
-
-  .rd-maphero {
-    min-height: 560px;
   }
 
   .rd-productgrid {
