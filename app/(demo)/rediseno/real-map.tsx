@@ -307,9 +307,11 @@ export function RealMap() {
         const dot = document.createElement('span');
         dot.className = 'rd-pin-dot';
         dot.setAttribute('aria-hidden', 'true');
-        element.append(label, dot);
+        // El pin de ubicación lleva la etiqueta DEBAJO del punto: los carteles
+        // de las tiendas van arriba y así no se pisan cuando hay una cerca.
+        element.append(dot, label);
         markersRef.current.push(
-          new maplibregl.Marker({ element, anchor: 'bottom' })
+          new maplibregl.Marker({ element, anchor: 'top', offset: [0, -8] })
             .setLngLat([userPoint.longitude, userPoint.latitude])
             .addTo(map),
         );
@@ -321,12 +323,18 @@ export function RealMap() {
       if (points.length > 1) {
         const lngs = points.map(([lng]) => lng);
         const lats = points.map(([, lat]) => lat);
+        const narrow = window.innerWidth <= 860;
         map.fitBounds(
           [
             [Math.min(...lngs), Math.min(...lats)],
             [Math.max(...lngs), Math.max(...lats)],
           ],
-          { padding: { top: 130, bottom: 140, left: 60, right: 60 }, maxZoom: 15, duration: 700 },
+          {
+            // Espacio para el buscador, los avisos y los carteles de los pines.
+            padding: { top: narrow ? 200 : 160, bottom: 150, left: 50, right: 50 },
+            maxZoom: 15,
+            duration: 700,
+          },
         );
       } else if (userPoint) {
         map.easeTo({ center: [userPoint.longitude, userPoint.latitude], zoom: 14, duration: 600 });
