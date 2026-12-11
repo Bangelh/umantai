@@ -1082,6 +1082,52 @@
   }
 }
 
+/* Efectivo: la tienda confirma el método antes de preparar. */
+.rd-cashtag {
+  display: block;
+  margin-top: 3px;
+  color: #8a4b12;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.rd-cashnotice {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid #e4d4ae;
+  border-radius: 10px;
+  background: #fdf6e4;
+}
+
+.rd-cashnotice-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rd-cashnotice b {
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.rd-cashnotice p {
+  margin-top: 3px;
+  color: var(--ink-soft);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.rd-cashnotice.is-accepted {
+  border-color: rgb(46 125 79 / 0.35);
+  background: #f0f7ef;
+}
+
+.rd-cashnotice.is-rejected {
+  border-color: rgb(178 58 46 / 0.3);
+  background: #fdf1ee;
+}
+
 /* Tarjeta: abrir la vista rápida desde la imagen o el nombre. */
 .rd-product-media {
   width: 100%;

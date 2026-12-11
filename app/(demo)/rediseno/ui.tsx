@@ -338,6 +338,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         total: subtotal,
         method: input.method,
         status: 'pago_en_revision',
+        cashDecision: input.method === 'Efectivo' ? 'pendiente' : undefined,
         createdAt: new Date().toISOString(),
         expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
         pickupCode: makePickupCode(),
