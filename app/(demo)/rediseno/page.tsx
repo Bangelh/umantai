@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useAutoCarousel } from '@/lib/use-auto-carousel';
 import { ArrowUpRight, MapPin } from 'lucide-react';
 import { CATEGORIES, money } from './mock';
 import { useLang } from './i18n';
@@ -11,6 +12,7 @@ import { OrderStatusPill, useDemo } from './ui';
 export default function RedisenoHome() {
   const { stores, products, orders, ready } = useDemo();
   const { t, tf } = useLang();
+  const storeRailRef = useAutoCarousel<HTMLDivElement>();
 
   const activeStores = stores.filter((store) => store.status === 'activa');
   const visibleProducts = products.filter((product) => product.visible);
@@ -56,14 +58,14 @@ export default function RedisenoHome() {
       <section className="rd-section">
         <SectionHead
           kicker={t('A pocas cuadras')}
-          title={t('Tiendas cerca de ti')}
+          title={t('Tiendas en UMANTAI')}
           link={{ href: '/rediseno/buscar', label: t('Ver todo el catálogo') }}
         >
           <span className="rd-locchip">
             <MapPin size={14} aria-hidden="true" /> Miraflores
           </span>
         </SectionHead>
-        <div className="rd-rail rd-rail-stores">
+        <div className="rd-carousel" ref={storeRailRef}>
           {activeStores.map((store) => (
             <StoreCard key={store.slug} store={store} />
           ))}
