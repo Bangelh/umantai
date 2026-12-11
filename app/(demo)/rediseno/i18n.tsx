@@ -316,6 +316,7 @@ const EN: Record<string, string> = {
   'Otras tiendas': 'Other stores',
   'Quizá te sirva': 'You might like',
   'Revisa tu pedido': 'Review your order',
+  'Revisar pedido': 'Review order',
   'Un carrito por tienda: así el retiro y el pago quedan en un solo lugar.':
     'One cart per store: that way pickup and payment stay in one place.',
   '{count} artículo': '{count} item',
