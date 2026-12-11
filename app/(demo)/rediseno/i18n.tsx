@@ -373,6 +373,33 @@ const EN: Record<string, string> = {
     'Attach the payment screenshot or choose “Cash on pickup” to continue.',
   'Falta la captura del pago.': 'The payment screenshot is missing.',
   'Pedido {code} enviado a {store}.': 'Order {code} sent to {store}.',
+  'Quitar del carrito': 'Remove from cart',
+  'Suma algo más': 'Add something else',
+  'Complementa tu compra': 'Complete your purchase',
+  'Productos de la misma tienda que puedes necesitar.':
+    'Products from the same store that you may need.',
+  'Tus datos se llenaron desde tu cuenta.': 'Your details were filled in from your account.',
+  'Inicia sesión para pagar en efectivo.': 'Sign in to pay in cash.',
+  'El efectivo solo está disponible con una cuenta.': 'Cash is only available with an account.',
+  'Reserva de 15 minutos': '15-minute hold',
+  'Al confirmar, guardamos tu stock mientras pagas.':
+    'When you confirm, we hold your stock while you pay.',
+  'Si no completas el pago, el stock vuelve a la tienda.':
+    'If you do not complete the payment, the stock goes back to the store.',
+  '¿Confirmar esta compra?': 'Confirm this purchase?',
+  'Revisa el total y el método de pago. Al confirmar, la tienda recibe tu pedido y guardamos el stock 15 minutos.':
+    'Check the total and the payment method. When you confirm, the store receives your order and we hold the stock for 15 minutes.',
+  'Confirmar compra': 'Confirm purchase',
+  'Volver al carrito': 'Back to cart',
+  'Te avisamos cuando el pedido esté listo para recoger.':
+    'We will let you know when the order is ready for pickup.',
+  'Tiempo para pagar': 'Time to pay',
+  'Reserva vencida': 'Hold expired',
+  'La reserva venció. La tienda puede liberar el stock; escríbele para retomarlo.':
+    'The hold expired. The store may release the stock; message them to resume it.',
+  'Reservamos tu stock 15 minutos desde que confirmaste la compra.':
+    'We hold your stock for 15 minutes from the moment you confirm the purchase.',
+  'Pago pendiente': 'Payment pending',
 
   // Pedido
   Seguimiento: 'Tracking',

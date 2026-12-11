@@ -800,7 +800,8 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
         )}
       </section>
 
-      {/* Tiendas: grilla estática. Menos de 15 tiendas no justifican un carrusel. */}
+      {/* Tiendas: carrusel horizontal. La lista de productos ya es larga; una
+          grilla de tiendas debajo duplicaba el scroll vertical. */}
       <section aria-label={t('search.storesSection')} className="mt-12">
         <div className="flex flex-col gap-2 border-b border-border pb-3 sm:flex-row sm:items-end sm:justify-between">
           <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">
@@ -835,9 +836,12 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
             className="mt-3"
           />
         ) : (
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
             {results.stores.map((store, index) => (
-              <li key={store.id} className="min-w-0">
+              <li
+                key={store.id}
+                className="w-[82vw] max-w-sm shrink-0 snap-start sm:w-[20rem]"
+              >
                 <Reveal delay={index * 0.03} className="h-full">
                 <Link
                   href={`/${store.slug}`}

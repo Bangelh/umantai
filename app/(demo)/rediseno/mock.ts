@@ -92,6 +92,8 @@ export type Order = {
   method: PaymentMethod;
   status: OrderStatus;
   createdAt: string;
+  /** Fin de la reserva de stock (15 minutos desde la confirmación). */
+  expiresAt?: string;
   pickupCode: string;
   proof: string | null;
   note: string;

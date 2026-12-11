@@ -602,9 +602,18 @@
 .rd-cartmain {
   display: grid;
   gap: 12px;
+  min-width: 0;
+}
+
+/* Un carrusel dentro de un grid no debe imponer su ancho intrínseco: sin esto
+   el layout móvil se estira a ~1300 px y el navegador encoge toda la página. */
+.rd-cartlayout > *,
+.rd-orderlayout > * {
+  min-width: 0;
 }
 
 .rd-cartmain .rd-card {
+  min-width: 0;
   padding: 20px;
 }
 
@@ -909,6 +918,275 @@
   margin: 2px 0 0;
   padding-top: 10px;
   border-top: 1px solid var(--line);
+}
+
+/* Carrusel horizontal: tiendas y complementos sin una lista interminable. */
+.rd-rail {
+  min-width: 0;
+  contain: inline-size;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(250px, 1fr);
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0 0 8px;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+}
+
+.rd-rail > * {
+  scroll-snap-align: start;
+}
+
+.rd-rail-stores {
+  grid-auto-columns: minmax(290px, 1fr);
+}
+
+.rd-cross {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper-2);
+}
+
+.rd-cross-media {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--blue-wash);
+  color: var(--blue);
+}
+
+.rd-cross-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.rd-cross-body b {
+  display: block;
+  overflow: hidden;
+  font-size: 11.5px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rd-cross-body p {
+  margin-top: 2px;
+  color: var(--ink-faint);
+  font-size: 10px;
+}
+
+/* Reserva de stock y cuenta regresiva. */
+.rd-reservestrip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid #e4d4ae;
+  border-radius: 12px;
+  background: #fdf6e4;
+}
+
+.rd-reservestrip-clock {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border: 1px solid #e4d4ae;
+  border-radius: 8px;
+  background: var(--paper);
+  color: #8a4b12;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.rd-reservestrip p {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.rd-reservestrip b {
+  font-size: 11px;
+}
+
+.rd-reservestrip p span {
+  color: var(--ink-soft);
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.rd-timercard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-color: #e4d4ae;
+  background: linear-gradient(180deg, #fdf6e4, var(--paper));
+}
+
+.rd-timercard .rd-timer {
+  margin: 2px 0 0;
+  color: var(--ink);
+  font-size: 44px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.rd-timercard-badge {
+  flex: 0 0 auto;
+  padding: 4px 9px;
+  border: 1px solid #e4d4ae;
+  border-radius: 999px;
+  background: var(--paper);
+  color: #8a4b12;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.rd-timercard.is-urgent {
+  border-color: rgba(170, 62, 48, 0.45);
+  background: linear-gradient(180deg, #fff0ea, var(--paper));
+  animation: rd-timer-pulse 1.4s ease-in-out infinite;
+}
+
+.rd-timercard.is-urgent .rd-timer,
+.rd-timercard.is-urgent .rd-kicker {
+  color: #a53c2e;
+}
+
+@keyframes rd-timer-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(170, 62, 48, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(170, 62, 48, 0.09);
+  }
+}
+
+/* Revisión antes de confirmar. */
+.rd-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(21, 24, 34, 0.62);
+  backdrop-filter: blur(3px);
+  animation: rd-modal-fade 180ms ease-out;
+}
+
+.rd-modal-card {
+  width: 100%;
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: 18px 18px 0 0;
+  background: var(--paper);
+  animation: rd-modal-rise 240ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.rd-modalhead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rd-modalhead h2 {
+  margin-top: 2px;
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+.rd-modalclose {
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--ink-faint);
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.rd-modalsummary {
+  margin-top: 14px;
+}
+
+.rd-modalactions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.rd-modalactions .rd-btn {
+  flex: 1;
+}
+
+@keyframes rd-modal-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rd-modal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+
+@media (min-width: 720px) {
+  .rd-modal {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .rd-modal-card {
+    max-width: 480px;
+    border-radius: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rd-timercard.is-urgent {
+    animation: none;
+  }
+
+  .rd-modal,
+  .rd-modal-card {
+    animation: none;
+  }
+}
+
+@media (max-width: 620px) {
+  .rd-rail {
+    grid-auto-columns: minmax(78vw, 1fr);
+  }
+
+  .rd-rail-stores {
+    grid-auto-columns: minmax(84vw, 1fr);
+  }
 }
 
 /* --------------------------------- pedido ---------------------------------- */
