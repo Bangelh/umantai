@@ -243,7 +243,7 @@ export default async function StorePage({ params, searchParams }: PageProps) {
           <div
             role="group"
             aria-label={t('store.filterByCategory')}
-            className="mb-4 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]"
+            className="mb-4 flex flex-wrap gap-1.5"
           >
             <Link
               href={buildHref({ q: queryText })}
