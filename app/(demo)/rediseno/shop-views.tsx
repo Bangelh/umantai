@@ -1039,7 +1039,7 @@ export function CartView() {
 
       {confirmOpen && (
         <div
-          className="rd-modal"
+          className="rd-modal-backdrop"
           role="presentation"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setConfirmOpen(false);
@@ -1049,7 +1049,7 @@ export function CartView() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="rd-confirm-title"
-            className="rd-modal-card"
+            className="rd-modal rd-cartconfirm"
           >
             <div className="rd-modalhead">
               <div>

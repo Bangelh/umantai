@@ -5,12 +5,14 @@ import {
   BookOpen,
   Croissant,
   Package,
+  PackageCheck,
   Pill,
   Scissors,
   ShoppingBasket,
   Wrench,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { flyToCart } from '@/lib/fly-to-cart';
 import { money, type Product, type Store } from './mock';
 import { useLang } from './i18n';
@@ -99,27 +101,68 @@ export function StoreCard({ store, showStock = true }: { store: Store; showStock
 }
 
 export function ProductCard({ product }: { product: Product }) {
-  const { stores, addToCart } = useDemo();
-  const { t } = useLang();
+  const { stores, addToCart, cartDetailed, cartCount } = useDemo();
+  const { t, tf } = useLang();
   const store = stores.find((item) => item.slug === product.storeSlug);
+  const [open, setOpen] = useState(false);
+  const [qty, setQty] = useState(1);
+
+  const inCartQty = cartDetailed
+    .filter(({ product: line }) => line.id === product.id)
+    .reduce((sum, line) => sum + line.qty, 0);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previous;
+    };
+  }, [open]);
+
+  const openQuickView = () => {
+    setQty(1);
+    setOpen(true);
+  };
+
+  const add = (source: HTMLElement, amount = 1) => {
+    if (addToCart(product.id, amount) === 'ok') {
+      flyToCart(source, null, product.name);
+    }
+  };
 
   return (
+    <>
     <article className="rd-product">
-      <Link
-        href={`/rediseno/tienda/${product.storeSlug}/p/${product.slug}`}
+      <button
+        type="button"
         className="rd-product-media"
-        aria-label={product.name}
+        onClick={openQuickView}
+        aria-haspopup="dialog"
+        aria-label={`${t('Vista rápida')}: ${product.name}`}
       >
         <CategoryIcon category={product.category} />
         <span className="rd-product-cat">{t(product.category)}</span>
-      </Link>
+      </button>
       <div className="rd-product-body">
         <p className="rd-product-store">
           {store?.name ?? t('Tienda del barrio')} ·{' '}
           {store ? `${store.distanceKm.toFixed(1).replace('.', ',')} km` : t('cerca')}
         </p>
         <h3>
-          <Link href={`/rediseno/tienda/${product.storeSlug}/p/${product.slug}`}>{product.name}</Link>
+          <button
+            type="button"
+            className="rd-product-title"
+            onClick={openQuickView}
+            aria-haspopup="dialog"
+          >
+            {product.name}
+          </button>
         </h3>
         <p className="rd-product-desc">{product.description}</p>
         <div className="rd-product-foot">
@@ -131,17 +174,121 @@ export function ProductCard({ product }: { product: Product }) {
             type="button"
             className="rd-btn rd-btn-small rd-btn-ink"
             disabled={product.stock <= 0 || !product.visible}
-            onClick={(event) => {
-              if (addToCart(product.id) === 'ok') {
-                flyToCart(event.currentTarget, null, product.name);
-              }
-            }}
+            onClick={(event) => add(event.currentTarget)}
           >
             {product.stock <= 0 ? t('Sin stock') : t('Agregar')}
           </button>
         </div>
       </div>
     </article>
+
+    {open && store && typeof document !== 'undefined' && createPortal(
+      <div
+        className="rd-modal-backdrop"
+        role="presentation"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setOpen(false);
+        }}
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={`rd-quick-title-${product.id}`}
+          className="rd-modal rd-quick"
+        >
+          <div className="rd-modalhead">
+            <div>
+              <p className="rd-kicker">{t('Vista rápida')}</p>
+              <h2 id={`rd-quick-title-${product.id}`}>{product.name}</h2>
+            </div>
+            <button
+              type="button"
+              className="rd-modalclose"
+              onClick={() => setOpen(false)}
+              aria-label={t('Cerrar')}
+            >
+              ×
+            </button>
+          </div>
+
+          <div className="rd-quick-media" aria-hidden="true">
+            <CategoryIcon category={product.category} size={50} />
+            <span>{t(product.category)}</span>
+          </div>
+
+          <Link href={`/rediseno/tienda/${store.slug}`} className="rd-quick-store">
+            <span className="rd-storelogo is-small" aria-hidden="true">
+              {store.logo}
+            </span>
+            <span>
+              <b>{store.name}</b>
+              <small>
+                {store.hours} · {store.open ? t('abierto') : t('cerrado')}
+              </small>
+            </span>
+          </Link>
+
+          <div className="rd-quick-pricerow">
+            <span className="rd-price">
+              {money(product.price)}
+              <small> / {t(product.unit)}</small>
+            </span>
+            <StatusPill tone={product.stock > 0 ? 'green' : 'red'}>
+              {product.stock > 0
+                ? tf('{count} disponibles', { count: product.stock })
+                : t('Sin stock')}
+            </StatusPill>
+          </div>
+
+          <p className="rd-quick-desc">{product.description}</p>
+
+          <div className="rd-pickupcard">
+            <PackageCheck size={17} aria-hidden="true" />
+            <div>
+              <b>{tf('Retiro en {store}', { store: store.name })}</b>
+              <p>
+                {store.address} · {store.hours}
+              </p>
+            </div>
+          </div>
+
+          <div className="rd-quick-buy">
+            <QtyControl qty={qty} onChange={setQty} max={Math.max(1, product.stock)} />
+            <button
+              type="button"
+              className="rd-btn rd-btn-ink"
+              disabled={product.stock <= 0}
+              onClick={(event) => add(event.currentTarget, qty)}
+            >
+              {t('Agregar al carrito')}
+            </button>
+          </div>
+
+          <div className="rd-quick-cart">
+            <span>
+              {inCartQty > 0
+                ? tf('En tu carrito: {count}', { count: inCartQty })
+                : t('Todavía no está en tu carrito.')}
+            </span>
+            <Link href="/rediseno/carrito" className="rd-textlink">
+              {t('Ver carrito')} ({cartCount})
+            </Link>
+          </div>
+
+          <Link
+            href={`/rediseno/tienda/${product.storeSlug}/p/${product.slug}`}
+            className="rd-textlink rd-quick-full"
+          >
+            {t('Ver ficha completa')} →
+          </Link>
+        </div>
+      </div>,
+      // Dentro de `.rd-root` para heredar las variables del rediseño; como ese
+      // contenedor no tiene transform, el `position: fixed` sigue siendo la
+      // ventana y no la tarjeta que abrió el modal.
+      document.querySelector('.rd-root') ?? document.body,
+    )}
+    </>
   );
 }
 
