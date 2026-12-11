@@ -920,25 +920,14 @@
   border-top: 1px solid var(--line);
 }
 
-/* Carrusel horizontal: tiendas y complementos sin una lista interminable. */
-.rd-rail {
-  min-width: 0;
-  contain: inline-size;
+/* Complementos: grilla que envuelve, sin scroll horizontal. */
+.rd-crossgrid {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(250px, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
   margin: 12px 0 0;
-  padding: 0 0 8px;
+  padding: 0;
   list-style: none;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: thin;
-}
-
-.rd-rail > * {
-  scroll-snap-align: start;
 }
 
 /* Carrusel automático de tiendas: avanza solo, sin barra de scroll. */
@@ -1324,9 +1313,9 @@
   }
 }
 
-@media (max-width: 620px) {
-  .rd-rail {
-    grid-auto-columns: minmax(78vw, 1fr);
+@media (max-width: 640px) {
+  .rd-crossgrid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

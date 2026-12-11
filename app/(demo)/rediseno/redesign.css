@@ -1069,15 +1069,9 @@
 
 .rd-catstrip {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  overflow-x: auto;
   margin-bottom: 18px;
-  padding-bottom: 3px;
-  scrollbar-width: none;
-}
-
-.rd-catstrip::-webkit-scrollbar {
-  display: none;
 }
 
 .rd-catstrip .rd-chip {
@@ -1724,8 +1718,7 @@
   .rd-ribbon {
     gap: 8px;
     justify-content: flex-start;
-    overflow-x: auto;
-    white-space: nowrap;
+    white-space: normal;
   }
 
   .rd-ribbon-note {
@@ -1818,14 +1811,8 @@
   }
 
   .rd-chips {
-    overflow-x: auto;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     padding-bottom: 3px;
-    scrollbar-width: none;
-  }
-
-  .rd-chips::-webkit-scrollbar {
-    display: none;
   }
 
   .rd-chip {

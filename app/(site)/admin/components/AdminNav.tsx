@@ -79,7 +79,7 @@ export function AdminNav() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-brand/40 to-transparent"
       />
-      <ul className="flex items-center gap-1 overflow-x-auto px-0.5 py-0.5">
+      <ul className="flex flex-wrap items-center gap-1 px-0.5 py-0.5">
         {main.map((link) => (
           <li key={link.href}>{renderLink(link, false)}</li>
         ))}

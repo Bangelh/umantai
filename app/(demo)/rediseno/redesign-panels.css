@@ -18,15 +18,10 @@
 
 .rd-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 3px;
-  overflow-x: auto;
   margin: 4px 0 16px;
   border-bottom: 1px solid var(--line);
-  scrollbar-width: none;
-}
-
-.rd-tabs::-webkit-scrollbar {
-  display: none;
 }
 
 .rd-tab {
@@ -2297,5 +2292,55 @@
 
   .rd-bars.is-large em {
     display: none;
+  }
+}
+
+/* Tablas del panel: en móvil se apilan, sin scroll horizontal. */
+@media (max-width: 720px) {
+  .rd-table-wrap {
+    overflow-x: hidden;
+  }
+
+  .rd-table,
+  .rd-table thead,
+  .rd-table tbody,
+  .rd-table tr,
+  .rd-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .rd-table {
+    white-space: normal;
+  }
+
+  .rd-table thead {
+    display: none;
+  }
+
+  .rd-table tbody tr {
+    padding: 10px 12px;
+    border-top: 1px solid var(--line);
+  }
+
+  .rd-table tbody tr:first-child {
+    border-top: 0;
+  }
+
+  .rd-table td {
+    padding: 2px 0;
+    border: 0;
+  }
+
+  .rd-table td:empty {
+    display: none;
+  }
+
+  .rd-table .rd-num {
+    text-align: left;
+  }
+
+  .rd-table td .rd-btn {
+    margin-top: 6px;
   }
 }
