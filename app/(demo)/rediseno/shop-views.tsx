@@ -798,7 +798,7 @@ export function CartView() {
               <p className="rd-muted">
                 {t('Productos de la misma tienda que puedes necesitar.')}
               </p>
-              <ul className="rd-rail rd-rail-cross">
+              <ul className="rd-crossgrid">
                 {complements.map((item) => (
                   <li key={item.id} className="rd-cross">
                     <span className="rd-cross-media" aria-hidden="true">

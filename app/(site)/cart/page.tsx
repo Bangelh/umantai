@@ -487,11 +487,11 @@ export default function CartPage() {
             {t("cart.complementsTitle")}
           </h2>
           <p className="mt-1 text-sm text-tertiary">{t("cart.complementsBody")}</p>
-          <ul className="mt-3 flex snap-x gap-3 overflow-x-auto pb-2">
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
             {complements.map((product) => (
               <li
                 key={product.slug}
-                className="w-56 shrink-0 snap-start rounded-2xl border border-border bg-surface p-4"
+                className="rounded-2xl border border-border bg-surface p-4"
               >
                 <p className="truncate text-sm font-semibold">{product.name}</p>
                 <p className="mt-0.5 truncate text-xs text-tertiary">{cartStoreName}</p>
