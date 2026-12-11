@@ -317,6 +317,11 @@ const EN: Record<string, string> = {
   'Quizá te sirva': 'You might like',
   'Revisa tu pedido': 'Review your order',
   'Revisar pedido': 'Review order',
+  'Vista rápida': 'Quick view',
+  'Ver carrito': 'View cart',
+  'En tu carrito: {count}': 'In your cart: {count}',
+  'Todavía no está en tu carrito.': 'Not in your cart yet.',
+  'Ver ficha completa': 'See full details',
   'Un carrito por tienda: así el retiro y el pago quedan en un solo lugar.':
     'One cart per store: that way pickup and payment stay in one place.',
   '{count} artículo': '{count} item',

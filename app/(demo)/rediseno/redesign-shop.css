@@ -1082,27 +1082,125 @@
   }
 }
 
-/* Revisión antes de confirmar. */
-.rd-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 130;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  background: rgba(21, 24, 34, 0.62);
-  backdrop-filter: blur(3px);
-  animation: rd-modal-fade 180ms ease-out;
+/* Tarjeta: abrir la vista rápida desde la imagen o el nombre. */
+.rd-product-media {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  font: inherit;
 }
 
-.rd-modal-card {
-  width: 100%;
-  max-height: 92vh;
-  overflow-y: auto;
-  padding: 22px;
-  border: 1px solid var(--line-strong);
-  border-radius: 18px 18px 0 0;
-  background: var(--paper);
+.rd-product-title {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rd-product-title:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Vista rápida dentro del modal. */
+.rd-quick {
+  display: grid;
+  gap: 12px;
+}
+
+.rd-quick .rd-modalhead h2 {
+  font-size: 23px;
+}
+
+.rd-quick-media {
+  position: relative;
+  display: grid;
+  height: 104px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background:
+    repeating-linear-gradient(45deg, rgb(28 53 102 / 0.045) 0 1px, transparent 1px 9px),
+    linear-gradient(135deg, #f2eedd, #e9eef8);
+  color: var(--blue);
+}
+
+.rd-quick-media > span {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgb(255 253 247 / 0.85);
+  color: var(--ink-soft);
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.rd-quick-store {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 11.5px;
+}
+
+.rd-quick-store small {
+  display: block;
+  margin-top: 1px;
+  color: var(--ink-faint);
+  font-size: 9.5px;
+}
+
+.rd-quick-pricerow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rd-quick .rd-quick-desc {
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.rd-quick-buy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rd-quick-buy .rd-btn {
+  flex: 1;
+}
+
+.rd-quick-cart {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 10.5px;
+}
+
+.rd-quick-full {
+  font-size: 10.5px;
+}
+
+/* Revisión del carrito y vista rápida: usan el modal existente del rediseño
+   (`.rd-modal-backdrop` + `.rd-modal`) para no duplicar estilos ni chocar. */
+.rd-modal.rd-quick,
+.rd-modal.rd-cartconfirm {
   animation: rd-modal-rise 240ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
@@ -1143,12 +1241,6 @@
   flex: 1;
 }
 
-@keyframes rd-modal-fade {
-  from {
-    opacity: 0;
-  }
-}
-
 @keyframes rd-modal-rise {
   from {
     opacity: 0;
@@ -1156,25 +1248,10 @@
   }
 }
 
-@media (min-width: 720px) {
-  .rd-modal {
-    align-items: center;
-    padding: 24px;
-  }
-
-  .rd-modal-card {
-    max-width: 480px;
-    border-radius: 18px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .rd-timercard.is-urgent {
-    animation: none;
-  }
-
-  .rd-modal,
-  .rd-modal-card {
+  .rd-timercard.is-urgent,
+  .rd-modal.rd-quick,
+  .rd-modal.rd-cartconfirm {
     animation: none;
   }
 }
