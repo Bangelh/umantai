@@ -139,6 +139,22 @@ export function MerchantView() {
     notify(message, 'success');
   }
 
+  /** El efectivo no se cobra por adelantado: la tienda acepta el método. */
+  function decideCash(order: Order, accepted: boolean) {
+    updateOrder(
+      order.code,
+      accepted
+        ? { cashDecision: 'aceptado', status: 'en_preparacion' }
+        : { cashDecision: 'rechazado', status: 'cancelado' },
+    );
+    notify(
+      accepted
+        ? t('Aceptaste el efectivo. El pedido pasó a preparación.')
+        : t('No aceptaste el efectivo. El pedido se canceló y el cliente verá el aviso.'),
+      accepted ? 'success' : 'warning',
+    );
+  }
+
   function saveProduct(event: React.FormEvent) {
     event.preventDefault();
     const price = Number(productForm.price);
@@ -459,6 +475,9 @@ export function MerchantView() {
                     </td>
                     <td>
                       <span className="rd-paytag">{t(order.method)}</span>
+                      {order.method === 'Efectivo' && order.status === 'pago_en_revision' && (
+                        <small className="rd-cashtag">{t('Efectivo por confirmar')}</small>
+                      )}
                     </td>
                     <td>
                       <button
@@ -516,8 +535,38 @@ export function MerchantView() {
                 </div>
 
                 <div>
-                  <h3>{t('Comprobante')}</h3>
-                  {selectedOrder.proof ? (
+                  <h3>{selectedOrder.method === 'Efectivo' ? t('Efectivo') : t('Comprobante')}</h3>
+                  {selectedOrder.method === 'Efectivo' ? (
+                    <div
+                      className={`rd-cashnotice${
+                        selectedOrder.cashDecision === 'rechazado' ? ' is-rejected' : ''
+                      }`}
+                    >
+                      <div className="rd-cashnotice-head">
+                        <b>{t('El cliente pagará en efectivo al retirar.')}</b>
+                        <StatusPill
+                          tone={
+                            selectedOrder.cashDecision === 'aceptado'
+                              ? 'green'
+                              : selectedOrder.cashDecision === 'rechazado'
+                                ? 'red'
+                                : 'gold'
+                          }
+                        >
+                          {selectedOrder.cashDecision === 'aceptado'
+                            ? t('Aceptado')
+                            : selectedOrder.cashDecision === 'rechazado'
+                              ? t('Rechazado')
+                              : t('Por confirmar')}
+                        </StatusPill>
+                      </div>
+                      <p>
+                        {t(
+                          'Confirma que aceptas el efectivo antes de preparar el pedido. El comprador ya tiene cuenta en UMANTAI.',
+                        )}
+                      </p>
+                    </div>
+                  ) : selectedOrder.proof ? (
                     <div className="rd-proofreview">
                       <div className="rd-proofthumb" aria-hidden="true">
                         <span>{t(selectedOrder.method)}</span>
@@ -533,44 +582,58 @@ export function MerchantView() {
                       </div>
                     </div>
                   ) : (
-                    <p className="rd-muted">
-                      {selectedOrder.method === 'Efectivo'
-                        ? t('Pago en efectivo al recoger.')
-                        : t('El cliente aún no adjuntó comprobante.')}
-                    </p>
+                    <p className="rd-muted">{t('El cliente aún no adjuntó comprobante.')}</p>
                   )}
 
                   <div className="rd-detailactions">
-                    {selectedOrder.status === 'pago_en_revision' && (
-                      <>
-                        <button
-                          type="button"
-                          className="rd-btn rd-btn-ink"
-                          onClick={() =>
-                            advance(
-                              selectedOrder,
-                              'en_preparacion',
-                              t('Pago aprobado. El pedido pasó a preparación.'),
-                            )
-                          }
-                        >
-                          {t('Aprobar pago')}
-                        </button>
-                        <button
-                          type="button"
-                          className="rd-btn rd-btn-danger"
-                          onClick={() =>
-                            advance(
-                              selectedOrder,
-                              'cancelado',
-                              t('Pago rechazado y pedido cancelado.'),
-                            )
-                          }
-                        >
-                          {t('Rechazar pago')}
-                        </button>
-                      </>
-                    )}
+                    {selectedOrder.status === 'pago_en_revision' &&
+                      (selectedOrder.method === 'Efectivo' ? (
+                        <>
+                          <button
+                            type="button"
+                            className="rd-btn rd-btn-ink"
+                            onClick={() => decideCash(selectedOrder, true)}
+                          >
+                            {t('Aceptar efectivo')}
+                          </button>
+                          <button
+                            type="button"
+                            className="rd-btn rd-btn-danger"
+                            onClick={() => decideCash(selectedOrder, false)}
+                          >
+                            {t('No aceptar efectivo')}
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="rd-btn rd-btn-ink"
+                            onClick={() =>
+                              advance(
+                                selectedOrder,
+                                'en_preparacion',
+                                t('Pago aprobado. El pedido pasó a preparación.'),
+                              )
+                            }
+                          >
+                            {t('Aprobar pago')}
+                          </button>
+                          <button
+                            type="button"
+                            className="rd-btn rd-btn-danger"
+                            onClick={() =>
+                              advance(
+                                selectedOrder,
+                                'cancelado',
+                                t('Pago rechazado y pedido cancelado.'),
+                              )
+                            }
+                          >
+                            {t('Rechazar pago')}
+                          </button>
+                        </>
+                      ))}
                     {selectedOrder.status === 'en_preparacion' && (
                       <button
                         type="button"

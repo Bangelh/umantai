@@ -406,6 +406,34 @@ const EN: Record<string, string> = {
   'Reservamos tu stock 15 minutos desde que confirmaste la compra.':
     'We hold your stock for 15 minutes from the moment you confirm the purchase.',
   'Pago pendiente': 'Payment pending',
+  'Efectivo por confirmar': 'Cash pending confirmation',
+  Aceptado: 'Accepted',
+  Rechazado: 'Rejected',
+  'El cliente pagará en efectivo al retirar.': 'The customer will pay cash on pickup.',
+  'Confirma que aceptas el efectivo antes de preparar el pedido. El comprador ya tiene cuenta en UMANTAI.':
+    'Confirm you accept cash before preparing the order. The buyer already has a UMANTAI account.',
+  'Aceptar efectivo': 'Accept cash',
+  'No aceptar efectivo': 'Do not accept cash',
+  'Aceptaste el efectivo. El pedido pasó a preparación.':
+    'You accepted cash. The order moved to preparation.',
+  'No aceptaste el efectivo. El pedido se canceló y el cliente verá el aviso.':
+    'You did not accept cash. The order was cancelled and the customer will see the notice.',
+  'Esperando confirmación': 'Waiting for confirmation',
+  'Efectivo confirmado': 'Cash confirmed',
+  'Efectivo no aceptado': 'Cash not accepted',
+  'Falta que la tienda confirme el efectivo.': 'The store still needs to confirm cash.',
+  'Le avisamos a {store}. Cuando acepte, el pedido pasa a preparación.':
+    'We notified {store}. Once it accepts, the order moves to preparation.',
+  'Pagas {total} en el mostrador al recoger.':
+    'You pay {total} at the counter on pickup.',
+  '{store} aceptó el efectivo. Lleva el importe exacto si puedes.':
+    '{store} accepted cash. Bring the exact amount if you can.',
+  'La tienda no aceptó el efectivo para este pedido.':
+    'The store did not accept cash for this order.',
+  'El pedido quedó cancelado y no se preparó.':
+    'The order was cancelled and was not prepared.',
+  'Mientras {store} confirma el efectivo, guardamos tu stock 15 minutos.':
+    'While {store} confirms cash, we hold your stock for 15 minutes.',
 
   // Pedido
   Seguimiento: 'Tracking',

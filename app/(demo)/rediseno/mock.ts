@@ -91,6 +91,11 @@ export type Order = {
   total: number;
   method: PaymentMethod;
   status: OrderStatus;
+  /**
+   * Solo para pedidos en efectivo: la tienda debe aceptar el método antes de
+   * preparar. `undefined` en pedidos con pago por adelantado.
+   */
+  cashDecision?: 'pendiente' | 'aceptado' | 'rechazado';
   createdAt: string;
   /** Fin de la reserva de stock (15 minutos desde la confirmación). */
   expiresAt?: string;
