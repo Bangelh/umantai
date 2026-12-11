@@ -14,10 +14,11 @@ import {
   type CheckoutPhase,
   type ParsedOrderError,
 } from "@/lib/checkout";
-import { formatMoneyUnits } from "@/lib/format";
+import { centsToUnits, formatMoneyUnits } from "@/lib/format";
+import { flyToCart } from "@/lib/fly-to-cart";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Clock, Loader2 } from "lucide-react";
 
 /**
  * /cart — carrito y confirmación de compra.
@@ -51,9 +52,17 @@ type StorePayments = {
 
 type PaymentChoice = "yape" | "cash";
 
+type StoreComplement = {
+  slug: string;
+  name: string;
+  priceCents: number;
+  imageUrl: string | null;
+  available: number;
+};
+
 export default function CartPage() {
   const { locale, t } = useI18n();
-  const { items, removeItem, updateQuantity, clearCart, getTotalPrice } = useCartStore();
+  const { items, addItem, removeItem, updateQuantity, clearCart, getTotalPrice } = useCartStore();
   const router = useRouter();
   const hydrated = useHydrated();
 
@@ -70,6 +79,7 @@ export default function CartPage() {
   const [loggedIn, setLoggedIn] = useState(false);
   const [paymentInfo, setPaymentInfo] = useState<StorePayments | null>(null);
   const [paymentChoice, setPaymentChoice] = useState<PaymentChoice>("yape");
+  const [complements, setComplements] = useState<StoreComplement[]>([]);
   const [orderErrorState, setOrderErrorState] = useState<{
     signature: string;
     error: ParsedOrderError;
@@ -144,6 +154,64 @@ export default function CartPage() {
       cancelled = true;
     };
   }, [hydrated, storeSlug]);
+
+  /**
+   * Complementos: productos con stock de la MISMA tienda que no están en el
+   * carrito. Se busca por el nombre de la tienda (el buscador también indexa
+   * tiendas), así no hace falta un endpoint nuevo ni una consulta por tienda.
+   */
+  const cartStoreName = items[0]?.storeName;
+
+  useEffect(() => {
+    if (!hydrated || !storeSlug || !cartStoreName) return;
+    let cancelled = false;
+
+    void (async () => {
+      const response = await fetch(
+        `/api/stores/${encodeURIComponent(storeSlug)}/products`,
+        { headers: { accept: "application/json" } },
+      ).catch(() => null);
+      if (!response || !response.ok) return;
+      const payload = (await response.json().catch(() => null)) as
+        | { products?: StoreComplement[] }
+        | null;
+      if (cancelled || !payload?.products) return;
+      const inCart = new Set(items.map((item) => item.slug));
+      setComplements(payload.products.filter((product) => !inCart.has(product.slug)).slice(0, 6));
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrated, storeSlug, cartStoreName, cartSignature, items]);
+
+  const addComplement = (product: StoreComplement, source: HTMLElement) => {
+    const result = addItem(
+      {
+        slug: product.slug,
+        name: product.name,
+        brand: "",
+        price: centsToUnits(product.priceCents),
+        category: "",
+        description: "",
+        specs: [],
+        inStock: product.available,
+        rating: 0,
+        reviewCount: 0,
+        images: product.imageUrl ? [product.imageUrl] : [],
+        storeId: items[0]?.storeId,
+        storeSlug: storeSlug,
+        storeName: cartStoreName,
+      },
+      1,
+    );
+    if (result.status === "conflict") {
+      toast.error(t("cart.mixedToast"));
+      return;
+    }
+    flyToCart(source, product.imageUrl, product.name);
+    toast.success(t("product.added", { quantity: 1, name: product.name }));
+  };
 
   const orderError =
     orderErrorState && orderErrorState.signature === cartSignature ? orderErrorState.error : null;
@@ -413,6 +481,38 @@ export default function CartPage() {
         })}
       </ul>
 
+      {complements.length > 0 && (
+        <section className="mt-7 border-t border-border pt-6" aria-labelledby="cart-complements">
+          <h2 id="cart-complements" className="text-body-lg font-semibold">
+            {t("cart.complementsTitle")}
+          </h2>
+          <p className="mt-1 text-sm text-tertiary">{t("cart.complementsBody")}</p>
+          <ul className="mt-3 flex snap-x gap-3 overflow-x-auto pb-2">
+            {complements.map((product) => (
+              <li
+                key={product.slug}
+                className="w-56 shrink-0 snap-start rounded-2xl border border-border bg-surface p-4"
+              >
+                <p className="truncate text-sm font-semibold">{product.name}</p>
+                <p className="mt-0.5 truncate text-xs text-tertiary">{cartStoreName}</p>
+                <div className="mt-3 flex items-center justify-between gap-2">
+                  <span className="font-mono text-sm font-semibold tabular-nums">
+                    {money(centsToUnits(product.priceCents))}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(event) => addComplement(product, event.currentTarget)}
+                    className="min-h-9 rounded-lg border border-border-strong px-3 text-xs font-medium transition-colors hover:bg-surface-raised"
+                  >
+                    {t("cart.complementAdd")}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className="mt-8 flex items-baseline justify-between border-t border-border pt-5">
         <div className="text-lg font-medium">{t("cart.total")}</div>
         <div className="font-mono text-2xl font-semibold tabular-nums">{money(total)}</div>
@@ -562,6 +662,10 @@ export default function CartPage() {
               </div>
               <p className="mt-1 text-xs text-muted">{t("cart.pricesServer")}</p>
             </div>
+            <p className="mt-3 flex items-start gap-2 text-xs text-secondary">
+              <Clock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+              {t("cart.reserveUrgency")}
+            </p>
 
             <fieldset className="mt-5">
               <legend className="text-body font-semibold">{t("cart.payment")}</legend>
