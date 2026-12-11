@@ -34,6 +34,7 @@ import {
   type RefObject,
 } from 'react';
 import { toast } from 'sonner';
+import { useAutoCarousel } from '@/lib/use-auto-carousel';
 import {
   DEFAULT_RADIUS_KM,
   RADIUS_OPTIONS_KM,
@@ -184,6 +185,7 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
   const initialRef = useRef(true);
   const abortRef = useRef<AbortController | null>(null);
   const requestSeq = useRef(0);
+  const storeRailRef = useAutoCarousel<HTMLUListElement>();
   const previewDialogRef = useRef<HTMLDivElement | null>(null);
   const conflictDialogRef = useRef<HTMLDivElement | null>(null);
 
@@ -800,12 +802,12 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
         )}
       </section>
 
-      {/* Tiendas: carrusel horizontal. La lista de productos ya es larga; una
+      {/* Tiendas: carrusel automático. La lista de productos ya es larga; una
           grilla de tiendas debajo duplicaba el scroll vertical. */}
       <section aria-label={t('search.storesSection')} className="mt-12">
         <div className="flex flex-col gap-2 border-b border-border pb-3 sm:flex-row sm:items-end sm:justify-between">
           <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">
-            {location ? t('search.storesNearby') : t('search.storesAll')}
+            {t('search.storesAll')}
           </h2>
           {results.stores.length > 0 && (
             <span
@@ -836,11 +838,11 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
             className="mt-3"
           />
         ) : (
-          <ul className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
+          <ul ref={storeRailRef} className="mt-3 flex gap-3 overflow-hidden pb-2">
             {results.stores.map((store, index) => (
               <li
                 key={store.id}
-                className="w-[82vw] max-w-sm shrink-0 snap-start sm:w-[20rem]"
+                className="w-[82vw] max-w-sm shrink-0 sm:w-[20rem]"
               >
                 <Reveal delay={index * 0.03} className="h-full">
                 <Link
