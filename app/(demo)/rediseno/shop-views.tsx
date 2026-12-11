@@ -1169,6 +1169,13 @@ export function OrderView({ token }: { token: string }) {
   const showCode = order.status === 'en_preparacion' || order.status === 'listo' || order.status === 'entregado';
   const canCancel = order.status === 'pago_en_revision';
 
+  const isCash = order.method === 'Efectivo';
+  const cashDecision =
+    isCash && order.status === 'pago_en_revision'
+      ? (order.cashDecision ?? 'pendiente')
+      : order.cashDecision;
+  const cashPending = isCash && cashDecision === 'pendiente';
+
   const remainingMs = order.expiresAt
     ? Math.max(0, Date.parse(order.expiresAt) - now)
     : null;
@@ -1200,14 +1207,24 @@ export function OrderView({ token }: { token: string }) {
               aria-live="polite"
             >
               <div>
-                <p className="rd-kicker">{expired ? t('Reserva vencida') : t('Tiempo para pagar')}</p>
+                <p className="rd-kicker">
+                  {expired
+                    ? t('Reserva vencida')
+                    : isCash
+                      ? t('Esperando confirmación')
+                      : t('Tiempo para pagar')}
+                </p>
                 <p className="rd-timer" role="timer">
                   {expired ? '00:00' : clock}
                 </p>
                 <p className="rd-muted">
                   {expired
                     ? t('La reserva venció. La tienda puede liberar el stock; escríbele para retomarlo.')
-                    : t('Reservamos tu stock 15 minutos desde que confirmaste la compra.')}
+                    : isCash
+                      ? tf('Mientras {store} confirma el efectivo, guardamos tu stock 15 minutos.', {
+                          store: store?.name ?? '',
+                        })
+                      : t('Reservamos tu stock 15 minutos desde que confirmaste la compra.')}
                 </p>
               </div>
               {!expired && <span className="rd-timercard-badge">{t('Pago pendiente')}</span>}
@@ -1287,13 +1304,29 @@ export function OrderView({ token }: { token: string }) {
             <div className="rd-cardsplit">
               <h2>{t('Pago')}</h2>
               <StatusPill
-                tone={order.status === 'cancelado' ? 'red' : order.status === 'pago_en_revision' ? 'gold' : 'green'}
+                tone={
+                  order.status === 'cancelado'
+                    ? 'red'
+                    : cashPending
+                      ? 'gold'
+                      : isCash && cashDecision === 'aceptado'
+                        ? 'green'
+                        : order.status === 'pago_en_revision'
+                          ? 'gold'
+                          : 'green'
+                }
               >
                 {order.status === 'cancelado'
-                  ? t('Pedido cancelado')
-                  : order.status === 'pago_en_revision'
-                    ? t('En revisión')
-                    : t('Pago aprobado')}
+                  ? isCash && cashDecision === 'rechazado'
+                    ? t('Efectivo no aceptado')
+                    : t('Pedido cancelado')
+                  : cashPending
+                    ? t('Efectivo por confirmar')
+                    : isCash && cashDecision === 'aceptado'
+                      ? t('Efectivo confirmado')
+                      : order.status === 'pago_en_revision'
+                        ? t('En revisión')
+                        : t('Pago aprobado')}
               </StatusPill>
             </div>
             <div className="rd-paybox">
@@ -1307,7 +1340,30 @@ export function OrderView({ token }: { token: string }) {
                 })}
                 {order.method === 'Efectivo' ? t(' al recoger') : ''}
               </p>
-              {order.proof ? (
+              {cashPending ? (
+                <div className="rd-cashnotice">
+                  <b>{t('Falta que la tienda confirme el efectivo.')}</b>
+                  <p>
+                    {tf('Le avisamos a {store}. Cuando acepte, el pedido pasa a preparación.', {
+                      store: store?.name ?? '',
+                    })}
+                  </p>
+                </div>
+              ) : isCash && cashDecision === 'aceptado' ? (
+                <div className="rd-cashnotice is-accepted">
+                  <b>{tf('Pagas {total} en el mostrador al recoger.', { total: money(order.total) })}</b>
+                  <p>
+                    {tf('{store} aceptó el efectivo. Lleva el importe exacto si puedes.', {
+                      store: store?.name ?? '',
+                    })}
+                  </p>
+                </div>
+              ) : isCash && cashDecision === 'rechazado' ? (
+                <div className="rd-cashnotice is-rejected">
+                  <b>{t('La tienda no aceptó el efectivo para este pedido.')}</b>
+                  <p>{t('El pedido quedó cancelado y no se preparó.')}</p>
+                </div>
+              ) : order.proof ? (
                 <p className="rd-uploaddone">
                   <Check size={14} aria-hidden="true" />{' '}
                   {tf('Comprobante adjunto: {file}', { file: order.proof })}
