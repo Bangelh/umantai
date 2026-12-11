@@ -339,6 +339,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         method: input.method,
         status: 'pago_en_revision',
         createdAt: new Date().toISOString(),
+        expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
         pickupCode: makePickupCode(),
         proof: input.proof,
         note: input.note,
@@ -706,7 +707,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           <div className="rd-header-actions">
             <LangToggle />
-            <Link href="/rediseno/carrito" className="rd-cartbtn" aria-label={t('Carrito')}>
+            <Link
+              href="/rediseno/carrito"
+              id="cart-target"
+              className="rd-cartbtn"
+              aria-label={t('Carrito')}
+            >
               <ShoppingBag size={18} aria-hidden="true" />
               <span>{t('Carrito')}</span>
               {ready && cartCount > 0 && <b className="rd-cartcount">{cartCount}</b>}

@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Check, Copy, MapPin, MessageCircle, PackageCheck, ShieldCheck, Truck } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   CATEGORIES,
   DEMO_PROFILE,
@@ -582,6 +582,9 @@ export function CartView() {
     clearCart,
     placeOrder,
     stores,
+    products,
+    profile,
+    addToCart,
     notify,
   } = useDemo();
   const { t, tf } = useLang();
@@ -597,6 +600,25 @@ export function CartView() {
   });
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  // El efectivo solo está disponible con una cuenta: la tienda confirma el
+  // método y necesita un cliente identificable al que responder.
+  const loggedIn = profile !== null;
+
+  useEffect(() => {
+    if (!confirmOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setConfirmOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previous;
+    };
+  }, [confirmOpen]);
 
   if (cartDetailed.length === 0 || !cartStore) {
     return (
@@ -638,7 +660,19 @@ export function CartView() {
   const canPayOnline = method !== 'Efectivo';
   const needsProof = canPayOnline && !proof;
 
-  function submit(event: React.FormEvent) {
+  // Complementos: misma tienda, con stock y fuera del carrito.
+  const complements = products
+    .filter(
+      (item) =>
+        item.storeSlug === store.slug &&
+        item.visible &&
+        item.stock > 0 &&
+        !cartDetailed.some(({ product }) => product.id === item.id),
+    )
+    .slice(0, 6);
+
+  /** Paso 1: validar y abrir la revisión (no se crea nada todavía). */
+  function openReview(event: React.FormEvent) {
     event.preventDefault();
     setError('');
     if (!form.name.trim() || !form.email.trim() || !form.phone.trim()) {
@@ -650,14 +684,26 @@ export function CartView() {
       setError(t('El correo no parece válido. La tienda envía ahí el aviso de retiro.'));
       return;
     }
+    if (method === 'Efectivo' && !loggedIn) {
+      setError(t('Inicia sesión para pagar en efectivo.'));
+      notify(t('El efectivo solo está disponible con una cuenta.'), 'warning');
+      return;
+    }
     if (method !== 'Efectivo' && !proof) {
       setError(t('Adjunta la captura del pago o elige «Efectivo al recoger» para continuar.'));
       notify(t('Falta la captura del pago.'), 'warning');
       return;
     }
 
+    setConfirmOpen(true);
+  }
+
+  /** Paso 2: el comprador confirma la compra y recién ahí se reserva el stock. */
+  function confirmPurchase() {
+    if (!confirmOpen || submitting) return;
     setSubmitting(true);
     const order = placeOrder({ ...form, method, proof });
+    setConfirmOpen(false);
     notify(tf('Pedido {code} enviado a {store}.', { code: order.code, store: store.name }), 'success');
     router.push(`/rediseno/pedido/${order.code}`);
   }
@@ -678,7 +724,7 @@ export function CartView() {
         }
       />
 
-      <form className="rd-cartlayout" onSubmit={submit}>
+      <form className="rd-cartlayout" onSubmit={openReview}>
         <div className="rd-cartmain">
           <section className="rd-card rd-cartstore">
             <span className="rd-storelogo" aria-hidden="true">
@@ -726,8 +772,11 @@ export function CartView() {
                   </div>
                   <QtyControl
                     qty={qty}
+                    min={0}
                     max={Math.max(1, product.stock)}
-                    onChange={(next) => setQuantity(product.id, next)}
+                    onChange={(next) =>
+                      next <= 0 ? removeLine(product.id) : setQuantity(product.id, next)
+                    }
                   />
                   <b className="rd-cartline-total">{money(product.price * qty)}</b>
                 </li>
@@ -735,11 +784,53 @@ export function CartView() {
             </ul>
           </section>
 
+          {complements.length > 0 && (
+            <section className="rd-card">
+              <div className="rd-cardsplit">
+                <div>
+                  <p className="rd-kicker">{t('Suma algo más')}</p>
+                  <h2>{t('Complementa tu compra')}</h2>
+                </div>
+                <Link href={`/rediseno/tienda/${store.slug}`} className="rd-textlink">
+                  {t('Ver la tienda')}
+                </Link>
+              </div>
+              <p className="rd-muted">
+                {t('Productos de la misma tienda que puedes necesitar.')}
+              </p>
+              <ul className="rd-rail rd-rail-cross">
+                {complements.map((item) => (
+                  <li key={item.id} className="rd-cross">
+                    <span className="rd-cross-media" aria-hidden="true">
+                      <CategoryIcon category={item.category} size={22} />
+                    </span>
+                    <div className="rd-cross-body">
+                      <b>{item.name}</b>
+                      <p>
+                        {money(item.price)} ·{' '}
+                        {tf('{count} disponibles', { count: item.stock })}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="rd-btn rd-btn-small rd-btn-ghost"
+                      onClick={() => addToCart(item.id)}
+                    >
+                      {t('Agregar')}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <section className="rd-card">
             <p className="rd-kicker">{t('Paso 1')}</p>
             <h2>{t('Tus datos')}</h2>
             <p className="rd-muted">
-              {t('La tienda los usa solo para avisarte del pedido. No se envía nada en esta demo.')}
+              {loggedIn
+                ? t('Tus datos se llenaron desde tu cuenta.')
+                : t('La tienda los usa solo para avisarte del pedido. No se envía nada en esta demo.')}
             </p>
             <div className="rd-formgrid is-2 rd-formtop">
               <Field label={t('Nombre y apellido')}>
@@ -804,6 +895,7 @@ export function CartView() {
                     name="method"
                     value={option.value}
                     checked={method === option.value}
+                    disabled={option.value === 'Efectivo' && !loggedIn}
                     onChange={() => {
                       setMethod(option.value);
                       setProof(null);
@@ -811,7 +903,11 @@ export function CartView() {
                     }}
                   />
                   <b>{t(option.value)}</b>
-                  <span>{t(option.hint)}</span>
+                  <span>
+                    {option.value === 'Efectivo' && !loggedIn
+                      ? t('Inicia sesión para pagar en efectivo.')
+                      : t(option.hint)}
+                  </span>
                 </label>
               ))}
             </div>
@@ -905,13 +1001,23 @@ export function CartView() {
 
           {error && <p className="rd-formerror">{error}</p>}
 
+          <div className="rd-reservestrip">
+            <span className="rd-reservestrip-clock" aria-hidden="true">
+              15:00
+            </span>
+            <p>
+              <b>{t('Reserva de 15 minutos')}</b>
+              <span>{t('Al confirmar, guardamos tu stock mientras pagas.')}</span>
+            </p>
+          </div>
+
           <button type="submit" className="rd-btn rd-btn-ink rd-full" disabled={submitting}>
-            {submitting ? t('Enviando pedido…') : t('Confirmar pedido')}
+            {t('Revisar pedido')}
           </button>
           <p className="rd-summarynote">
             {needsProof
               ? t('Si pagas por Yape o Plin, sube la captura para que la tienda revise el pago.')
-              : t('Guardamos tu pedido 30 minutos. Te avisamos cuando esté listo.')}
+              : t('Te avisamos cuando el pedido esté listo para recoger.')}
           </p>
 
           <ul className="rd-check-list rd-summarychecks">
@@ -930,6 +1036,94 @@ export function CartView() {
           'Demo sin base de datos: el pedido vive en este navegador y puedes verlo también en el panel del comercio.',
         )}
       </DemoNote>
+
+      {confirmOpen && (
+        <div
+          className="rd-modal"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setConfirmOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="rd-confirm-title"
+            className="rd-modal-card"
+          >
+            <div className="rd-modalhead">
+              <div>
+                <p className="rd-kicker">{t('Revisar pedido')}</p>
+                <h2 id="rd-confirm-title">{t('¿Confirmar esta compra?')}</h2>
+              </div>
+              <button
+                type="button"
+                className="rd-modalclose"
+                aria-label={t('Volver al carrito')}
+                onClick={() => setConfirmOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+            <p className="rd-muted">
+              {t(
+                'Revisa el total y el método de pago. Al confirmar, la tienda recibe tu pedido y guardamos el stock 15 minutos.',
+              )}
+            </p>
+
+            <ul className="rd-summarylines rd-modalsummary">
+              <li>
+                <span>{tf('Subtotal · {count} u', { count: cartCount })}</span>
+                <b>{money(cartTotal)}</b>
+              </li>
+              <li>
+                <span>{t('Retiro en tienda')}</span>
+                <b>{t('Gratis')}</b>
+              </li>
+              <li>
+                <span>{t('Pago')}</span>
+                <b>{t(method)}</b>
+              </li>
+              <li className="is-total">
+                <span>{t('Total')}</span>
+                <b>{money(cartTotal)}</b>
+              </li>
+            </ul>
+
+            <div className="rd-reservestrip">
+              <span className="rd-reservestrip-clock" aria-hidden="true">
+                15:00
+              </span>
+              <p>
+                <b>{t('Reserva de 15 minutos')}</b>
+                <span>{t('Si no completas el pago, el stock vuelve a la tienda.')}</span>
+              </p>
+            </div>
+
+            {error && <p className="rd-formerror">{error}</p>}
+
+            <div className="rd-modalactions">
+              <button
+                type="button"
+                className="rd-btn rd-btn-ghost"
+                onClick={() => setConfirmOpen(false)}
+                disabled={submitting}
+              >
+                {t('Volver al carrito')}
+              </button>
+              <button
+                type="button"
+                className="rd-btn rd-btn-ink"
+                onClick={confirmPurchase}
+                disabled={submitting}
+                autoFocus
+              >
+                {submitting ? t('Enviando pedido…') : t('Confirmar compra')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -938,7 +1132,14 @@ export function OrderView({ token }: { token: string }) {
   const { orders, stores, updateOrder, notify } = useDemo();
   const { t, tf } = useLang();
   const [copied, setCopied] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
   const order = orders.find((item) => item.code.toLowerCase() === token.toLowerCase());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
 
   if (!order) {
     return (
@@ -968,6 +1169,17 @@ export function OrderView({ token }: { token: string }) {
   const showCode = order.status === 'en_preparacion' || order.status === 'listo' || order.status === 'entregado';
   const canCancel = order.status === 'pago_en_revision';
 
+  const remainingMs = order.expiresAt
+    ? Math.max(0, Date.parse(order.expiresAt) - now)
+    : null;
+  const expired = remainingMs !== null && remainingMs <= 0;
+  const totalSeconds = remainingMs === null ? 0 : Math.ceil(remainingMs / 1_000);
+  const clock = `${String(Math.floor(totalSeconds / 60)).padStart(2, '0')}:${String(
+    totalSeconds % 60,
+  ).padStart(2, '0')}`;
+  const urgent = remainingMs !== null && remainingMs <= 5 * 60 * 1000;
+  const showTimer = order.expiresAt && order.status === 'pago_en_revision';
+
   return (
     <div className="rd-page">
       <PageIntro
@@ -982,6 +1194,26 @@ export function OrderView({ token }: { token: string }) {
 
       <div className="rd-orderlayout">
         <div className="rd-ordermain">
+          {showTimer && (
+            <section
+              className={`rd-card rd-timercard${expired || urgent ? ' is-urgent' : ''}`}
+              aria-live="polite"
+            >
+              <div>
+                <p className="rd-kicker">{expired ? t('Reserva vencida') : t('Tiempo para pagar')}</p>
+                <p className="rd-timer" role="timer">
+                  {expired ? '00:00' : clock}
+                </p>
+                <p className="rd-muted">
+                  {expired
+                    ? t('La reserva venció. La tienda puede liberar el stock; escríbele para retomarlo.')
+                    : t('Reservamos tu stock 15 minutos desde que confirmaste la compra.')}
+                </p>
+              </div>
+              {!expired && <span className="rd-timercard-badge">{t('Pago pendiente')}</span>}
+            </section>
+          )}
+
           <section className="rd-card rd-timeline-card">
             <ol className="rd-timeline">
               {PICKUP_STEPS.map((step, index) => (

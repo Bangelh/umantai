@@ -319,7 +319,12 @@ export const MESSAGES = {
     'cart.networkError': 'Error de red. Tu pedido no fue creado.',
     'cart.mixedToast': 'Tu carrito tiene productos de varias tiendas. Compra una tienda a la vez.',
     'cart.closeConfirm': 'Cerrar confirmación',
-    'cart.confirmCta': 'Confirmar compra',
+    'cart.confirmCta': 'Revisar pedido',
+    'cart.complementsTitle': 'Suma algo más',
+    'cart.complementsBody': 'Productos de la misma tienda que puedes necesitar.',
+    'cart.complementAdd': 'Agregar',
+    'cart.reserveUrgency':
+      'Al confirmar, reservamos tus artículos 15 minutos mientras pagas.',
     'cart.confirmSafetyTitle': '¿Confirmar esta compra?',
     'cart.confirmSafetyBody':
       'Se reservarán tus artículos por 15 minutos. Después te mostramos cómo pagar.',
@@ -1905,7 +1910,11 @@ export const MESSAGES = {
     'cart.networkError': 'Network error. Your order was not placed.',
     'cart.mixedToast': 'Your cart has products from several stores. Buy one store at a time.',
     'cart.closeConfirm': 'Close confirmation',
-    'cart.confirmCta': 'Confirm purchase',
+    'cart.confirmCta': 'Review order',
+    'cart.complementsTitle': 'Add something else',
+    'cart.complementsBody': 'Products from the same store that you may need.',
+    'cart.complementAdd': 'Add',
+    'cart.reserveUrgency': 'When you confirm, we hold your items for 15 minutes while you pay.',
     'cart.confirmSafetyTitle': 'Confirm this purchase?',
     'cart.confirmSafetyBody':
       'Your items will be held for 15 minutes. Next we show you how to pay.',

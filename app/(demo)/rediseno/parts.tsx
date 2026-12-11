@@ -11,6 +11,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { flyToCart } from '@/lib/fly-to-cart';
 import { money, type Product, type Store } from './mock';
 import { useLang } from './i18n';
 import { StatusPill, useDemo } from './ui';
@@ -130,7 +131,11 @@ export function ProductCard({ product }: { product: Product }) {
             type="button"
             className="rd-btn rd-btn-small rd-btn-ink"
             disabled={product.stock <= 0 || !product.visible}
-            onClick={() => addToCart(product.id)}
+            onClick={(event) => {
+              if (addToCart(product.id) === 'ok') {
+                flyToCart(event.currentTarget, null, product.name);
+              }
+            }}
           >
             {product.stock <= 0 ? t('Sin stock') : t('Agregar')}
           </button>
@@ -144,15 +149,21 @@ export function QtyControl({
   qty,
   onChange,
   max = 99,
+  min = 1,
 }: {
   qty: number;
   onChange: (next: number) => void;
   max?: number;
+  min?: number;
 }) {
   const { t } = useLang();
   return (
     <div className="rd-qty">
-      <button type="button" onClick={() => onChange(Math.max(1, qty - 1))} aria-label={t('Quitar uno')}>
+      <button
+        type="button"
+        onClick={() => onChange(Math.max(min, qty - 1))}
+        aria-label={min === 0 && qty <= 1 ? t('Quitar del carrito') : t('Quitar uno')}
+      >
         −
       </button>
       <span aria-live="polite">{qty}</span>

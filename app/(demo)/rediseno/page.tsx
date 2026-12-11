@@ -42,6 +42,19 @@ export default function RedisenoHome() {
           ))}
         </div>
         <SectionHead
+          kicker={t('Lo que más se mueve')}
+          title={t('Pedidos que el barrio repite')}
+          link={{ href: '/rediseno/buscar', label: t('Buscar otra cosa') }}
+        />
+        <div className="rd-productgrid">
+          {featured.map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
+        </div>
+      </section>
+
+      <section className="rd-section">
+        <SectionHead
           kicker={t('A pocas cuadras')}
           title={t('Tiendas cerca de ti')}
           link={{ href: '/rediseno/buscar', label: t('Ver todo el catálogo') }}
@@ -50,22 +63,9 @@ export default function RedisenoHome() {
             <MapPin size={14} aria-hidden="true" /> Miraflores
           </span>
         </SectionHead>
-        <div className="rd-storegrid">
+        <div className="rd-rail rd-rail-stores">
           {activeStores.map((store) => (
             <StoreCard key={store.slug} store={store} />
-          ))}
-        </div>
-      </section>
-
-      <section className="rd-section">
-        <SectionHead
-          kicker={t('Lo que más se mueve')}
-          title={t('Pedidos que el barrio repite')}
-          link={{ href: '/rediseno/buscar', label: t('Buscar otra cosa') }}
-        />
-        <div className="rd-productgrid">
-          {featured.map((product) => (
-            <ProductCard key={product.id} product={product} />
           ))}
         </div>
       </section>
