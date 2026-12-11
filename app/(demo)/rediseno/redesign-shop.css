@@ -941,8 +941,18 @@
   scroll-snap-align: start;
 }
 
-.rd-rail-stores {
-  grid-auto-columns: minmax(290px, 1fr);
+/* Carrusel automático de tiendas: avanza solo, sin barra de scroll. */
+.rd-carousel {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0 0 8px;
+  overflow: hidden;
+}
+
+.rd-carousel > * {
+  flex: 0 0 calc((100% - 20px) / 3);
+  min-width: 0;
 }
 
 .rd-cross {
@@ -1302,13 +1312,21 @@
   }
 }
 
+@media (max-width: 1024px) {
+  .rd-carousel > * {
+    flex-basis: calc((100% - 10px) / 2);
+  }
+}
+
+@media (max-width: 700px) {
+  .rd-carousel > * {
+    flex-basis: 84%;
+  }
+}
+
 @media (max-width: 620px) {
   .rd-rail {
     grid-auto-columns: minmax(78vw, 1fr);
-  }
-
-  .rd-rail-stores {
-    grid-auto-columns: minmax(84vw, 1fr);
   }
 }
 

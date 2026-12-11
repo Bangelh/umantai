@@ -101,6 +101,7 @@ const EN: Record<string, string> = {
   'con stock': 'in stock',
   'A pocas cuadras': 'A few blocks away',
   'Tiendas cerca de ti': 'Stores near you',
+  'Tiendas en UMANTAI': 'Stores on UMANTAI',
   'Ver todo el catálogo': 'See the whole catalog',
   'Lo que más se mueve': 'What moves the most',
   'Pedidos que el barrio repite': 'Orders the neighborhood repeats',
