@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { Reveal } from '@/components/ui/Reveal';
 import { toast } from 'sonner';
@@ -206,6 +205,8 @@ export function StoreCatalog({
                   <img
                     src={product.imageUrl}
                     alt=""
+                    loading="lazy"
+                    decoding="async"
                     className="h-24 w-24 shrink-0 rounded-xl border border-border object-cover sm:h-40 sm:w-full sm:rounded-t-2xl sm:border-0"
                   />
                 ) : (
@@ -281,14 +282,11 @@ export function StoreCatalog({
             if (event.target === event.currentTarget) setPreview(null);
           }}
         >
-          <motion.div
+          <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="store-preview-title"
-            initial={{ opacity: 0, y: 24, scale: 0.985 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-border bg-surface p-5 sm:max-w-lg sm:rounded-3xl sm:p-6"
+            className="um-modal-in max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-border bg-surface p-5 sm:max-w-lg sm:rounded-3xl sm:p-6"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-start gap-3">
@@ -297,6 +295,8 @@ export function StoreCatalog({
                   <img
                     src={preview.imageUrl}
                     alt={preview.name}
+                    loading="lazy"
+                    decoding="async"
                     className="h-20 w-20 shrink-0 rounded-2xl border border-border object-cover"
                   />
                 ) : (
@@ -412,7 +412,7 @@ export function StoreCatalog({
                 {t('store.viewDetail')}
               </Link>
             </div>
-          </motion.div>
+          </div>
         </div>
       )}
 

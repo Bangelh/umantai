@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import DemoFlow, { type DemoWorld } from './DemoFlow';
+import MapaRecorrido from './MapaRecorrido';
 
 // Sin `generateStaticParams`: el layout de la demo se renderiza por request para
 // que los scripts lleven el nonce de la CSP.
@@ -30,5 +31,8 @@ export default async function DemoWorldPage({
 }) {
   const { world } = await params;
   if (!isDemoWorld(world)) notFound();
+  // El mapa se recorre con la interfaz actual (cliente, comercio y admin).
+  // La vitrina conserva su recorrido propio, que sí es una piel ilustrada.
+  if (world === 'mapa') return <MapaRecorrido />;
   return <DemoFlow world={world} />;
 }
