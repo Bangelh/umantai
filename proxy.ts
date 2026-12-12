@@ -18,6 +18,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { buildContentSecurityPolicy, createNonce } from './lib/security-headers';
+import { redisenoTarget } from './lib/rediseno-paths';
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -104,10 +105,19 @@ export function proxy(request: NextRequest) {
   const headers = new Headers(request.headers);
   headers.set('x-request-id', requestId);
   headers.set('x-nonce', nonce);
+  // Ruta tal como la pidió el navegador: las pantallas la usan para volver.
+  headers.set('x-pathname', pathname);
   // Next lee esta cabecera de la REQUEST y adjunta el nonce a sus scripts.
   headers.set('Content-Security-Policy', csp);
 
-  const response = NextResponse.next({ request: { headers } });
+  // `/rediseno/...` sirve la pantalla real sin cambiar la URL del navegador.
+  const target = redisenoTarget(pathname);
+  const rewritten = request.nextUrl.clone();
+  if (target) rewritten.pathname = target;
+
+  const response = target
+    ? NextResponse.rewrite(rewritten, { request: { headers } })
+    : NextResponse.next({ request: { headers } });
   response.headers.set('x-request-id', requestId);
   response.headers.set('x-nonce', nonce);
   response.headers.set('Content-Security-Policy', csp);

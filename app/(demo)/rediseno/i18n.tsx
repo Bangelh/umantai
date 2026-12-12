@@ -10,7 +10,6 @@ import {
   type ReactNode,
 } from 'react';
 import { localeFor, setActiveLang, type Lang } from './locale';
-import type { Product, Store } from './mock';
 
 export type { Lang } from './locale';
 
@@ -1144,122 +1143,6 @@ export function LangProvider({ children }: { children: ReactNode }) {
   }, [lang, setLang]);
 
   return <LangContext.Provider value={value}>{children}</LangContext.Provider>;
-}
-
-/* ---------------------------------- Datos --------------------------------- */
-
-const STORE_EN: Record<string, { description: string; hours: string }> = {
-  'telas-del-sur': {
-    description:
-      'Fabric by the meter, thread and buttons for neighborhood sewing. We cut at the counter and hold your order until closing.',
-    hours: 'Mon–Sat · 9:00–19:00',
-  },
-  'hilos-y-estilo': {
-    description:
-      'Fine haberdashery: zippers, lace, ribbons and basic pima cotton garments. Serving seamstresses and small workshops.',
-    hours: 'Mon–Sat · 10:00–20:00',
-  },
-  'bodega-san-martin': {
-    description:
-      'The corner grocery: staples, drinks and ground coffee. We bag your order so you only stop by to pick it up.',
-    hours: 'Every day · 7:00–22:00',
-  },
-  'libreria-quevedo': {
-    description:
-      'School supplies, notebooks and drawing material. If we do not have it, we order it for the next day.',
-    hours: 'Mon–Sat · 9:30–18:30',
-  },
-  'ferreteria-el-tornillo': {
-    description:
-      'Tools and home spare parts. We advise you on WhatsApp before you come to pick up.',
-    hours: 'Mon–Sat · 8:00–18:00',
-  },
-  'panaderia-la-espiga': {
-    description:
-      'Fresh bread, empanadas and brewed coffee. Reserve in the morning and pick it up warm at noon.',
-    hours: 'Every day · 6:00–21:00',
-  },
-  'botica-santa-rosa': {
-    description: 'Personal care and first aid. Check availability before stopping by.',
-    hours: 'Mon–Sat · 8:00–22:00',
-  },
-};
-
-const PRODUCT_EN: Record<string, { name: string; description: string }> = {
-  'tela-de-algodon': {
-    name: 'Cotton fabric',
-    description:
-      '100% plain-weave cotton, ideal for shirts and linings. Sold by the meter in natural white, blue and terracotta.',
-  },
-  'tela-de-lino': {
-    name: 'Linen fabric',
-    description:
-      'Medium-weight linen with a soft drape for trousers and table linen. Wash cold before cutting.',
-  },
-  'tela-dril': {
-    name: 'Drill fabric',
-    description: 'Sturdy cotton drill for uniforms and backpacks. 1.50 m wide.',
-  },
-  'hilo-poliester': {
-    name: 'Polyester thread',
-    description: '1,000 m cone, wash-resistant. Assorted colors, subject to stock.',
-  },
-  'botones-nacar': {
-    name: 'Mother-of-pearl buttons',
-    description: 'Pack of 12 buttons, 15 mm, with a mother-of-pearl finish.',
-  },
-  'polo-pima': {
-    name: 'Pima cotton polo',
-    description:
-      'Peruvian pima cotton polo, regular fit. Available in white and black; ask for your size on WhatsApp.',
-  },
-  'hilo-de-algodon': {
-    name: 'Cotton thread',
-    description: 'Thread for hand sewing and embroidery, 100 m skein.',
-  },
-  'cinta-al-bies': {
-    name: 'Bias tape',
-    description: 'Cotton tape for edges and finishes. Colors to be confirmed.',
-  },
-  'agujas-de-maquina': {
-    name: 'Machine needles',
-    description: 'Set of 10 universal 80/12 needles for domestic machines.',
-  },
-  'arroz-extra': { name: 'Premium rice', description: 'Long-grain premium rice, sold loose. 1 kg bag.' },
-  'aceite-girasol': {
-    name: 'Sunflower oil',
-    description: '1 L bottle of sunflower vegetable oil.',
-  },
-  'azucar-rubia': { name: 'Brown sugar', description: 'Brown sugar sold loose, 1 kg bag.' },
-  'cafe-molido': { name: 'Ground coffee', description: 'Peruvian roasted and ground coffee, 250 g pack.' },
-  'huevos-de-gallina': { name: 'Hen eggs', description: 'Dozen fresh free-range eggs.' },
-  'cuaderno-a5': { name: 'A5 notebook', description: '100-sheet lined notebook, hard cover, A5 format.' },
-  'lapiz-2b': { name: '2B pencil', description: '2B graphite pencil for writing and drawing.' },
-  cartulina: { name: 'Cardstock', description: 'Colored cardstock, 70 × 100 cm sheet.' },
-  'cinta-metrica': {
-    name: 'Measuring tape',
-    description: '5 m measuring tape with brake and magnetic hook.',
-  },
-  'focos-led': { name: 'LED bulbs', description: '9 W LED bulb, warm light, E27 base.' },
-  'pan-integral': { name: 'Wholemeal bread', description: 'Sourdough wholemeal bread, baked every morning.' },
-  'empanada-de-carne': { name: 'Beef empanada', description: 'Baked beef empanada, flaky pastry.' },
-  'alcohol-96': { name: '96° alcohol', description: '96° ethyl alcohol, 500 ml bottle.' },
-  'mascarillas-quirurgicas': {
-    name: 'Surgical masks',
-    description: 'Box of 50 three-layer masks.',
-  },
-};
-
-export function localizeProduct(product: Product, lang: Lang): Product {
-  if (lang === 'es') return product;
-  const copy = PRODUCT_EN[product.slug];
-  return copy ? { ...product, name: copy.name, description: copy.description } : product;
-}
-
-export function localizeStore(store: Store, lang: Lang): Store {
-  if (lang === 'es') return store;
-  const copy = STORE_EN[store.slug];
-  return copy ? { ...store, description: copy.description, hours: copy.hours } : store;
 }
 
 export { localeFor };

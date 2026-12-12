@@ -238,6 +238,12 @@
   color: var(--ink);
 }
 
+.rd-root .rd-chip.is-active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper-2);
+}
+
 .rd-root .rd-chip:hover {
   border-color: var(--blue);
   background: var(--blue);
@@ -1050,17 +1056,21 @@
   font-size: 10.5px;
 }
 
+/* Botón grande: se toca o se hace clic sin pelear con el mapa. */
 .rd-maphero-scroll {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 13px;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 12px 22px;
   border-radius: 999px;
   background: var(--ink);
   color: var(--paper-2);
-  font-size: 10.5px;
+  font-size: 13.5px;
   font-weight: 600;
   white-space: nowrap;
+  box-shadow: 0 8px 22px -10px rgb(0 0 0 / 0.6);
 }
 
 .rd-maphero-scroll:hover {
@@ -1107,6 +1117,33 @@
 .rd-storecard:hover {
   transform: translateY(-2px);
   border-color: var(--line-strong);
+}
+
+/* Fotos reales: el recorte no deforma la imagen. */
+.rd-storelogo img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.rd-product .rd-product-media {
+  overflow: hidden;
+}
+
+.rd-product .rd-product-media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rd-product-body h3 a {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .rd-storelogo {

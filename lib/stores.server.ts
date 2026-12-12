@@ -677,6 +677,63 @@ export async function getStoreProductDetail(
   return { store, product: toStoreProduct(row) };
 }
 
+export interface RelatedStoreProduct {
+  slug: string;
+  name: string;
+  imageUrl: string | null;
+  priceCents: number;
+  currency: string;
+  unit: string;
+  available: number;
+}
+
+/**
+ * Productos parecidos CON stock de la misma tienda.
+ *
+ * Se usan cuando un producto está agotado: el enlace sigue funcionando y el
+ * comprador tiene una salida sin salir de la tienda.
+ */
+export async function listRelatedStoreProducts(
+  storeId: string,
+  excludeSlug: string,
+  category: string | null,
+  limit = 4,
+): Promise<RelatedStoreProduct[]> {
+  const sql = getPlatformSql();
+  if (!sql) return [];
+
+  const rows = (await sql`
+    SELECT sp.slug, sp.name, sp.image_url, sp.price_cents, sp.currency, sp.unit,
+           COALESCE(inv.available, 0)::int AS available
+      FROM store_products sp
+      LEFT JOIN LATERAL (
+        SELECT COALESCE(SUM(i.quantity_available), 0)::int AS available
+          FROM inventory i
+         WHERE i.store_id = sp.store_id
+           AND i.product_slug = sp.slug
+           AND i.is_active = TRUE
+      ) inv ON TRUE
+     WHERE sp.store_id = ${storeId}::uuid
+       AND sp.slug <> ${excludeSlug}
+       AND sp.visible = TRUE
+       AND sp.archived_at IS NULL
+       AND (${category}::text IS NULL OR sp.category = ${category})
+       AND COALESCE(inv.available, 0) > 0
+     ORDER BY inv.available DESC, sp.name
+     LIMIT ${limit}
+  `) as Row[];
+
+  return rows.map((row) => ({
+    slug: String(row.slug),
+    name: String(row.name),
+    imageUrl: (row.image_url as string | null) ?? null,
+    priceCents: toNumber(row.price_cents),
+    currency: String(row.currency ?? 'PEN'),
+    unit: String(row.unit ?? 'unidad'),
+    available: toNumber(row.available),
+  }));
+}
+
 // =============================================================================
 //  IDENTIDAD + TIENDAS DEL MERCHANT
 // =============================================================================

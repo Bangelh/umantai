@@ -8,6 +8,7 @@ import { NavActions } from "./components/NavActions";
 import { HeaderNav } from "./components/HeaderNav";
 import { RouteChrome } from "./components/RouteChrome";
 import { MobileBottomNav } from "./components/MobileBottomNav";
+import { StayInRediseno } from "@/components/rediseno/StayInRediseno";
 import { SiteFooter } from "./components/SiteFooter";
 import { AuthLink } from "@/components/brand/AuthLink";
 import { BrandLogo } from "@/components/brand/BrandLogo";
@@ -124,6 +125,7 @@ export default async function RootLayout({
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col bg-background text-primary">
+        <StayInRediseno />
         <a href="#contenido" className="skip-link">
           {t('skip.link')}
         </a>

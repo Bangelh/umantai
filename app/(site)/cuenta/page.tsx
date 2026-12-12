@@ -8,6 +8,7 @@
  * No hay features sociales ni fidelización en esta fase.
  */
 
+import { currentPath } from '@/lib/current-path.server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -36,7 +37,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function AccountPage() {
   const { locale, t } = await getTranslator();
   const user = await getCurrentUser();
-  if (!user) redirect('/ingresar?next=/cuenta');
+  if (!user) redirect(`/ingresar?next=${await currentPath('/cuenta')}`);
 
   const [profile, orders, stores] = await Promise.all([
     getCustomerProfile(user.id),

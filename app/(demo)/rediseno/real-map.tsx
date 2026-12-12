@@ -17,9 +17,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as MapLibreMap, Marker as MapLibreMarker } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Crosshair, Loader2, MapPin } from 'lucide-react';
-import { DEMO_STORES } from './mock';
 import { useLang } from './i18n';
-import { SearchForm } from './ui';
+import { SearchForm } from './shell';
 
 type Point = { latitude: number; longitude: number };
 
@@ -70,28 +69,6 @@ const asNumber = (value: unknown): number | null =>
 
 const asString = (value: unknown): string | null =>
   typeof value === 'string' && value.trim().length > 0 ? value : null;
-
-/**
- * Coordenadas de ejemplo en tierra (Miraflores y Surquillo) para las tiendas
- * simuladas: el respaldo no debe poner pines en el mar.
- */
-const DEMO_POINTS: Record<string, Point> = {
-  'telas-del-sur': { latitude: -12.121, longitude: -77.018 },
-  'hilos-y-estilo': { latitude: -12.116, longitude: -77.025 },
-  'bodega-san-martin': { latitude: -12.1255, longitude: -77.0225 },
-  'libreria-quevedo': { latitude: -12.128, longitude: -77.0265 },
-  'ferreteria-el-tornillo': { latitude: -12.1245, longitude: -77.015 },
-  'panaderia-la-espiga': { latitude: -12.1195, longitude: -77.0295 },
-  'botica-santa-rosa': { latitude: -12.113, longitude: -77.021 },
-};
-
-/** Último recurso si una tienda de ejemplo no tiene punto propio. */
-function demoPoint(x: number, y: number): Point {
-  return {
-    latitude: LIMA.latitude + (50 - y) * 0.0004,
-    longitude: LIMA.longitude + 0.004 + (x - 50) * 0.0004,
-  };
-}
 
 export function RealMap() {
   const { t, tf } = useLang();
@@ -238,27 +215,8 @@ export function RealMap() {
     [stores.rows, t],
   );
 
-  const demoPins = useMemo<MapPin[]>(
-    () =>
-      DEMO_STORES.filter((store) => store.status === 'activa').map((store) => ({
-        key: `demo-${store.slug}`,
-        name: store.name,
-        detail: `${store.distanceKm.toFixed(1).replace('.', ',')} km · ${t(store.category)}`,
-        href: `/rediseno/tienda/${store.slug}`,
-        real: false,
-        point: DEMO_POINTS[store.slug] ?? demoPoint(store.x, store.y),
-      })),
-    [t],
-  );
+  const pins = realPins;
 
-  const pins = useMemo<MapPin[]>(() => {
-    if (stores.status === 'error') return demoPins;
-    if (realPins.length > 0) return realPins;
-    if (geo === 'real') return [];
-    return demoPins;
-  }, [stores.status, realPins, demoPins, geo]);
-
-  const usingDemo = pins.length > 0 && !pins[0].real;
   const userLabel = geo === 'real' ? t('Tu ubicación') : t('Ubicación de ejemplo');
 
   // Pines y marcador del visitante.
@@ -383,9 +341,7 @@ export function RealMap() {
         <p className="rd-maphero-legend">
           <MapPin size={13} aria-hidden="true" />
           {pins.length > 0
-            ? usingDemo
-              ? tf('{count} tiendas de ejemplo', { count: pins.length })
-              : tf('{count} tiendas UMANTAI cerca de ti', { count: pins.length })
+            ? tf('{count} tiendas UMANTAI cerca de ti', { count: pins.length })
             : t('Sin tiendas UMANTAI cerca')}
         </p>
         <a
