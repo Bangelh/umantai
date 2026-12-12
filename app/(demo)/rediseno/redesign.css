@@ -238,6 +238,12 @@
   color: var(--ink);
 }
 
+.rd-root .rd-chip.is-active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper-2);
+}
+
 .rd-root .rd-chip:hover {
   border-color: var(--blue);
   background: var(--blue);
@@ -1111,6 +1117,33 @@
 .rd-storecard:hover {
   transform: translateY(-2px);
   border-color: var(--line-strong);
+}
+
+/* Fotos reales: el recorte no deforma la imagen. */
+.rd-storelogo img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.rd-product .rd-product-media {
+  overflow: hidden;
+}
+
+.rd-product .rd-product-media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rd-product-body h3 a {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .rd-storelogo {

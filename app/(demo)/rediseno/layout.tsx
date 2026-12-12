@@ -8,7 +8,7 @@ import './redesign-panels.css';
 export const metadata: Metadata = {
   title: 'UMANTAI · El Mapa del Barrio',
   description:
-    'Rediseño completo de UMANTAI: buscar en el barrio, comprar, pagar y recoger. Demo con datos simulados.',
+    'Rediseño de UMANTAI: tiendas y productos reales del barrio. Busca, paga por Yape o Plin y recoge en la tienda.',
   robots: { index: false, follow: false },
 };
 

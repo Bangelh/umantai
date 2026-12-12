@@ -589,7 +589,7 @@ export function SearchForm({ initial = '', compact = false }: { initial?: string
   return (
     <form
       className={compact ? 'rd-search is-compact' : 'rd-search'}
-      action="/rediseno/buscar"
+      action="/"
       method="get"
       role="search"
     >
@@ -646,18 +646,17 @@ export function Money({ value, className }: { value: number; className?: string 
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { cartCount, profile, ready } = useDemo();
   const { t } = useLang();
 
   if (isBare(pathname)) return <>{children}</>;
 
   const navLinks = [
     { href: '/rediseno', label: t('El barrio'), active: pathname === '/rediseno' },
-    { href: '/rediseno/buscar', label: t('Buscar'), active: pathname.startsWith('/rediseno/buscar') },
+    { href: '/', label: t('Buscar'), active: pathname === '/' },
     {
-      href: '/rediseno/reclamaciones',
+      href: '/libro-de-reclamaciones',
       label: t('Reclamaciones'),
-      active: pathname.startsWith('/rediseno/reclamaciones'),
+      active: pathname.startsWith('/libro-de-reclamaciones'),
     },
   ];
 
@@ -665,7 +664,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="rd-root">
       <div className="rd-ribbon">
         <span>{t('Rediseño · El Mapa del Barrio')}</span>
-        <span className="rd-ribbon-note">{t('Tiendas reales · pedidos simulados.')}</span>
+        <span className="rd-ribbon-note">{t('Catálogo real · Lima, Perú')}</span>
       </div>
 
       <header className="rd-header">
@@ -694,9 +693,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             <details className="rd-menu">
               <summary className="rd-nav-link">{t('Paneles')}</summary>
               <div className="rd-menu-panel">
-                <Link href="/rediseno/negocio">{t('Panel del comercio')}</Link>
-                <Link href="/rediseno/admin">{t('Panel de plataforma')}</Link>
-                <Link href="/rediseno/kiosco">{t('Kiosco de retiro')}</Link>
+                <Link href="/negocio">{t('Panel del comercio')}</Link>
+                <Link href="/admin">{t('Panel de plataforma')}</Link>
+                <Link href="/kiosk">{t('Kiosco de retiro')}</Link>
               </div>
             </details>
           </nav>
@@ -707,21 +706,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           <div className="rd-header-actions">
             <LangToggle />
-            <Link
-              href="/rediseno/carrito"
-              id="cart-target"
-              className="rd-cartbtn"
-              aria-label={t('Carrito')}
-            >
+            <Link href="/cart" id="cart-target" className="rd-cartbtn" aria-label={t('Carrito')}>
               <ShoppingBag size={18} aria-hidden="true" />
               <span>{t('Carrito')}</span>
-              {ready && cartCount > 0 && <b className="rd-cartcount">{cartCount}</b>}
             </Link>
-            <Link href={profile ? '/rediseno/cuenta' : '/rediseno/ingresar'} className="rd-accountbtn">
+            <Link href="/cuenta" className="rd-accountbtn">
               <UserRound size={18} aria-hidden="true" />
-              <span>{profile ? profile.name.split(' ')[0] : t('Entrar')}</span>
+              <span>{t('Mi cuenta')}</span>
             </Link>
-            <Link href="/rediseno/vender" className="rd-btn rd-btn-ink rd-header-cta">
+            <Link href="/vender" className="rd-btn rd-btn-ink rd-header-cta">
               {t('Vender')}
             </Link>
           </div>
@@ -742,35 +735,33 @@ export function AppShell({ children }: { children: ReactNode }) {
                 'Comprar en la tienda de tu barrio, pagar por Yape o Plin y recoger el mismo día.',
               )}
             </p>
-            <p className="rd-footer-demo">
-              {t('Maqueta de rediseño. Ningún pedido se envía a una tienda real.')}
-            </p>
+
             <LangToggle />
           </div>
           <div>
             <p className="rd-footer-title">{t('Comprar')}</p>
             <Link href="/rediseno">{t('El barrio')}</Link>
-            <Link href="/rediseno/buscar">{t('Buscar productos')}</Link>
-            <Link href="/rediseno/carrito">{t('Carrito')}</Link>
-            <Link href="/rediseno/cuenta">{t('Mi cuenta')}</Link>
+            <Link href="/">{t('Buscar productos')}</Link>
+            <Link href="/cart">{t('Carrito')}</Link>
+            <Link href="/cuenta">{t('Mi cuenta')}</Link>
           </div>
           <div>
             <p className="rd-footer-title">{t('Comercios')}</p>
-            <Link href="/rediseno/vender">{t('Vender en UMANTAI')}</Link>
-            <Link href="/rediseno/vender#planes">{t('Planes')}</Link>
-            <Link href="/rediseno/negocio">{t('Panel del comercio')}</Link>
-            <Link href="/rediseno/admin">{t('Panel de plataforma')}</Link>
+            <Link href="/vender">{t('Vender en UMANTAI')}</Link>
+            <Link href="/vender">{t('Planes')}</Link>
+            <Link href="/negocio">{t('Panel del comercio')}</Link>
+            <Link href="/admin">{t('Panel de plataforma')}</Link>
           </div>
           <div>
             <p className="rd-footer-title">{t('Ayuda')}</p>
-            <Link href="/rediseno/reclamaciones">{t('Libro de reclamaciones')}</Link>
-            <Link href="/rediseno/contacto">{t('Contacto')}</Link>
-            <Link href="/rediseno/kiosco">{t('Kiosco de retiro')}</Link>
-            <Link href="/rediseno/mapa">{t('Recorrido guiado')}</Link>
+            <Link href="/libro-de-reclamaciones">{t('Libro de reclamaciones')}</Link>
+            <Link href="/contacto">{t('Contacto')}</Link>
+            <Link href="/kiosk">{t('Kiosco de retiro')}</Link>
+            <Link href="/legal/privacidad">{t('Privacidad')}</Link>
           </div>
         </div>
         <div className="rd-footer-base">
-          <span>{t('© 2026 UMANTAI · Demo de rediseño')}</span>
+          <span>{t('© 2026 UMANTAI')}</span>
           <span>{t('Lima, Perú · Precios en soles')}</span>
         </div>
       </footer>
@@ -780,15 +771,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           <MapPin size={19} aria-hidden="true" />
           <span>{t('Barrio')}</span>
         </Link>
-        <Link href="/rediseno/buscar" className={pathname.startsWith('/rediseno/buscar') ? 'is-active' : ''}>
+        <Link href="/" className={pathname === '/' ? 'is-active' : ''}>
           <Search size={19} aria-hidden="true" />
           <span>{t('Buscar')}</span>
         </Link>
-        <Link href="/rediseno/carrito" className={pathname.startsWith('/rediseno/carrito') ? 'is-active' : ''}>
+        <Link href="/cart" className={pathname.startsWith('/cart') ? 'is-active' : ''}>
           <ShoppingBag size={19} aria-hidden="true" />
-          <span>{t('Carrito')}{ready && cartCount > 0 ? ` · ${cartCount}` : ''}</span>
+          <span>{t('Carrito')}</span>
         </Link>
-        <Link href="/rediseno/cuenta" className={pathname.startsWith('/rediseno/cuenta') ? 'is-active' : ''}>
+        <Link href="/cuenta" className={pathname.startsWith('/cuenta') ? 'is-active' : ''}>
           <UserRound size={19} aria-hidden="true" />
           <span>{t('Cuenta')}</span>
         </Link>
