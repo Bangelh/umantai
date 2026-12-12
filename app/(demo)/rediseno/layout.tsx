@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { LangProvider } from './i18n';
-import { AppShell, DemoProvider } from './ui';
+import { AppShell } from './shell';
 import './redesign.css';
 import './redesign-shop.css';
 import './redesign-panels.css';
@@ -15,9 +15,7 @@ export const metadata: Metadata = {
 export default function RedisenoLayout({ children }: { children: React.ReactNode }) {
   return (
     <LangProvider>
-      <DemoProvider>
-        <AppShell>{children}</AppShell>
-      </DemoProvider>
+      <AppShell>{children}</AppShell>
     </LangProvider>
   );
 }
