@@ -843,3 +843,46 @@
     animation: none !important;
   }
 }
+
+/* Selector del caso de comercio: una tienda o varias. */
+.rec-mode {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.rec-mode button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--rec-line);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--rec-ink-soft);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rec-mode button.is-active {
+  border-color: var(--rec-ink);
+  background: var(--rec-ink);
+  color: var(--rec-paper-2);
+}
+
+/* En celular las tres pestañas deben entrar sin deslizar. */
+@media (max-width: 520px) {
+  .rec-roles {
+    gap: 6px;
+  }
+
+  .rec-roles button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 9px 10px;
+  }
+
+  .rec-roles button small {
+    font-size: 10px;
+  }
+}
