@@ -666,7 +666,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="rd-ribbon">
         <span>{t('Rediseño · El Mapa del Barrio')}</span>
         <span className="rd-ribbon-note">{t('Tiendas reales · pedidos simulados.')}</span>
-        <Link href="/rediseno/mapa">{t('Ver el recorrido guiado →')}</Link>
       </div>
 
       <header className="rd-header">

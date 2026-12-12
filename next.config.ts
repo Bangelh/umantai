@@ -46,6 +46,9 @@ const nextConfig: NextConfig = {
     return [
       { source: '/rediseño', destination: '/rediseno', permanent: false },
       { source: '/redise%C3%B1o', destination: '/rediseno', permanent: false },
+      // El recorrido guiado se retiró: queda sólo la portada del rediseño.
+      { source: '/rediseno/mapa', destination: '/rediseno', permanent: false },
+      { source: '/rediseno/vitrina', destination: '/rediseno', permanent: false },
     ];
   },
 
