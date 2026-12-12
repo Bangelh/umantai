@@ -82,6 +82,8 @@ export default async function StoreProductPage({ params }: PageProps) {
           <img
             src={product.imageUrl}
             alt={product.name}
+            fetchPriority="high"
+            decoding="async"
             className="h-24 w-24 shrink-0 rounded-2xl border border-border object-cover sm:h-28 sm:w-28"
           />
         )}

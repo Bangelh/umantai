@@ -3,21 +3,19 @@
 /**
  * components/ui/Reveal.tsx — entrada sutil al entrar en viewport.
  *
- * Adaptado del patrón `AnimatedGroup` de Motion Primitives, recortado a lo que
- * UMANTAI necesita: un solo gesto (opacidad + 12 px de desplazamiento) y nada
- * más. Se anima `transform`/`opacity`, nunca `height` ni `top`.
+ * Antes usaba `motion/react`: ese paquete pesaba 47 KB (gzip) en TODAS las
+ * páginas públicas, aunque solo se usara para mover 12 px. Ahora el movimiento
+ * es CSS y la detección de pantalla es un `IntersectionObserver` nativo, así
+ * que el navegador no descarga ninguna librería de animación.
  *
- * Reglas:
- *   · Con `prefers-reduced-motion`, el contenido se renderiza visible desde el
- *     primer frame (sin animación y sin `opacity: 0` que dependa de JS).
- *   · `once` evita que la página "parpadee" cada vez que se vuelve a hacer
- *     scroll sobre la misma sección.
+ * Reglas (se mantienen las de antes):
+ *   · Con `prefers-reduced-motion`, el contenido se ve desde el primer frame.
+ *   · Sin JavaScript, el contenido también se ve (regla `@media (scripting)` en
+ *     globals.css): nunca queda una sección invisible por un fallo de JS.
+ *   · `once`: la sección no vuelve a animarse al subir y bajar.
  *   · El retardo se acota para que una lista larga no tarde en aparecer.
  */
-import { motion, useReducedMotion } from 'motion/react';
-import type { ReactNode } from 'react';
-
-const EASE = [0.22, 1, 0.36, 1] as const;
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 export function Reveal({
   children,
@@ -30,19 +28,52 @@ export function Reveal({
   y?: number;
   className?: string;
 }) {
-  const reduced = useReducedMotion();
+  const nodeRef = useRef<HTMLDivElement | null>(null);
+  const [shown, setShown] = useState(false);
 
-  if (reduced) return <div className={className}>{children}</div>;
+  useEffect(() => {
+    const node = nodeRef.current;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!node || reduced || typeof IntersectionObserver === 'undefined') {
+      setShown(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShown(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '0px 0px -48px 0px' },
+    );
+    observer.observe(node);
+
+    // Red de seguridad: si el observador no avisa (pestaña en segundo plano,
+    // navegador sin soporte correcto), el contenido aparece igual.
+    const timer = window.setTimeout(() => setShown(true), 2500);
+
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, []);
+
+  const style = {
+    '--reveal-y': `${y}px`,
+    '--reveal-delay': `${Math.min(delay, 0.24)}s`,
+  } as CSSProperties;
 
   return (
-    <motion.div
+    <div
+      ref={nodeRef}
+      data-reveal={shown ? 'in' : 'pending'}
+      style={style}
       className={className}
-      initial={{ opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '0px 0px -48px 0px' }}
-      transition={{ duration: 0.45, delay: Math.min(delay, 0.24), ease: EASE }}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }
