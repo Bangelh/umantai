@@ -46,6 +46,14 @@ interface MasterHit {
   imageUrl: string | null;
 }
 
+/** Lo que el comerciante está editando de un producto en este momento. */
+interface ProductDraft {
+  name: string;
+  price: string;
+  stock: string;
+  variants: Record<string, { price: string; stock: string }>;
+}
+
 function buildVariants(axes: string): VariantDraft[] {
   try {
     const schema = parseVariantAxesInput(axes);
@@ -57,6 +65,40 @@ function buildVariants(axes: string): VariantDraft[] {
   } catch {
     return [];
   }
+}
+
+/** Copia lo guardado en el servidor para comparar y saber si hay cambios. */
+function draftFromProduct(product: MerchantProduct): ProductDraft {
+  return {
+    name: product.name,
+    price: centsToInput(product.priceCents),
+    stock: String(product.available),
+    variants: Object.fromEntries(
+      product.variants.map((variant) => [
+        variant.id,
+        { price: centsToInput(variant.priceCents), stock: String(variant.available) },
+      ]),
+    ),
+  };
+}
+
+function hasChanges(product: MerchantProduct, draft: ProductDraft): boolean {
+  const base = draftFromProduct(product);
+  if (draft.name !== base.name || draft.price !== base.price) return true;
+  if (product.variants.length === 0 && draft.stock !== base.stock) return true;
+  return product.variants.some((variant) => {
+    const current = draft.variants[variant.id];
+    const saved = base.variants[variant.id];
+    return !current || current.price !== saved.price || current.stock !== saved.stock;
+  });
+}
+
+/** Texto a entero 0 o más; null si no es válido. */
+function readStock(value: string): number | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const number = Math.floor(Number(trimmed));
+  return Number.isInteger(number) && number >= 0 ? number : null;
 }
 
 export function MerchantCatalog({
@@ -88,23 +130,13 @@ export function MerchantCatalog({
   const [variantDrafts, setVariantDrafts] = useState<VariantDraft[]>([]);
 
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editPrice, setEditPrice] = useState('');
-  const [editName, setEditName] = useState('');
-  const [stockProductId, setStockProductId] = useState<string | null>(null);
-  const [stockVariantKey, setStockVariantKey] = useState('');
-  const [stockMode, setStockMode] = useState<'in' | 'out'>('in');
-  const [stockQty, setStockQty] = useState('');
+  const [drafts, setDrafts] = useState<Record<string, ProductDraft>>({});
   const [variantProductId, setVariantProductId] = useState<string | null>(null);
   const [variantValues, setVariantValues] = useState<Record<string, string>>({});
   const [variantPrice, setVariantPrice] = useState('');
   const [variantStock, setVariantStock] = useState('0');
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [variantEdit, setVariantEdit] = useState<{
-    variantId: string;
-    sku: string;
-    price: string;
-  } | null>(null);
 
   const fileInputs = useRef<Record<string, HTMLInputElement | null>>({});
   const createGalleryInput = useRef<HTMLInputElement | null>(null);
@@ -197,12 +229,12 @@ export function MerchantCatalog({
   };
 
   const generateVariants = () => {
-    const drafts = buildVariants(axes);
-    if (drafts.length === 0) {
+    const draftsToCreate = buildVariants(axes);
+    if (draftsToCreate.length === 0) {
       toast.error(t('merchant.axesExampleError'));
       return;
     }
-    setVariantDrafts(drafts);
+    setVariantDrafts(draftsToCreate);
   };
 
   const submit = async (event: React.FormEvent) => {
@@ -265,22 +297,127 @@ export function MerchantCatalog({
     }
   };
 
-  const patchProduct = async (
-    productId: string,
-    body: Record<string, unknown>,
-    success: string,
-  ) => {
+  /** Envía un cambio y convierte la respuesta en un error legible. */
+  const send = async (path: string, method: 'PATCH' | 'POST', body: Record<string, unknown>) => {
+    const response = await fetch(path, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+    if (!response.ok) throw new Error(payload?.error ?? t('merchant.saveFailed'));
+    return payload;
+  };
+
+  const productPath = (productId: string) =>
+    `/api/merchant/stores/${storeId}/products/${productId}`;
+
+  const setVisibility = async (product: MerchantProduct) => {
     setBusy(true);
     try {
-      const response = await fetch(`/api/merchant/stores/${storeId}/products/${productId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
-      if (!response.ok) throw new Error(payload?.error ?? t('merchant.saveFailed'));
-      toast.success(success);
-      setEditingId(null);
+      await send(productPath(product.id), 'PATCH', { visible: !product.visible });
+      toast.success(product.visible ? t('merchant.productHidden') : t('merchant.productPublished'));
+      router.refresh();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t('merchant.saveFailed'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /**
+   * Un solo botón guarda todo lo que cambió: nombre, precio, stock y variantes.
+   * El stock se manda como diferencia contra lo que había en el servidor.
+   */
+  const saveProductChanges = async (product: MerchantProduct) => {
+    const draft = drafts[product.id];
+    if (!draft) return;
+    const base = draftFromProduct(product);
+
+    const nextName = draft.name.trim();
+    if (!nextName) {
+      toast.error(t('merchant.nameRequired'));
+      return;
+    }
+
+    let nextPriceCents: number | null = null;
+    if (draft.price !== base.price) {
+      nextPriceCents = parseMoneyInputToCents(draft.price);
+      if (nextPriceCents === null) {
+        toast.error(t('merchant.invalidPrice'));
+        return;
+      }
+    }
+
+    let nextProductStock: number | null = null;
+    if (product.variants.length === 0 && draft.stock !== base.stock) {
+      nextProductStock = readStock(draft.stock);
+      if (nextProductStock === null) {
+        toast.error(t('merchant.stockInvalid'));
+        return;
+      }
+    }
+
+    const variantChanges: { variant: CatalogVariant; priceCents?: number; delta: number }[] = [];
+    for (const variant of product.variants) {
+      const current = draft.variants[variant.id];
+      if (!current) continue;
+      let variantPriceCents: number | undefined;
+      if (current.price !== centsToInput(variant.priceCents)) {
+        const parsed = parseMoneyInputToCents(current.price);
+        if (parsed === null) {
+          toast.error(t('merchant.invalidPrice'));
+          return;
+        }
+        variantPriceCents = parsed;
+      }
+      let delta = 0;
+      if (current.stock !== String(variant.available)) {
+        const next = readStock(current.stock);
+        if (next === null) {
+          toast.error(t('merchant.stockInvalid'));
+          return;
+        }
+        delta = next - variant.available;
+      }
+      if (variantPriceCents !== undefined || delta !== 0) {
+        variantChanges.push({ variant, priceCents: variantPriceCents, delta });
+      }
+    }
+
+    setBusy(true);
+    try {
+      if (nextName !== base.name || nextPriceCents !== null) {
+        await send(productPath(product.id), 'PATCH', {
+          name: nextName,
+          ...(nextPriceCents !== null ? { priceCents: nextPriceCents } : {}),
+        });
+      }
+      if (nextProductStock !== null) {
+        await send(`/api/merchant/stores/${storeId}/inventory`, 'POST', {
+          productId: product.id,
+          variantKey: '',
+          delta: nextProductStock - product.available,
+          reason: t('merchant.stockAdjustReason'),
+        });
+      }
+      for (const change of variantChanges) {
+        if (change.priceCents !== undefined) {
+          await send(`${productPath(product.id)}/variants/${change.variant.id}`, 'PATCH', {
+            priceCents: change.priceCents,
+          });
+        }
+        if (change.delta !== 0) {
+          await send(`/api/merchant/stores/${storeId}/inventory`, 'POST', {
+            productId: product.id,
+            variantKey: change.variant.variantKey,
+            delta: change.delta,
+            reason: t('merchant.stockAdjustReason'),
+          });
+        }
+      }
+      toast.success(t('merchant.changesSaved'));
+      closeEditor(product.id);
       router.refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t('merchant.saveFailed'));
@@ -316,69 +453,86 @@ export function MerchantCatalog({
     }
   };
 
-  const patchVariant = async (
-    product: MerchantProduct,
+  const closeEditor = (productId: string) => {
+    setEditingId((current) => (current === productId ? null : current));
+    setDrafts((current) => {
+      const next = { ...current };
+      delete next[productId];
+      return next;
+    });
+    setVariantProductId((current) => (current === productId ? null : current));
+    setVariantValues({});
+    setVariantPrice('');
+    setVariantStock('0');
+  };
+
+  const openEditor = (product: MerchantProduct) => {
+    if (editingId === product.id) {
+      closeEditor(product.id);
+      return;
+    }
+    setEditingId(product.id);
+    setDrafts({ [product.id]: draftFromProduct(product) });
+    setVariantProductId(product.id);
+    setVariantValues({});
+    setVariantPrice('');
+    setVariantStock('0');
+  };
+
+  const updateDraft = (productId: string, patch: Partial<ProductDraft>) => {
+    setDrafts((current) => {
+      const draft = current[productId];
+      if (!draft) return current;
+      return { ...current, [productId]: { ...draft, ...patch } };
+    });
+  };
+
+  const updateVariantDraft = (
+    productId: string,
     variantId: string,
-    body: Record<string, unknown>,
+    patch: Partial<{ price: string; stock: string }>,
   ) => {
+    setDrafts((current) => {
+      const draft = current[productId];
+      if (!draft) return current;
+      const variant = draft.variants[variantId] ?? { price: '', stock: '0' };
+      return {
+        ...current,
+        [productId]: {
+          ...draft,
+          variants: { ...draft.variants, [variantId]: { ...variant, ...patch } },
+        },
+      };
+    });
+  };
+
+  const stepStock = (productId: string, step: number) => {
+    const draft = drafts[productId];
+    if (!draft) return;
+    const current = readStock(draft.stock) ?? 0;
+    updateDraft(productId, { stock: String(Math.max(0, current + step)) });
+  };
+
+  const stepVariantStock = (productId: string, variantId: string, step: number) => {
+    const draft = drafts[productId];
+    if (!draft) return;
+    const current = readStock(draft.variants[variantId]?.stock ?? '') ?? 0;
+    updateVariantDraft(productId, variantId, { stock: String(Math.max(0, current + step)) });
+  };
+
+  const archiveVariant = async (product: MerchantProduct, variant: CatalogVariant) => {
+    if (!window.confirm(t('merchant.removeVariantConfirm'))) return;
     setBusy(true);
     try {
-      const response = await fetch(
-        `/api/merchant/stores/${storeId}/products/${product.id}/variants/${variantId}`,
-        {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        },
-      );
-      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
-      if (!response.ok) throw new Error(payload?.error ?? t('merchant.saveVariantFailed'));
+      await send(`${productPath(product.id)}/variants/${variant.id}`, 'PATCH', {
+        archived: true,
+        active: false,
+      });
       toast.success(t('merchant.variantUpdated'));
-      setVariantEdit(null);
+      closeEditor(product.id);
       router.refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t('merchant.saveVariantFailed'));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const archiveVariant = (product: MerchantProduct, variant: CatalogVariant) => {
-    if (!window.confirm(t('merchant.archiveVariantConfirm'))) return;
-    void patchVariant(product, variant.id, { archived: true, active: false });
-  };
-
-
-
-  const adjustStock = async (product: MerchantProduct) => {
-    const quantity = Math.floor(Number(stockQty));
-    if (!Number.isInteger(quantity) || quantity <= 0) {
-      toast.error(t('merchant.stockQuantityInvalid'));
-      return;
-    }
-    // Ingreso suma; merma resta. El comerciante escribe siempre una cantidad
-    // positiva y elige qué pasó, sin pensar en signos ni deltas.
-    const delta = stockMode === 'in' ? quantity : -quantity;
-    setBusy(true);
-    try {
-      const response = await fetch(`/api/merchant/stores/${storeId}/inventory`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          productId: product.id,
-          variantKey: stockVariantKey,
-          delta,
-          reason: stockMode === 'in' ? t('merchant.stockInReason') : t('merchant.stockOutReason'),
-        }),
-      });
-      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
-      if (!response.ok) throw new Error(payload?.error ?? t('merchant.adjustStockFailed'));
-      toast.success(t('merchant.stockUpdated'));
-      setStockProductId(null);
-      setStockQty('');
-      router.refresh();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('merchant.adjustStockFailed'));
     } finally {
       setBusy(false);
     }
@@ -392,9 +546,9 @@ export function MerchantCatalog({
   };
 
   const addVariant = async (product: MerchantProduct) => {
-    const axes = variantAxesFor(product);
+    const axesNames = variantAxesFor(product);
     const optionValues: Record<string, string> = {};
-    if (axes.length === 0) {
+    if (axesNames.length === 0) {
       const value = (variantValues.__value ?? '').trim();
       if (!value) {
         toast.error(t('merchant.variantValueRequired'));
@@ -402,7 +556,7 @@ export function MerchantCatalog({
       }
       optionValues['Opción'] = value;
     } else {
-      for (const axis of axes) {
+      for (const axis of axesNames) {
         const value = (variantValues[axis] ?? '').trim();
         if (!value) {
           toast.error(t('merchant.variantValueRequired'));
@@ -413,25 +567,13 @@ export function MerchantCatalog({
     }
     setBusy(true);
     try {
-      const response = await fetch(
-        `/api/merchant/stores/${storeId}/products/${product.id}/variants`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            optionValues,
-            priceCents: parseMoneyInputToCents(variantPrice),
-            initialStock: Math.max(0, Math.floor(Number(variantStock) || 0)),
-          }),
-        },
-      );
-      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
-      if (!response.ok) throw new Error(payload?.error ?? t('merchant.addVariantFailed'));
+      await send(`${productPath(product.id)}/variants`, 'POST', {
+        optionValues,
+        priceCents: parseMoneyInputToCents(variantPrice),
+        initialStock: Math.max(0, Math.floor(Number(variantStock) || 0)),
+      });
       toast.success(t('merchant.variantAdded'));
-      setVariantProductId(null);
-      setVariantValues({});
-      setVariantPrice('');
-      setVariantStock('0');
+      closeEditor(product.id);
       router.refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t('merchant.addVariantFailed'));
@@ -739,24 +881,52 @@ export function MerchantCatalog({
         <ul className="mt-3 space-y-2">
           {filtered.map((product) => {
             const isEditing = editingId === product.id;
+            const draft = drafts[product.id];
+            const dirty = draft ? hasChanges(product, draft) : false;
+            const axes = isEditing ? variantAxesFor(product) : [];
             return (
               <li
                 key={product.id}
                 className="surface-card p-3 transition-colors hover:border-border-strong sm:p-4"
               >
-                <div className="flex items-start gap-3 sm:gap-4">
-                  {product.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- imagen del comercio
-                    <img
-                      src={product.imageUrl}
-                      alt=""
-                      className="h-14 w-14 shrink-0 rounded-xl border border-border object-cover"
+                <div className="flex gap-3 sm:gap-4">
+                  {/* Foto con el botón a la vista, siempre debajo de la imagen. */}
+                  <div className="w-[76px] shrink-0 sm:w-[88px]">
+                    {product.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- imagen del comercio
+                      <img
+                        src={product.imageUrl}
+                        alt=""
+                        className="h-[76px] w-full rounded-xl border border-border object-cover sm:h-[88px]"
+                      />
+                    ) : (
+                      <div className="flex h-[76px] w-full items-center justify-center rounded-xl border border-border bg-surface-raised text-base font-semibold text-tertiary sm:h-[88px]">
+                        {product.name.slice(0, 1).toUpperCase()}
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => fileInputs.current[product.id]?.click()}
+                      className="mt-2 h-8 w-full rounded-lg border border-border-strong bg-background px-1 text-[10px] font-medium leading-tight text-secondary transition-colors hover:bg-surface-raised disabled:opacity-50"
+                    >
+                      {t('merchant.changePhoto')}
+                    </button>
+                    <input
+                      ref={(element) => {
+                        fileInputs.current[product.id] = element;
+                      }}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      aria-label={t('merchant.changePhoto')}
+                      className="hidden"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (file) void importProductImage(product, file);
+                        event.target.value = '';
+                      }}
                     />
-                  ) : (
-                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-raised text-base font-semibold text-tertiary">
-                      {product.name.slice(0, 1).toUpperCase()}
-                    </div>
-                  )}
+                  </div>
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -766,11 +936,6 @@ export function MerchantCatalog({
                       {!product.visible && (
                         <span className="rounded-full border border-border bg-surface-raised px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted">
                           {t('merchant.hiddenBadge')}
-                        </span>
-                      )}
-                      {product.variants.length > 0 && (
-                        <span className="rounded-full border border-border bg-surface-raised px-2 py-0.5 text-[10px] font-medium text-tertiary">
-                          {t('merchant.variantsCount', { count: product.variants.length })}
                         </span>
                       )}
                     </div>
@@ -788,253 +953,192 @@ export function MerchantCatalog({
                       >
                         {t('merchant.availableShort', { count: product.available })}
                       </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="font-mono">/{product.slug}</span>
+                      {product.variants.length > 0 && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>{t('merchant.variantsCount', { count: product.variants.length })}</span>
+                        </>
+                      )}
                     </div>
-                    {product.variants.length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-tertiary">
-                        {product.variants.map((variant) => (
-                          <span
-                            key={variant.id}
-                            className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-raised/60 px-2 py-0.5 font-mono"
-                          >
-                            {Object.values(variant.optionValues).join('/')} · {variant.sku} · {variant.available}
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setVariantEdit({
-                                  variantId: variant.id,
-                                  sku: variant.sku,
-                                  price: centsToInput(variant.priceCents),
-                                })
-                              }
-                              className="text-[10px] text-secondary underline underline-offset-2"
-                            >
-                              {t('merchant.edit')}
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => archiveVariant(product, variant)}
-                              className="text-[10px] text-destructive/80 disabled:opacity-50"
-                            >
-                              {t('merchant.archive')}
-                            </button>
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openEditor(product)}
+                        className={
+                          isEditing
+                            ? 'inline-flex h-10 items-center rounded-full border border-border-strong px-4 text-sm font-medium transition-colors hover:bg-surface-raised'
+                            : 'inline-flex h-10 items-center rounded-full bg-brand px-4 text-sm font-semibold text-background transition-opacity hover:opacity-90'
+                        }
+                      >
+                        {isEditing ? t('merchant.close') : t('merchant.editProduct')}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void setVisibility(product)}
+                        className="inline-flex h-10 items-center rounded-full border border-border-strong px-4 text-sm font-medium transition-colors hover:bg-surface-raised disabled:opacity-50"
+                      >
+                        {product.visible ? t('merchant.unpublish') : t('merchant.publish')}
+                      </button>
+                    </div>
                   </div>
-
                 </div>
 
-                {/* Acciones grandes y con borde: se usan desde el celular. */}
-                <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingId(isEditing ? null : product.id);
-                      setEditName(product.name);
-                      setEditPrice(centsToInput(product.priceCents));
-                      setStockProductId(null);
-                      setVariantProductId(null);
-                    }}
-                    className="inline-flex h-9 items-center rounded-full border border-border-strong px-3 text-xs font-medium transition-colors hover:bg-surface-raised"
-                  >
-                    {isEditing ? t('merchant.close') : t('merchant.edit')}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void patchProduct(product.id, { visible: !product.visible }, product.visible ? t('merchant.productHidden') : t('merchant.productPublished'))}
-                    className="inline-flex h-9 items-center rounded-full border border-border-strong px-3 text-xs font-medium transition-colors hover:bg-surface-raised disabled:opacity-50"
-                  >
-                    {product.visible ? t('merchant.unpublish') : t('merchant.publish')}
-                  </button>
-                </div>
-
-                {isEditing && (
-                  <div className="mt-3 rounded-2xl border border-border bg-surface-raised/40 p-3">
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      <label className="text-xs text-tertiary">
+                {isEditing && draft && (
+                  <div className="mt-3 rounded-2xl border border-border bg-surface-raised/40 p-3 sm:p-4">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="text-xs text-tertiary sm:col-span-2">
                         {t('merchant.name')}
-                        <input value={editName} onChange={(event) => setEditName(event.target.value)} className="mt-1 h-9 w-full rounded-lg border border-border-strong bg-background px-2 text-sm" />
+                        <input
+                          value={draft.name}
+                          onChange={(event) => updateDraft(product.id, { name: event.target.value })}
+                          maxLength={160}
+                          className="mt-1 h-11 w-full rounded-xl border border-border-strong bg-background px-3 text-sm"
+                        />
                       </label>
                       <label className="text-xs text-tertiary">
                         {t('merchant.pricePEN')}
-                        <input value={editPrice} onChange={(event) => setEditPrice(event.target.value)} inputMode="decimal" className="mt-1 h-9 w-full rounded-lg border border-border-strong bg-background px-2 text-sm" />
+                        <input
+                          value={draft.price}
+                          onChange={(event) => updateDraft(product.id, { price: event.target.value })}
+                          inputMode="decimal"
+                          className="mt-1 h-11 w-full rounded-xl border border-border-strong bg-background px-3 text-sm"
+                        />
                       </label>
-                    </div>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void patchProduct(
-                            product.id,
-                            {
-                              name: editName.trim() || undefined,
-                              priceCents: parseMoneyInputToCents(editPrice) ?? 0,
-                            },
-                            t('merchant.productUpdated'),
-                          )
-                        }
-                        disabled={busy}
-                        className="inline-flex h-9 items-center rounded-full bg-brand px-3 text-xs font-semibold text-background transition-opacity hover:opacity-90 disabled:opacity-50"
-                      >
-                        {t('merchant.saveChanges')}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setStockProductId(stockProductId === product.id ? null : product.id);
-                          setStockQty('');
-                          setStockMode('in');
-                        }}
-                        className="inline-flex h-9 items-center rounded-full border border-border-strong px-3 text-xs font-medium transition-colors hover:bg-surface-raised"
-                      >
-                        {t('merchant.adjustStock')}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setVariantProductId(variantProductId === product.id ? null : product.id);
-                          setVariantValues({});
-                          setVariantPrice('');
-                          setVariantStock('0');
-                        }}
-                        className="inline-flex h-9 items-center rounded-full border border-border-strong px-3 text-xs font-medium transition-colors hover:bg-surface-raised"
-                      >
-                        {t('merchant.addVariant')}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => fileInputs.current[product.id]?.click()}
-                        className="inline-flex h-9 items-center rounded-full border border-border-strong px-3 text-xs font-medium transition-colors hover:bg-surface-raised"
-                      >
-                        {t('merchant.uploadImage')}
-                      </button>
-                      <input
-                        ref={(element) => { fileInputs.current[product.id] = element; }}
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        className="hidden"
-                        onChange={(event) => {
-                          const file = event.target.files?.[0];
-                          if (file) void importProductImage(product, file);
-                          event.target.value = '';
-                        }}
-                      />
+
+                      {product.variants.length === 0 && (
+                        <div className="text-xs text-tertiary">
+                          <span>{t('merchant.stockCurrent')}</span>
+                          <div className="mt-1 flex items-center gap-2">
+                            <button
+                              type="button"
+                              aria-label={t('merchant.decreaseStock')}
+                              onClick={() => stepStock(product.id, -1)}
+                              className="h-11 w-11 shrink-0 rounded-xl border border-border-strong bg-background text-lg font-semibold leading-none text-secondary transition-colors hover:bg-surface-raised"
+                            >
+                              −
+                            </button>
+                            <input
+                              value={draft.stock}
+                              onChange={(event) => updateDraft(product.id, { stock: event.target.value })}
+                              inputMode="numeric"
+                              aria-label={t('merchant.stockCurrent')}
+                              className="h-11 w-20 rounded-xl border border-border-strong bg-background text-center text-base font-semibold tabular-nums"
+                            />
+                            <button
+                              type="button"
+                              aria-label={t('merchant.increaseStock')}
+                              onClick={() => stepStock(product.id, 1)}
+                              className="h-11 w-11 shrink-0 rounded-xl border border-border-strong bg-background text-lg font-semibold leading-none text-secondary transition-colors hover:bg-surface-raised"
+                            >
+                              +
+                            </button>
+                            <span>{t('merchant.stockUnits')}</span>
+                          </div>
+                        </div>
+                      )}
                     </div>
 
-                    {stockProductId === product.id && (
-                      <div className="mt-3 rounded-xl border border-border bg-background/60 p-3">
-                        <div className="flex flex-wrap items-end gap-2">
-                          <label className="text-xs text-tertiary">
-                            {t('merchant.variant')}
-                            <select value={stockVariantKey} onChange={(event) => setStockVariantKey(event.target.value)} className="mt-1 block h-9 rounded-lg border border-border-strong bg-background px-2 text-xs">
-                              {product.variants.length === 0 && <option value="">{t('merchant.noVariants')}</option>}
-                              {product.variants.map((variant) => (
-                                <option key={variant.id} value={variant.variantKey}>
-                                  {Object.values(variant.optionValues).join(' / ')} ({variant.sku})
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                          <div>
-                            <span className="text-xs text-tertiary">{t('merchant.stockMovement')}</span>
-                            <div className="mt-1 flex overflow-hidden rounded-lg border border-border-strong">
-                              <button
-                                type="button"
-                                aria-pressed={stockMode === 'in'}
-                                onClick={() => setStockMode('in')}
-                                className={`h-9 px-3 text-xs font-medium ${stockMode === 'in' ? 'bg-brand text-background' : 'bg-background text-secondary'}`}
+                    {product.variants.length > 0 && (
+                      <div className="mt-4">
+                        <p className="text-[11px] font-semibold uppercase tracking-[2px] text-muted">
+                          {t('merchant.variantsCount', { count: product.variants.length })}
+                        </p>
+                        <ul className="mt-2 space-y-2">
+                          {product.variants.map((variant) => {
+                            const variantDraft = draft.variants[variant.id];
+                            if (!variantDraft) return null;
+                            return (
+                              <li
+                                key={variant.id}
+                                className="rounded-xl border border-border bg-background/60 p-3"
                               >
-                                {t('merchant.stockIn')}
-                              </button>
-                              <button
-                                type="button"
-                                aria-pressed={stockMode === 'out'}
-                                onClick={() => setStockMode('out')}
-                                className={`h-9 px-3 text-xs font-medium ${stockMode === 'out' ? 'bg-brand text-background' : 'bg-background text-secondary'}`}
-                              >
-                                {t('merchant.stockOut')}
-                              </button>
-                            </div>
-                          </div>
-                          <label className="text-xs text-tertiary">
-                            {t('merchant.stockQty')}
-                            <input value={stockQty} onChange={(event) => setStockQty(event.target.value)} inputMode="numeric" className="mt-1 block h-9 w-24 rounded-lg border border-border-strong bg-background px-2 text-xs" />
-                          </label>
-                          <button type="button" disabled={busy} onClick={() => void adjustStock(product)} className="h-9 rounded-lg bg-brand px-3 text-xs font-semibold text-background disabled:opacity-50">
-                            {t('merchant.apply')}
-                          </button>
-                        </div>
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="text-sm font-medium text-primary">
+                                    {Object.values(variant.optionValues).join(' / ')}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => void archiveVariant(product, variant)}
+                                    className="inline-flex h-8 items-center rounded-full border border-destructive/40 px-3 text-xs font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
+                                  >
+                                    {t('merchant.removeVariant')}
+                                  </button>
+                                </div>
+                                <div className="mt-2 grid grid-cols-2 gap-2">
+                                  <label className="text-[11px] text-tertiary">
+                                    {t('merchant.pricePEN')}
+                                    <input
+                                      value={variantDraft.price}
+                                      onChange={(event) =>
+                                        updateVariantDraft(product.id, variant.id, {
+                                          price: event.target.value,
+                                        })
+                                      }
+                                      inputMode="decimal"
+                                      className="mt-1 h-11 w-full rounded-xl border border-border-strong bg-background px-3 text-sm"
+                                    />
+                                  </label>
+                                  <label className="text-[11px] text-tertiary">
+                                    {t('merchant.stockCurrent')}
+                                    <div className="mt-1 flex items-center gap-1">
+                                      <button
+                                        type="button"
+                                        aria-label={t('merchant.decreaseStock')}
+                                        onClick={() => stepVariantStock(product.id, variant.id, -1)}
+                                        className="h-11 w-9 shrink-0 rounded-xl border border-border-strong bg-background text-base font-semibold leading-none text-secondary transition-colors hover:bg-surface-raised"
+                                      >
+                                        −
+                                      </button>
+                                      <input
+                                        value={variantDraft.stock}
+                                        onChange={(event) =>
+                                          updateVariantDraft(product.id, variant.id, {
+                                            stock: event.target.value,
+                                          })
+                                        }
+                                        inputMode="numeric"
+                                        aria-label={t('merchant.stockCurrent')}
+                                        className="h-11 w-full min-w-0 rounded-xl border border-border-strong bg-background text-center text-sm font-semibold tabular-nums"
+                                      />
+                                      <button
+                                        type="button"
+                                        aria-label={t('merchant.increaseStock')}
+                                        onClick={() => stepVariantStock(product.id, variant.id, 1)}
+                                        className="h-11 w-9 shrink-0 rounded-xl border border-border-strong bg-background text-base font-semibold leading-none text-secondary transition-colors hover:bg-surface-raised"
+                                      >
+                                        +
+                                      </button>
+                                    </div>
+                                  </label>
+                                </div>
+                              </li>
+                            );
+                          })}
+                        </ul>
                       </div>
                     )}
 
-                    {variantEdit &&
-                      product.variants.some((variant) => variant.id === variantEdit.variantId) && (
-                        <div className="mt-3 flex flex-wrap items-end gap-2 rounded-xl border border-border bg-background/60 p-3">
-                          <label className="text-xs text-tertiary">
-                            {t('merchant.sku')}
-                            <input
-                              value={variantEdit.sku}
-                              onChange={(event) =>
-                                setVariantEdit({ ...variantEdit, sku: event.target.value })
-                              }
-                              className="mt-1 block h-9 w-40 rounded-lg border border-border-strong bg-background px-2 text-xs"
-                            />
-                          </label>
-                          <label className="text-xs text-tertiary">
-                            {t('merchant.priceOptionalBase')}
-                            <input
-                              value={variantEdit.price}
-                              onChange={(event) =>
-                                setVariantEdit({ ...variantEdit, price: event.target.value })
-                              }
-                              inputMode="decimal"
-                              className="mt-1 block h-9 w-28 rounded-lg border border-border-strong bg-background px-2 text-xs"
-                            />
-                          </label>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              void patchVariant(product, variantEdit.variantId, {
-                                sku: variantEdit.sku.trim(),
-                                priceCents: parseMoneyInputToCents(variantEdit.price),
-                              })
-                            }
-                            disabled={busy}
-                            className="inline-flex h-9 items-center rounded-full bg-brand px-3 text-xs font-semibold text-background transition-opacity hover:opacity-90 disabled:opacity-50"
-                          >
-                            {t('merchant.saveVariant')}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setVariantEdit(null)}
-                            className="inline-flex h-9 items-center rounded-full border border-border-strong px-3 text-xs font-medium transition-colors hover:bg-surface-raised"
-                          >
-                            {t('merchant.cancel')}
-                          </button>
-                        </div>
-                      )}
-
                     {variantProductId === product.id && (
-                      <div className="mt-3 rounded-xl border border-border bg-background/60 p-3">
-                        <div className="flex flex-wrap items-end gap-2">
-                          {variantAxesFor(product).length === 0 ? (
-                            <label className="text-xs text-tertiary">
+                      <div className="mt-4 rounded-xl border border-dashed border-border-strong p-3">
+                        <p className="text-xs font-semibold text-secondary">
+                          {t('merchant.addVariant')}
+                        </p>
+                        <div className="mt-2 flex flex-wrap items-end gap-2">
+                          {axes.length === 0 ? (
+                            <label className="min-w-40 flex-1 text-[11px] text-tertiary">
                               {t('merchant.variantValue')}
                               <input
                                 value={variantValues.__value ?? ''}
                                 onChange={(event) => setVariantValues({ __value: event.target.value })}
                                 placeholder={t('merchant.variantValuePlaceholder')}
-                                className="mt-1 block h-9 w-56 rounded-lg border border-border-strong bg-background px-2 text-xs"
+                                className="mt-1 h-11 w-full rounded-xl border border-border-strong bg-background px-3 text-sm"
                               />
                             </label>
                           ) : (
-                            variantAxesFor(product).map((axis) => (
-                              <label key={axis} className="text-xs text-tertiary">
+                            axes.map((axis) => (
+                              <label key={axis} className="min-w-32 flex-1 text-[11px] text-tertiary">
                                 {axis.charAt(0).toUpperCase() + axis.slice(1)}
                                 <input
                                   value={variantValues[axis] ?? ''}
@@ -1046,26 +1150,62 @@ export function MerchantCatalog({
                                       .find((item) => item.name === axis)
                                       ?.values.join(', ') || t('merchant.variantValuePlaceholder')
                                   }
-                                  className="mt-1 block h-9 w-32 rounded-lg border border-border-strong bg-background px-2 text-xs"
+                                  className="mt-1 h-11 w-full rounded-xl border border-border-strong bg-background px-3 text-sm"
                                 />
                               </label>
                             ))
                           )}
-                          <label className="text-xs text-tertiary">
-                            {t('merchant.priceOptional')}
-                            <input value={variantPrice} onChange={(event) => setVariantPrice(event.target.value)} inputMode="decimal" className="mt-1 block h-9 w-24 rounded-lg border border-border-strong bg-background px-2 text-xs" />
+                          <label className="text-[11px] text-tertiary">
+                            {t('merchant.pricePEN')}
+                            <input
+                              value={variantPrice}
+                              onChange={(event) => setVariantPrice(event.target.value)}
+                              inputMode="decimal"
+                              className="mt-1 block h-11 w-24 rounded-xl border border-border-strong bg-background px-3 text-sm"
+                            />
                           </label>
-                          <label className="text-xs text-tertiary">
+                          <label className="text-[11px] text-tertiary">
                             {t('merchant.stock')}
-                            <input value={variantStock} onChange={(event) => setVariantStock(event.target.value)} inputMode="numeric" className="mt-1 block h-9 w-20 rounded-lg border border-border-strong bg-background px-2 text-xs" />
+                            <input
+                              value={variantStock}
+                              onChange={(event) => setVariantStock(event.target.value)}
+                              inputMode="numeric"
+                              className="mt-1 block h-11 w-20 rounded-xl border border-border-strong bg-background px-3 text-sm"
+                            />
                           </label>
-                          <button type="button" disabled={busy} onClick={() => void addVariant(product)} className="h-9 rounded-lg bg-brand px-3 text-xs font-semibold text-background disabled:opacity-50">
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void addVariant(product)}
+                            className="h-11 rounded-xl bg-brand px-4 text-sm font-semibold text-background disabled:opacity-50"
+                          >
                             {t('merchant.add')}
                           </button>
                         </div>
                         <p className="mt-2 text-[11px] text-muted">{t('merchant.variantValueHint')}</p>
                       </div>
                     )}
+
+                    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                      <button
+                        type="button"
+                        disabled={busy || !dirty}
+                        onClick={() => void saveProductChanges(product)}
+                        className="h-11 rounded-full bg-brand px-5 text-sm font-semibold text-background transition-opacity hover:opacity-90 disabled:opacity-40"
+                      >
+                        {busy ? t('merchant.saving') : t('merchant.saveChanges')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => closeEditor(product.id)}
+                        className="h-11 rounded-full border border-border-strong px-4 text-sm font-medium text-secondary transition-colors hover:bg-surface-raised"
+                      >
+                        {t('merchant.cancel')}
+                      </button>
+                      {!dirty && (
+                        <p className="text-xs text-muted">{t('merchant.saveChangesHint')}</p>
+                      )}
+                    </div>
                   </div>
                 )}
               </li>
