@@ -10,10 +10,12 @@ import { unstable_cache } from 'next/cache';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { StoreProductActions } from './StoreProductActions';
-import { getStoreProductDetail } from '@/lib/stores.server';
+import { formatMoney } from '@/lib/format';
+import { getStoreProductDetail, listRelatedStoreProducts } from '@/lib/stores.server';
 import { validateStoreSlug } from '@/lib/tenancy';
 import { getTranslator } from '@/lib/i18n/server';
 import { whatsappUrl } from '@/lib/whatsapp';
+import { whatsappNumber } from '@/config/business';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,7 +55,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function StoreProductPage({ params }: PageProps) {
-  const { t } = await getTranslator();
+  const { locale, t } = await getTranslator();
   const { store, slug } = await params;
   const slugCheck = validateStoreSlug(store);
   if (!slugCheck.ok) notFound();
@@ -62,6 +64,13 @@ export default async function StoreProductPage({ params }: PageProps) {
   if (!detail) notFound();
 
   const { store: shop, product } = detail;
+
+  // Si no queda ninguna unidad (ni base ni variante), el enlace igual funciona
+  // y se muestran parecidos con stock de la misma tienda.
+  const soldOut = product.available <= 0 && !product.variants.some((variant) => variant.inStock);
+  const related = soldOut
+    ? await listRelatedStoreProducts(shop.id, product.slug, product.category, 4)
+    : [];
 
   return (
     <main className="mx-auto max-w-3xl px-4 pb-12 sm:px-6">
@@ -125,6 +134,8 @@ export default async function StoreProductPage({ params }: PageProps) {
           currency: product.currency,
           storeSlug: shop.slug,
           storeName: shop.name,
+          // Si la tienda no dejó su número, el aviso llega al WhatsApp de UMANTAI.
+          storeWhatsapp: shop.whatsapp ?? whatsappNumber(),
           optionSchema: product.optionSchema,
           variants: product.variants,
         }}
@@ -138,6 +149,46 @@ export default async function StoreProductPage({ params }: PageProps) {
           <p className="mt-2 whitespace-pre-line text-body leading-relaxed text-secondary">
             {product.description}
           </p>
+        </section>
+      )}
+
+      {related.length > 0 && (
+        <section className="mt-8">
+          <h2 className="text-body-lg font-semibold text-primary">{t('product.relatedTitle')}</h2>
+          <p className="mt-1 text-body text-secondary">{t('product.relatedNote')}</p>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+            {related.map((item) => (
+              <li key={item.slug}>
+                <Link
+                  href={`/${shop.slug}/p/${item.slug}`}
+                  className="flex gap-3 rounded-2xl border border-border bg-surface p-3 transition-colors hover:bg-surface-raised"
+                >
+                  {item.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- imagen del comercio
+                    <img
+                      src={item.imageUrl}
+                      alt=""
+                      loading="lazy"
+                      className="h-16 w-16 shrink-0 rounded-xl border border-border object-cover"
+                    />
+                  ) : (
+                    <span className="h-16 w-16 shrink-0 rounded-xl border border-border bg-surface-raised" />
+                  )}
+                  <span className="min-w-0">
+                    <span className="block truncate text-body font-medium text-primary">
+                      {item.name}
+                    </span>
+                    <span className="mt-1 block font-mono text-sm tabular-nums text-primary">
+                      {formatMoney(item.priceCents, item.currency, locale)}
+                    </span>
+                    <span className="text-xs text-success">
+                      {t('product.inStock', { count: item.available })}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

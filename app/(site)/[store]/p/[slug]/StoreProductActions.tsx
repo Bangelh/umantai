@@ -11,6 +11,7 @@ import {
   type ProductOptionSchema,
 } from '@/lib/catalog';
 import { centsToUnits, formatMoney } from '@/lib/format';
+import { whatsappUrl } from '@/lib/whatsapp';
 import { useI18n } from '@/components/i18n/I18nProvider';
 
 interface Props {
@@ -29,6 +30,7 @@ interface Props {
     currency: string;
     storeSlug: string;
     storeName: string;
+    storeWhatsapp: string | null;
     optionSchema: ProductOptionSchema[];
     variants: CatalogVariant[];
   };
@@ -117,6 +119,31 @@ export function StoreProductActions({ product }: Props) {
   const disabled = !hasVariants ? product.available <= 0 : !selectedVariant || !selectedVariant.inStock;
   const max = Math.max(1, Math.min(available, 99));
 
+  // El botón dice QUÉ pasa: «Sin stock en 42», no un gris mudo.
+  const selectedLabel = hasVariants ? Object.values(selected).filter(Boolean).join(' / ') : '';
+  const outLabel = hasVariants
+    ? selectedLabel
+      ? t('product.outOfStockIn', { option: selectedLabel })
+      : t('product.chooseOption')
+    : t('product.outOfStock');
+
+  // Salida inmediata: otras variantes con stock de la misma tienda.
+  const alternatives =
+    disabled && hasVariants
+      ? product.variants.filter((variant) => variant.inStock && variant.variantKey !== selectedKey)
+      : [];
+
+  const notifyHref = product.storeWhatsapp
+    ? whatsappUrl(
+        product.storeWhatsapp,
+        t('product.notifyMessage', {
+          store: product.storeName,
+          product: product.name,
+          option: selectedLabel || product.unit,
+        }),
+      )
+    : null;
+
   /**
    * ¿La combinación de esta opción con las demás elegidas tiene stock?
    * Permite mostrar opciones agotadas sin dejar de mostrar las disponibles.
@@ -190,18 +217,57 @@ export function StoreProductActions({ product }: Props) {
           <div
             className={`mt-1 text-body font-medium ${disabled ? 'text-destructive' : 'text-success'}`}
           >
-            {disabled
-              ? selectedVariant
-                ? t('product.combinationOut')
-                : hasVariants
-                  ? t('product.chooseOption')
-                  : t('product.outOfStock')
-              : t('product.inStock', { count: available })}
+            {disabled ? outLabel : t('product.inStock', { count: available })}
             {!hasVariants && product.unit !== 'unidad' && !disabled && (
               <span className="text-tertiary"> · {t('store.perUnit', { unit: product.unit })}</span>
             )}
           </div>
         </div>
+
+        {/* Salida cuando lo elegido no hay: otra variante o aviso por WhatsApp. */}
+        {disabled && (alternatives.length > 0 || notifyHref) && (
+          <div className="rounded-2xl border border-border bg-surface-raised/60 p-4">
+            {alternatives.length > 0 && (
+              <>
+                <p className="text-body font-semibold text-primary">
+                  {t('product.tryOther', { option: selectedLabel })}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {alternatives.slice(0, 4).map((variant) => (
+                    <button
+                      key={variant.variantKey}
+                      type="button"
+                      onClick={() => {
+                        setSelected({ ...variant.optionValues });
+                        setQuantity(1);
+                      }}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-strong px-3 text-body text-primary transition-colors hover:bg-surface-raised"
+                    >
+                      {Object.values(variant.optionValues).join(' / ')}
+                      <span className="text-sm text-tertiary">
+                        {(variant.priceCents ?? priceCents) === priceCents
+                          ? t('product.samePrice')
+                          : formatMoney(variant.priceCents ?? priceCents, product.currency, locale)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            {notifyHref && (
+              <a
+                href={notifyHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`inline-flex min-h-11 items-center rounded-xl border border-border-strong px-4 text-sm font-medium text-primary transition-colors hover:bg-surface-raised ${
+                  alternatives.length > 0 ? 'mt-3' : ''
+                }`}
+              >
+                {t('product.notifyMe')}
+              </a>
+            )}
+          </div>
+        )}
 
         {/* 3. Variantes como opciones visibles, con estado seleccionado,
             hover, focus y agotado. */}
@@ -298,7 +364,7 @@ export function StoreProductActions({ product }: Props) {
             disabled={disabled}
             className="min-h-14 flex-1 rounded-xl bg-brand px-6 text-body-lg font-semibold text-background transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {disabled ? t('product.unavailable') : t('product.addToCart')}
+            {disabled ? outLabel : t('product.addToCart')}
           </button>
           <Link
             href="/cart"

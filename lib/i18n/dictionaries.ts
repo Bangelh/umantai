@@ -429,6 +429,15 @@ export const MESSAGES = {
     'product.fallbackCategory': 'Producto',
     'product.inStock': '{count} disponibles',
     'product.outOfStock': 'Agotado',
+    'product.outOfStockIn': 'Sin stock en {option}',
+    'product.tryOther': 'En {option} no hay. Sí tenemos:',
+    'product.samePrice': 'mismo precio',
+    'product.notifyMe': 'Avísame cuando vuelva',
+    'product.notifyMessage':
+      'Hola {store}, avísame por WhatsApp cuando vuelva «{product}» ({option}).',
+    'product.relatedTitle': 'Parecidos que sí tienen',
+    'product.relatedNote':
+      'Este producto está agotado. El enlace sigue funcionando y estos te sirven hoy.',
     'product.description': 'Descripción',
     'product.pickup': 'Retiro',
     'product.pickupAt': 'Retira en {address}.',
@@ -2029,6 +2038,15 @@ export const MESSAGES = {
     'product.fallbackCategory': 'Product',
     'product.inStock': '{count} in stock',
     'product.outOfStock': 'Out of stock',
+    'product.outOfStockIn': 'Out of stock in {option}',
+    'product.tryOther': '{option} is sold out. We have:',
+    'product.samePrice': 'same price',
+    'product.notifyMe': 'Tell me when it is back',
+    'product.notifyMessage':
+      'Hi {store}, please tell me on WhatsApp when “{product}” ({option}) is back.',
+    'product.relatedTitle': 'Similar items in stock',
+    'product.relatedNote':
+      'This product is sold out. The link still works and these are available today.',
     'product.description': 'Description',
     'product.pickup': 'Pickup',
     'product.pickupAt': 'Pick up at {address}.',
