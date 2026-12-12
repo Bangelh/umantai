@@ -1252,6 +1252,11 @@ export function AdminView() {
     const plan = PLANS.find((item) => item.name === store.plan);
     return sum + (plan?.price ?? 0);
   }, 0);
+  // Tiendas que pagan un plan: el plan Básico es gratis y no cuenta.
+  const paidStores = activeStores.filter((store) => {
+    const plan = PLANS.find((item) => item.name === store.plan);
+    return (plan?.price ?? 0) > 0;
+  }).length;
   const lowStock = products.filter((product) => product.stock <= 10);
   const maxSale = Math.max(...SALES_7D.map((item) => item.value));
   const topProducts = [...products].sort((a, b) => b.sold - a.sold).slice(0, 6);
@@ -1298,7 +1303,11 @@ export function AdminView() {
           value={String(activeStores.length)}
           hint={tf('{count} por aprobar', { count: pendingStores.length })}
         />
-        <Kpi label={t('MRR')} value={money(mrr)} hint={t('suma de planes activos')} />
+        <Kpi
+          label={t('MRR')}
+          value={money(mrr)}
+          hint={tf('{count} tiendas con plan de pago', { count: paidStores })}
+        />
         <Kpi
           label={t('Reclamos abiertos')}
           value={String(openComplaints.length)}
@@ -1483,6 +1492,29 @@ export function AdminView() {
       )}
 
       {tab === 'tiendas' && (
+        <div>
+          <ul className="rd-adminfacts">
+            <li>
+              <b>{stores.length}</b> {t('tiendas en UMANTAI')}
+            </li>
+            <li>
+              <b>{activeStores.length}</b> {t('activas')}
+            </li>
+            <li>
+              <b>{pendingStores.length}</b> {t('por aprobar')}
+            </li>
+            <li>
+              <b>{paidStores}</b> {t('con plan de pago')}
+            </li>
+            <li>
+              <b>{money(mrr)}</b> {t('de suscripciones al mes')}
+            </li>
+          </ul>
+          <p className="rd-demonote">
+            {t(
+              'Cuando una tienda se registra, el aviso de aprobación llega al correo y al WhatsApp del administrador.',
+            )}
+          </p>
         <div className="rd-table-wrap rd-card-table">
           <table className="rd-table">
             <thead>
@@ -1565,6 +1597,7 @@ export function AdminView() {
               ))}
             </tbody>
           </table>
+        </div>
         </div>
       )}
 

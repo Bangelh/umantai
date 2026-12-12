@@ -1,0 +1,56 @@
+/**
+ * components/ui/infinite-rail.css — cinta horizontal continua.
+ *
+ * El contenido se dibuja dos veces y la pista se desplaza media anchura: al
+ * llegar al final del primer bloque ya está encima el segundo, así que el
+ * movimiento no tiene corte ni barra de scroll.
+ */
+
+.infinite-rail {
+  position: relative;
+  overflow: hidden;
+}
+
+.infinite-rail-track {
+  display: flex;
+  width: max-content;
+  animation: infinite-rail-scroll var(--rail-duration, 44s) linear infinite;
+  will-change: transform;
+}
+
+.infinite-rail-group {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+}
+
+/* Se detiene cuando alguien lo mira de cerca o navega con el teclado. */
+.infinite-rail:hover .infinite-rail-track,
+.infinite-rail:focus-within .infinite-rail-track {
+  animation-play-state: paused;
+}
+
+@keyframes infinite-rail-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* Sin movimiento: se muestra en grilla, sin scroll horizontal. */
+@media (prefers-reduced-motion: reduce) {
+  .infinite-rail-track {
+    animation: none;
+    width: auto;
+  }
+
+  .infinite-rail-group {
+    flex-wrap: wrap;
+  }
+
+  .infinite-rail-group[aria-hidden='true'] {
+    display: none;
+  }
+}

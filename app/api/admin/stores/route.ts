@@ -1,7 +1,7 @@
 /**
  * /api/admin/stores — control de alta de comercios.
  *
- *   GET   → tiendas (pendientes primero) con dueño y conteos.
+ *   GET   → tiendas (pendientes primero) con dueño, plan y conteos.
  *   PATCH → { storeId, active } activa/desactiva una tienda.
  *
  * Autenticación: token de administración (`x-admin-token`) MIENTRAS no exista
@@ -34,13 +34,18 @@ export async function GET(request: Request) {
              (s.latitude IS NOT NULL AND s.longitude IS NOT NULL) AS has_location,
              s.created_at, s.approved_at,
              (SELECT COUNT(*)::int FROM store_members m WHERE m.store_id = s.id) AS member_count,
-             (SELECT COUNT(*)::int FROM store_products p WHERE p.store_id = s.id) AS product_count,
+             (SELECT COUNT(*)::int FROM store_products sp WHERE sp.store_id = s.id) AS product_count,
              (SELECT u.email
                 FROM store_members m2
                 JOIN users u ON u.id = m2.user_id
                WHERE m2.store_id = s.id AND m2.role = 'owner'
-               LIMIT 1) AS owner_email
+               LIMIT 1) AS owner_email,
+             pl.code AS plan_code, pl.name AS plan_name,
+             pl.price_cents AS plan_price_cents, pl.currency AS plan_currency,
+             ss.status AS subscription_status
         FROM stores s
+        LEFT JOIN store_subscriptions ss ON ss.store_id = s.id
+        LEFT JOIN plans pl ON pl.id = ss.plan_id
        ORDER BY s.active ASC, s.created_at DESC
        LIMIT 200
     `;
@@ -66,6 +71,17 @@ export async function GET(request: Request) {
         memberCount: toNumber(row.member_count),
         productCount: toNumber(row.product_count),
         ownerEmail: (row.owner_email as string | null) ?? null,
+        // Plan de suscripción de la tienda; `null` si todavía no tiene fila.
+        plan: row.plan_code
+          ? {
+              code: String(row.plan_code),
+              name: String(row.plan_name),
+              priceCents: toNumber(row.plan_price_cents),
+              currency: String(row.plan_currency ?? 'USD'),
+              status: (row.subscription_status as string | null) ?? null,
+              paid: String(row.plan_code) !== 'free',
+            }
+          : null,
       })),
     });
   } catch (error) {
