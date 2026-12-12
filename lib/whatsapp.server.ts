@@ -143,6 +143,43 @@ export async function notifyStoreNewOrderSafely(
   }
 }
 
+/**
+ * Avisa al WhatsApp del Platform Admin que una tienda espera aprobación.
+ *
+ * El destinatario es único y sale del entorno (`PLATFORM_ADMIN_WHATSAPP_PHONE`),
+ * nunca de la tienda. NUNCA lanza: el alta ya ocurrió.
+ */
+export async function notifyPlatformAdminNewStoreSafely(input: {
+  storeId: string;
+  storeName: string;
+  ownerEmail: string;
+  category: string | null;
+}): Promise<StoreWhatsAppStatus> {
+  const token = readEnv('WHATSAPP_ACCESS_TOKEN');
+  const phoneNumberId = readEnv('WHATSAPP_PHONE_NUMBER_ID');
+  if (!token || !phoneNumberId) return 'not_configured';
+
+  const to = normalizeWhatsAppPhone(readEnv('PLATFORM_ADMIN_WHATSAPP_PHONE'));
+  if (!to) return 'no_phone';
+
+  const message = [
+    `Tienda por aprobar: ${input.storeName}`,
+    `Cuenta: ${input.ownerEmail}`,
+    `Rubro: ${input.category ?? 'sin especificar'}`,
+    `Revisar y activar: ${appBaseUrl()}/admin/tiendas`,
+  ].join('\n');
+
+  try {
+    return await sendText(to, message, input.storeId);
+  } catch (error) {
+    console.error('[whatsapp] no se pudo avisar de la tienda pendiente', {
+      storeId: input.storeId,
+      reason: error instanceof Error ? error.message : String(error),
+    });
+    return 'failed';
+  }
+}
+
 /** Avisa a la tienda que el cliente subió la captura del pago. NUNCA lanza. */
 export async function notifyStorePaymentProofSafely(
   orderId: string,
