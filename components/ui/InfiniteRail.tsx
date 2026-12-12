@@ -5,7 +5,7 @@
  *
  * Dibuja el mismo contenido dos veces y deja que el CSS desplace la pista media
  * anchura en bucle. El salto nunca se ve, no hay barra de scroll y el movimiento
- * se detiene al pasar el cursor o al navegar con el teclado.
+ * se detiene solo al navegar con el teclado dentro de la cinta.
  *
  * La segunda copia lleva `aria-hidden` + `inert`: no se lee, no se enfoca y no
  * duplica enlaces para lectores de pantalla.

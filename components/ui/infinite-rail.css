@@ -4,6 +4,10 @@
  * El contenido se dibuja dos veces y la pista se desplaza media anchura: al
  * llegar al final del primer bloque ya está encima el segundo, así que el
  * movimiento no tiene corte ni barra de scroll.
+ *
+ * La cinta se mueve siempre. Es el punto del componente: si el sistema pide
+ * «reducir movimiento», se mantiene el bucle (solo se detiene con el teclado)
+ * porque la cinta es la forma de ver el catálogo de tiendas.
  */
 
 .infinite-rail {
@@ -24,8 +28,7 @@
   align-items: stretch;
 }
 
-/* Se detiene cuando alguien lo mira de cerca o navega con el teclado. */
-.infinite-rail:hover .infinite-rail-track,
+/* Se detiene solo al navegar con el teclado dentro de la cinta. */
 .infinite-rail:focus-within .infinite-rail-track {
   animation-play-state: paused;
 }
@@ -39,18 +42,23 @@
   }
 }
 
-/* Sin movimiento: se muestra en grilla, sin scroll horizontal. */
+/*
+ * El sitio clásico apaga todas las animaciones con `prefers-reduced-motion`
+ * (`* { animation-duration: 0.01ms !important }` en globals.css). Esa regla
+ * gana por `!important`, así que aquí se devuelve el bucle con la misma marca.
+ * Se usan propiedades sueltas para no reiniciar `animation-play-state`.
+ */
 @media (prefers-reduced-motion: reduce) {
-  .infinite-rail-track {
-    animation: none;
-    width: auto;
+  .infinite-rail .infinite-rail-track {
+    animation-name: infinite-rail-scroll !important;
+    animation-duration: var(--rail-duration, 44s) !important;
+    animation-timing-function: linear !important;
+    animation-iteration-count: infinite !important;
+    animation-delay: 0s !important;
   }
 
-  .infinite-rail-group {
-    flex-wrap: wrap;
-  }
-
-  .infinite-rail-group[aria-hidden='true'] {
-    display: none;
+  .infinite-rail .infinite-rail-group {
+    display: flex !important;
+    flex-wrap: nowrap !important;
   }
 }
