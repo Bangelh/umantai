@@ -14,6 +14,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
+import { currentPath } from '@/lib/current-path.server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
@@ -43,7 +44,9 @@ export default async function MerchantOrderDetailPage({ params }: PageProps) {
   const { locale, t } = await getTranslator();
   const user = await getCurrentUser();
   const { storeId, orderId } = await params;
-  if (!user) redirect(`/ingresar?next=/negocio/${storeId}/pedidos/${orderId}`);
+  if (!user) {
+    redirect(`/ingresar?next=${await currentPath(`/negocio/${storeId}/pedidos/${orderId}`)}`);
+  }
 
   let store;
   try {

@@ -11,6 +11,7 @@
  * para encontrar el trabajo del día.
  */
 
+import { currentPath } from '@/lib/current-path.server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
@@ -134,7 +135,7 @@ export default async function MerchantStorePage({ params }: PageProps) {
   const { locale, t } = await getTranslator();
   const user = await getCurrentUser();
   const { storeId } = await params;
-  if (!user) redirect(`/ingresar?next=/negocio/${storeId}`);
+  if (!user) redirect(`/ingresar?next=${await currentPath(`/negocio/${storeId}`)}`);
 
   const access = await loadStoreAccess(user.id, storeId);
   if (!access) notFound();

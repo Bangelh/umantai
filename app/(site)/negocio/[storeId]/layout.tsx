@@ -7,6 +7,7 @@
  * (con `noindex`), que es justo lo que no queremos al abrir la tienda de otro.
  */
 
+import { currentPath } from '@/lib/current-path.server';
 import type { ReactNode } from 'react';
 import { notFound, redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/current-user.server';
@@ -22,7 +23,7 @@ interface StorePanelLayoutProps {
 export default async function StorePanelLayout({ children, params }: StorePanelLayoutProps) {
   const { storeId } = await params;
   const user = await getCurrentUser();
-  if (!user) redirect(`/ingresar?next=/negocio/${storeId}`);
+  if (!user) redirect(`/ingresar?next=${await currentPath(`/negocio/${storeId}`)}`);
 
   const access = await loadStoreAccess(user.id, storeId);
   if (!access) notFound();

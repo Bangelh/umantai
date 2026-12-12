@@ -49,19 +49,6 @@ const nextConfig: NextConfig = {
       // El recorrido guiado se retiró: queda sólo la portada del rediseño.
       { source: '/rediseno/mapa', destination: '/rediseno', permanent: false },
       { source: '/rediseno/vitrina', destination: '/rediseno', permanent: false },
-      // Las páginas simuladas del rediseño viven ahora en el sitio real.
-      { source: '/rediseno/buscar', destination: '/', permanent: false },
-      { source: '/rediseno/carrito', destination: '/cart', permanent: false },
-      { source: '/rediseno/cuenta', destination: '/cuenta', permanent: false },
-      { source: '/rediseno/negocio', destination: '/negocio', permanent: false },
-      { source: '/rediseno/admin', destination: '/admin', permanent: false },
-      { source: '/rediseno/ingresar', destination: '/ingresar', permanent: false },
-      { source: '/rediseno/contacto', destination: '/contacto', permanent: false },
-      { source: '/rediseno/reclamaciones', destination: '/libro-de-reclamaciones', permanent: false },
-      { source: '/rediseno/kiosco', destination: '/kiosk', permanent: false },
-      { source: '/rediseno/vender', destination: '/vender', permanent: false },
-      { source: '/rediseno/pedido/:code', destination: '/pedido/:code', permanent: false },
-      { source: '/rediseno/tienda/:slug', destination: '/:slug', permanent: false },
     ];
   },
 
