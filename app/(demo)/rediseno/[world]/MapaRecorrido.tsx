@@ -37,6 +37,9 @@ import '../recorrido.css';
 
 type Role = 'cliente' | 'comercio' | 'admin';
 
+/** El comercio tiene dos casos reales: un dueño con una tienda y otro con varias. */
+type MerchantMode = 'una' | 'varias';
+
 type StepCopy = { title: string; body: string };
 
 const ROLES: Array<{
@@ -112,6 +115,99 @@ const ROLES: Array<{
   },
 ];
 
+const MERCHANT_SINGLE_STEPS: StepCopy[] = [
+  {
+    title: 'Una sola tienda',
+    body: 'Bodega La Esquina entra directo a su panel: no hay lista que elegir. Ve los pedidos del día y lo que falta cobrar.',
+  },
+  {
+    title: 'Revisar el comprobante',
+    body: 'El comercio aprueba el pago desde el celular, sin llamar a nadie.',
+  },
+  {
+    title: 'Pedido listo para recoger',
+    body: 'Al aprobar, el pedido queda listo y el cliente recibe su código de retiro.',
+  },
+];
+
+const MERCHANT_MULTI_STEPS: StepCopy[] = [
+  {
+    title: 'Primero, la tienda',
+    body: 'Con tres tiendas aparece «Mis tiendas»: cada una con sus pedidos por revisar. No hay una pantalla que mezcle las tres.',
+  },
+  {
+    title: 'El panel de una tienda',
+    body: 'Dentro de Telas del Sur todo es de esa tienda: pedidos, ventas y stock. Los datos no se cruzan.',
+  },
+  {
+    title: 'Revisar el comprobante',
+    body: 'Igual que con una tienda: aprueba el pago desde el celular.',
+  },
+  {
+    title: 'Pedido listo para recoger',
+    body: 'El pedido queda listo y el cliente recibe su código de retiro.',
+  },
+];
+
+type CommerceScreen = 'tiendas' | 'panel' | 'comprobante' | 'listo';
+
+const MERCHANT_SCREENS: Record<MerchantMode, CommerceScreen[]> = {
+  una: ['panel', 'comprobante', 'listo'],
+  varias: ['tiendas', 'panel', 'comprobante', 'listo'],
+};
+
+const MERCHANT_STORES = [
+  { name: 'Telas del Sur', pending: 1, orders: 8 },
+  { name: 'Hilos & Estilo', pending: 2, orders: 2 },
+  { name: 'Ferretería Central', pending: 1, orders: 1 },
+];
+
+const MERCHANT_PANELS: Record<
+  MerchantMode,
+  {
+    store: string;
+    initials: string;
+    plan: string;
+    kpis: Array<{ value: string; label: string }>;
+    pending: Array<{ name: string; meta: string; total: string }>;
+    ready: Array<{ name: string; code: string; total: string }>;
+  }
+> = {
+  una: {
+    store: 'Bodega La Esquina',
+    initials: 'BE',
+    plan: 'Plan Básico · abierto ahora',
+    kpis: [
+      { value: '6', label: 'Pedidos hoy' },
+      { value: 'S/ 248', label: 'Vendido' },
+      { value: '1', label: 'Por revisar' },
+    ],
+    pending: [{ name: 'Ana Quispe', meta: '2 min · Yape', total: 'S/ 19,50' }],
+    ready: [
+      { name: 'Luis Paredes', code: '482913', total: 'S/ 32,00' },
+      { name: 'Rosa Medina', code: '482914', total: 'S/ 8,50' },
+    ],
+  },
+  varias: {
+    store: 'Telas del Sur',
+    initials: 'TS',
+    plan: 'Plan Pro · abierto ahora',
+    kpis: [
+      { value: '11', label: 'Pedidos del día' },
+      { value: 'S/ 1 486', label: 'Vendido' },
+      { value: '4', label: 'Por revisar' },
+    ],
+    pending: [
+      { name: 'Ana Quispe', meta: 'Telas del Sur · 2 min · Yape', total: 'S/ 19,50' },
+      { name: 'Luis Paredes', meta: 'Hilos & Estilo · 9 min · Plin', total: 'S/ 32,00' },
+    ],
+    ready: [
+      { name: 'Rosa Medina', code: '482914', total: 'S/ 8,50' },
+      { name: 'Carla Ríos', code: '482918', total: 'S/ 24,00' },
+    ],
+  },
+};
+
 const PRODUCTS = [
   { name: 'Tela de algodón', store: 'Telas del Sur', distance: '1,2 km', price: 'S/ 15,00' },
   { name: 'Tela de lino', store: 'Telas del Sur', distance: '1,2 km', price: 'S/ 49,90' },
@@ -121,7 +217,7 @@ const PRODUCTS = [
 function PhoneBar({ title, back }: { title: string; back?: () => void }) {
   return (
     <div className="rec-bar">
-      {back ? (
+            {back ? (
         <button type="button" onClick={back} aria-label="Volver">
           <ChevronLeft size={18} aria-hidden="true" />
         </button>
@@ -136,14 +232,29 @@ function PhoneBar({ title, back }: { title: string; back?: () => void }) {
 
 export default function MapaRecorrido() {
   const [role, setRole] = useState<Role>('cliente');
+  const [merchantMode, setMerchantMode] = useState<MerchantMode>('una');
   const [step, setStep] = useState(0);
 
   const meta = ROLES.find((item) => item.id === role) ?? ROLES[0];
-  const lastStep = meta.steps.length - 1;
-  const copy = meta.steps[Math.min(step, lastStep)];
+  const steps =
+    role === 'comercio'
+      ? merchantMode === 'varias'
+        ? MERCHANT_MULTI_STEPS
+        : MERCHANT_SINGLE_STEPS
+      : meta.steps;
+  const lastStep = steps.length - 1;
+  const copy = steps[Math.min(step, lastStep)];
+  const commerceScreen: CommerceScreen | null =
+    role === 'comercio' ? MERCHANT_SCREENS[merchantMode][Math.min(step, lastStep)] : null;
+  const panel = MERCHANT_PANELS[merchantMode];
 
   const changeRole = (next: Role) => {
     setRole(next);
+    setStep(0);
+  };
+
+  const changeMerchantMode = (next: MerchantMode) => {
+    setMerchantMode(next);
     setStep(0);
   };
 
@@ -156,7 +267,8 @@ export default function MapaRecorrido() {
         <h1>Tres interfaces, un mismo barrio</h1>
         <p className="rec-sub">
           El cliente compra, el comercio despacha y UMANTAI aprueba. Las pantallas de abajo son
-          las de hoy.
+          las de hoy. En la pestaña Comercio puedes ver al dueño de una tienda y al dueño de
+          tres.
         </p>
         <Link href="/rediseno" className="rec-back">
           ← Volver al mapa
@@ -330,63 +442,118 @@ export default function MapaRecorrido() {
             )}
 
             {/* ------------------------------- COMERCIO ------------------------------- */}
-            {role === 'comercio' && step === 0 && (
+            {role === 'comercio' && commerceScreen === 'tiendas' && (
               <div className="rec-view rec-paper">
-                <PhoneBar title="Telas del Sur" />
+                <PhoneBar title="Mis tiendas (3)" />
                 <div className="rec-scroll">
-                  <div className="rec-storehead">
-                    <span className="rec-avatar">TS</span>
-                    <div>
-                      <b>Telas del Sur</b>
-                      <p className="rec-muted">Plan Barrio · abierto ahora</p>
-                    </div>
-                  </div>
-
-                  <div className="rec-kpis">
-                    <div>
-                      <b>8</b>
-                      <span>Pedidos hoy</span>
-                    </div>
-                    <div>
-                      <b>S/ 412</b>
-                      <span>Vendido</span>
-                    </div>
-                    <div>
-                      <b>1</b>
-                      <span>Por revisar</span>
-                    </div>
-                  </div>
-
-                  <p className="rec-label">POR REVISAR</p>
-                  <div className="rec-card rec-order">
-                    <div className="rec-line">
-                      <span>
-                        <b>Ana Quispe</b>
-                        <p className="rec-muted">2 min · Yape</p>
-                      </span>
-                      <b>S/ 19,50</b>
-                    </div>
-                    <button type="button" className="rec-cta" onClick={() => go(1)}>
-                      Revisar comprobante
-                    </button>
-                  </div>
-
-                  <p className="rec-label">LISTOS</p>
+                  <p className="rec-muted">
+                    Entras como dueño de tres tiendas. Elige una y trabaja solo en ella.
+                  </p>
+                  <ul className="rec-list">
+                    {MERCHANT_STORES.map((store, index) => (
+                      <li key={store.name}>
+                        <div>
+                          <b>{store.name}</b>
+                          <p>
+                            {store.pending} por revisar · {store.orders}{' '}
+                            {store.orders === 1 ? 'pedido hoy' : 'pedidos hoy'}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          className={index === 0 ? 'rec-add is-guided' : 'rec-add'}
+                          onClick={() => go(1)}
+                        >
+                          Abrir
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
                   <div className="rec-card rec-small">
-                    <div className="rec-line">
-                      <span>Luis Paredes · 482913</span>
-                      <b>S/ 32,00</b>
-                    </div>
-                    <div className="rec-line">
-                      <span>Rosa Medina · 482914</span>
-                      <b>S/ 8,50</b>
-                    </div>
+                    <p>
+                      Hoy en total <span>4 por revisar</span>
+                    </p>
+                    <p>
+                      Pedidos del día <span>11</span>
+                    </p>
+                    <p className="rec-total">
+                      Vendido <span>S/ 1 486</span>
+                    </p>
                   </div>
                 </div>
               </div>
             )}
 
-            {role === 'comercio' && step === 1 && (
+            {role === 'comercio' && commerceScreen === 'panel' && (
+              <div className="rec-view rec-paper">
+                <PhoneBar
+                  title={merchantMode === 'varias' ? panel.store : 'Mi panel'}
+                  back={merchantMode === 'varias' ? () => go(0) : undefined}
+                />
+                <div className="rec-scroll">
+                  {merchantMode === 'varias' && (
+                    <div className="rec-chips">
+                      {MERCHANT_STORES.map((store) => (
+                        <span key={store.name} className={store.name === panel.store ? 'is-active' : ''}>
+                          {store.name}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="rec-storehead">
+                    <span className="rec-avatar">{panel.initials}</span>
+                    <div>
+                      <b>{panel.store}</b>
+                      <p className="rec-muted">{panel.plan}</p>
+                    </div>
+                  </div>
+
+                  <div className="rec-kpis">
+                    {panel.kpis.map((kpi) => (
+                      <div key={kpi.label}>
+                        <b>{kpi.value}</b>
+                        <span>{kpi.label}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <p className="rec-label">POR REVISAR</p>
+                  {panel.pending.map((order, index) => (
+                    <div key={order.name} className="rec-card rec-order">
+                      <div className="rec-line">
+                        <span>
+                          <b>{order.name}</b>
+                          <p className="rec-muted">{order.meta}</p>
+                        </span>
+                        <b>{order.total}</b>
+                      </div>
+                      <button
+                        type="button"
+                        className={index === 0 ? 'rec-cta is-guided' : 'rec-cta'}
+                        onClick={() => go(step + 1)}
+                      >
+                        Revisar comprobante
+                      </button>
+                    </div>
+                  ))}
+
+                  <p className="rec-label">LISTOS</p>
+                  <div className="rec-card rec-small">
+                    {panel.ready.map((order) => (
+                      <div key={order.name} className="rec-line">
+                        <span>
+                          {order.name} · {order.code}
+                        </span>
+                        <b>{order.total}</b>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {role === 'comercio' && commerceScreen === 'comprobante' && (
               <div className="rec-view rec-paper">
                 <PhoneBar title="Comprobante" back={() => go(0)} />
                 <div className="rec-scroll">
@@ -409,7 +576,7 @@ export default function MapaRecorrido() {
                       Total <span>S/ 19,50</span>
                     </p>
                   </div>
-                  <button type="button" className="rec-cta" onClick={() => go(2)}>
+                  <button type="button" className="rec-cta" onClick={() => go(step + 1)}>
                     <BadgeCheck size={16} aria-hidden="true" />
                     Aprobar pago
                   </button>
@@ -420,9 +587,9 @@ export default function MapaRecorrido() {
               </div>
             )}
 
-            {role === 'comercio' && step === 2 && (
+            {role === 'comercio' && commerceScreen === 'listo' && (
               <div className="rec-view rec-paper rec-center">
-                <PhoneBar title="Pedido listo" back={() => go(1)} />
+                <PhoneBar title="Pedido listo" back={() => go(step - 1)} />
                 <div className="rec-scroll rec-center">
                   <span className="rec-badge is-green">
                     <Check size={16} aria-hidden="true" /> Pago aprobado
@@ -544,8 +711,29 @@ export default function MapaRecorrido() {
           <h2>{copy.title}</h2>
           <p>{copy.body}</p>
 
+          {role === 'comercio' && (
+            <div className="rec-mode" role="group" aria-label="Tipo de dueño">
+              <button
+                type="button"
+                className={merchantMode === 'una' ? 'is-active' : ''}
+                aria-pressed={merchantMode === 'una'}
+                onClick={() => changeMerchantMode('una')}
+              >
+                Dueño de 1 tienda
+              </button>
+              <button
+                type="button"
+                className={merchantMode === 'varias' ? 'is-active' : ''}
+                aria-pressed={merchantMode === 'varias'}
+                onClick={() => changeMerchantMode('varias')}
+              >
+                Dueño de 3 tiendas
+              </button>
+            </div>
+          )}
+
           <div className="rec-dots" role="group" aria-label="Paso del recorrido">
-            {meta.steps.map((item, index) => (
+            {steps.map((item, index) => (
               <button
                 key={item.title}
                 type="button"
