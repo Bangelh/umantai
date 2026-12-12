@@ -29,6 +29,7 @@ import {
 } from '@/lib/stores.server';
 import { isPlatformAdminUser } from '@/lib/platform-admin.server';
 import { notifyAdminsNewStoreSafely } from '@/lib/notifications.server';
+import { notifyPlatformAdminNewStoreSafely } from '@/lib/whatsapp.server';
 import { rateLimitGate } from '@/lib/rate-limit-http.server';
 
 export const runtime = 'nodejs';
@@ -218,8 +219,18 @@ export async function POST(request: Request) {
     }
 
     // Aviso a los administradores: una tienda nueva queda pendiente de revisión.
+    // Va por correo y, si el WhatsApp de la plataforma está configurado, también
+    // por WhatsApp para revisarla al momento.
     after(() =>
       notifyAdminsNewStoreSafely({
+        storeId: store.id,
+        storeName: store.name,
+        ownerEmail: user.email,
+        category: store.category,
+      }),
+    );
+    after(() =>
+      notifyPlatformAdminNewStoreSafely({
         storeId: store.id,
         storeName: store.name,
         ownerEmail: user.email,

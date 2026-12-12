@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useAutoCarousel } from '@/lib/use-auto-carousel';
+import { InfiniteRail } from '@/components/ui/InfiniteRail';
 import { ArrowUpRight, MapPin } from 'lucide-react';
 import { CATEGORIES, money } from './mock';
 import { useLang } from './i18n';
@@ -12,7 +12,6 @@ import { OrderStatusPill, useDemo } from './ui';
 export default function RedisenoHome() {
   const { stores, products, orders, ready } = useDemo();
   const { t, tf } = useLang();
-  const storeRailRef = useAutoCarousel<HTMLDivElement>();
 
   const activeStores = stores.filter((store) => store.status === 'activa');
   const visibleProducts = products.filter((product) => product.visible);
@@ -65,11 +64,21 @@ export default function RedisenoHome() {
             <MapPin size={14} aria-hidden="true" /> Miraflores
           </span>
         </SectionHead>
-        <div className="rd-carousel" ref={storeRailRef}>
-          {activeStores.map((store) => (
-            <StoreCard key={store.slug} store={store} />
-          ))}
-        </div>
+        <InfiniteRail className="rd-rail" durationSeconds={60}>
+          {(copy) => (
+            <div
+              className="rd-railgroup"
+              aria-hidden={copy === 1 ? true : undefined}
+              inert={copy === 1}
+            >
+              {activeStores.map((store) => (
+                <div className="rd-railcard" key={`${copy}-${store.slug}`}>
+                  <StoreCard store={store} />
+                </div>
+              ))}
+            </div>
+          )}
+        </InfiniteRail>
       </section>
 
       <section className="rd-section rd-split">

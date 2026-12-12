@@ -40,6 +40,15 @@ interface StoreRow {
   memberCount: number;
   productCount: number;
   ownerEmail: string | null;
+  /** Plan de suscripción; `null` si la tienda todavía no tiene uno. */
+  plan: {
+    code: string;
+    name: string;
+    priceCents: number;
+    currency: string;
+    status: string | null;
+    paid: boolean;
+  } | null;
 }
 
 /** Petición pura: no toca estado de React (la usan el efecto y el reintento). */
@@ -247,7 +256,7 @@ export default function AdminStoresPage() {
           {/* Resumen de la bandeja: resuelve en un vistazo qué requiere acción. */}
           <section
             aria-label={t('adminStores.status')}
-            className="mt-5 grid grid-cols-3 gap-2 sm:max-w-md"
+            className="mt-5 grid grid-cols-2 gap-2 sm:max-w-2xl sm:grid-cols-4"
           >
             {[
               {
@@ -259,6 +268,12 @@ export default function AdminStoresPage() {
                 label: t('adminStores.filterActive'),
                 value: stores.filter((store) => store.active).length,
                 tone: 'text-primary',
+              },
+              {
+                // Cuántas tiendas ya pagan un plan: es el ingreso de la plataforma.
+                label: t('adminStores.paid'),
+                value: stores.filter((store) => store.plan?.paid && store.active).length,
+                tone: 'text-brand',
               },
               {
                 label: t('adminStores.filterAll'),
@@ -312,6 +327,15 @@ export default function AdminStoresPage() {
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <h2 className="text-body-lg font-semibold">{store.name}</h2>
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-xs font-medium ${
+                              store.plan?.paid
+                                ? 'border-brand/40 bg-brand/10 text-brand'
+                                : 'border-border text-tertiary'
+                            }`}
+                          >
+                            {store.plan ? store.plan.name : t('adminStores.noPlan')}
+                          </span>
                           <span
                             className={`rounded-full border px-2 py-0.5 text-xs font-medium ${
                               store.active

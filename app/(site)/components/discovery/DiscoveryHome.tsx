@@ -34,7 +34,7 @@ import {
   type RefObject,
 } from 'react';
 import { toast } from 'sonner';
-import { useAutoCarousel } from '@/lib/use-auto-carousel';
+import { InfiniteRail } from '@/components/ui/InfiniteRail';
 import {
   DEFAULT_RADIUS_KM,
   RADIUS_OPTIONS_KM,
@@ -185,7 +185,6 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
   const initialRef = useRef(true);
   const abortRef = useRef<AbortController | null>(null);
   const requestSeq = useRef(0);
-  const storeRailRef = useAutoCarousel<HTMLUListElement>();
   const previewDialogRef = useRef<HTMLDivElement | null>(null);
   const conflictDialogRef = useRef<HTMLDivElement | null>(null);
 
@@ -838,10 +837,16 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
             className="mt-3"
           />
         ) : (
-          <ul ref={storeRailRef} className="mt-3 flex gap-3 overflow-hidden pb-2">
+          <InfiniteRail className="mt-3" durationSeconds={56}>
+            {(copy) => (
+              <ul
+                className="flex gap-3 pr-3 pb-2"
+                aria-hidden={copy === 1 ? true : undefined}
+                inert={copy === 1}
+              >
             {results.stores.map((store, index) => (
               <li
-                key={store.id}
+                key={`${copy}-${store.id}`}
                 className="w-[82vw] max-w-sm shrink-0 sm:w-[20rem]"
               >
                 <Reveal delay={index * 0.03} className="h-full">
@@ -891,7 +896,9 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
                 </Reveal>
               </li>
             ))}
-          </ul>
+              </ul>
+            )}
+          </InfiniteRail>
         )}
       </section>
 
