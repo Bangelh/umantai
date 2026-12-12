@@ -22,7 +22,6 @@
  */
 
 import Link from 'next/link';
-import { motion } from 'motion/react';
 import { ArrowUpRight, MapPin, MessageCircle, Search, Store, X } from 'lucide-react';
 import {
   useCallback,
@@ -858,7 +857,13 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-surface-raised text-base font-semibold text-secondary">
                       {store.logoUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element -- logo remoto del comercio
-                        <img src={store.logoUrl} alt="" className="h-full w-full object-cover" />
+                        <img
+                          src={store.logoUrl}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover"
+                        />
                       ) : (
                         store.name.slice(0, 1).toUpperCase()
                       )}
@@ -911,16 +916,13 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
             if (event.target === event.currentTarget) setPreview(null);
           }}
         >
-          <motion.div
+          <div
             ref={previewDialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="home-preview-title"
             tabIndex={-1}
-            initial={{ opacity: 0, y: 24, scale: 0.985 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-border bg-surface outline-none sm:max-w-lg sm:rounded-3xl"
+            className="um-modal-in max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-border bg-surface outline-none sm:max-w-lg sm:rounded-3xl"
           >
             <div className="relative">
               {preview.imageUrl ? (
@@ -928,6 +930,8 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
                 <img
                   src={preview.imageUrl}
                   alt={preview.name}
+                  loading="lazy"
+                  decoding="async"
                   className="h-48 w-full object-cover sm:h-56"
                 />
               ) : (
@@ -1064,7 +1068,7 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
                 </Link>
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       )}
 
