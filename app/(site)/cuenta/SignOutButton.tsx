@@ -1,12 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { withinRedisenoIfInside } from '@/components/rediseno/useRedisenoPath';
 
 export function SignOutButton() {
   const { t } = useI18n();
   const router = useRouter();
+  const pathname = usePathname();
   const [loading, setLoading] = useState(false);
 
   const signOut = async () => {
@@ -20,7 +22,7 @@ export function SignOutButton() {
         credentials: 'same-origin',
       });
     } finally {
-      router.push('/');
+      router.push(withinRedisenoIfInside(pathname, '/'));
       router.refresh();
     }
   };

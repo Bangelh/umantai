@@ -31,8 +31,15 @@ export function RouteChrome({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const bare = pathname === '/admin/kiosco' || pathname === '/kiosk';
-  const adminArea = pathname?.startsWith('/admin') ?? false;
+  // Bajo `/rediseno` la URL no cambia: la terminal de retiro se reconoce también
+  // con su nombre del rediseño.
+  const bare =
+    pathname === '/admin/kiosco' ||
+    pathname === '/kiosk' ||
+    pathname === '/rediseno/kiosco' ||
+    pathname === '/rediseno/kiosk';
+  const adminArea =
+    (pathname?.startsWith('/admin') ?? false) || (pathname?.startsWith('/rediseno/admin') ?? false);
 
   return (
     <>
