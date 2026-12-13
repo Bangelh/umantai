@@ -11,7 +11,10 @@ export const REDISENO_PREFIX = '/rediseno';
 /** Nombres del rediseño que no coinciden con la ruta real. */
 const ALIASES: Record<string, string> = {
   '/rediseno/carrito': '/cart',
-  '/rediseno/kiosco': '/kiosk',
+  // El kiosco real es la terminal de la operaria (`/admin/kiosco`), no la
+  // maqueta vieja de `/kiosk`.
+  '/rediseno/kiosco': '/admin/kiosco',
+  '/rediseno/kiosk': '/admin/kiosco',
   '/rediseno/reclamaciones': '/libro-de-reclamaciones',
   // La búsqueda del barrio es la home del sitio con `?q=`: la portada no lista
   // resultados, así que el buscador del marco lleva a esa pantalla.

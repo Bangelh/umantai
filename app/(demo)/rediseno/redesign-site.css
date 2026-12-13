@@ -95,6 +95,66 @@
   margin-top: 0;
 }
 
+/*
+ * Kiosco de retiro — «el mapa de noche».
+ *
+ * Es una tablet de mostrador: conserva los tamaños grandes y el contraste alto
+ * (decisión operativa), pero los negros puros pasan al azul tinta del pie del
+ * mapa y el texto al papel crema de la portada.
+ */
+[data-kiosk] {
+  color-scheme: dark;
+  --um-background: #101d36;
+  --um-surface: #172a4a;
+  --um-surface-raised: #1e3459;
+  --um-primary: #fbf6e8;
+  --um-secondary: #e6dfcb;
+  --um-tertiary: #cfc7b0;
+  --um-muted: #b8b09b;
+  --um-border: #2c4168;
+  --um-border-strong: #7689b3;
+  --um-brand: #a8c4ff;
+  --um-success: #86e3ae;
+  --um-warning: #ffd88a;
+  --um-destructive: #ffa79b;
+}
+
+[data-kiosk] :where(.bg-neutral-950) {
+  background-color: #101d36;
+}
+
+[data-kiosk] :where(.bg-neutral-900) {
+  background-color: #172a4a;
+}
+
+[data-kiosk] :where(.bg-neutral-800) {
+  background-color: #1e3459;
+}
+
+[data-kiosk] :where(.text-white) {
+  color: #fbf6e8;
+}
+
+[data-kiosk] :where(.text-neutral-200) {
+  color: #e6dfcb;
+}
+
+[data-kiosk] :where(.text-neutral-300) {
+  color: #d7cfb9;
+}
+
+[data-kiosk] :where(.bg-white, .bg-white\/80) {
+  background-color: #fbf6e8;
+}
+
+[data-kiosk] :where(.border-white\/15, .border-white\/20, .border-white\/25, .border-white\/30, .border-white\/40) {
+  border-color: #465c8a;
+}
+
+[data-kiosk] :where(.focus\:border-sky-400):focus {
+  border-color: #a8c4ff;
+}
+
 /* La barra inferior del rediseño no debe tapar el pie del documento. */
 @media (max-width: 820px) {
   .rd-footer {

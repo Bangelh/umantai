@@ -129,7 +129,9 @@ export default async function RootLayout({
   // retiro se queda sin marco: se usa en una tablet de mostrador.
   const pathname = await currentPath('/');
   const inRediseno = pathname === '/rediseno' || pathname.startsWith('/rediseno/');
-  const isKiosk = pathname === '/rediseno/kiosco' || pathname === '/rediseno/kiosk';
+  const isKiosk =
+    pathname === '/rediseno/kiosco' || pathname === '/rediseno/kiosk';
+
   const mapTheme = inRediseno && !isKiosk;
 
   return (

@@ -51,7 +51,7 @@ export function SearchForm({ compact = false }: { compact?: boolean }) {
       <input
         type="search"
         name="q"
-        placeholder={compact ? t('Buscar en el barrio') : t('¿Qué necesitas? Prueba «tela»')}
+        placeholder={compact ? t('Buscar') : t('¿Qué necesitas? Prueba «tela»')}
         aria-label={t('Buscar productos')}
         autoComplete="off"
       />
