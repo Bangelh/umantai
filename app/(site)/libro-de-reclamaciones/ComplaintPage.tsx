@@ -2,9 +2,10 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { withinRedisenoIfInside } from '@/components/rediseno/useRedisenoPath';
 import { centsToUnits } from '@/lib/format';
 import { LegalDemoNotice } from '@/components/legal/LegalDemoNotice';
 import {
@@ -135,6 +136,7 @@ export function ComplaintPage({
 }: ComplaintPageProps) {
   const { t } = useI18n();
   const router = useRouter();
+  const pathname = usePathname();
 
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [errors, setErrors] = useState<ComplaintErrors>({});
@@ -192,7 +194,7 @@ export function ComplaintPage({
         return;
       }
 
-      router.push(payload.trackingPath);
+      router.push(withinRedisenoIfInside(pathname, payload.trackingPath));
     } catch {
       setSubmitError(t('complaints.api.network'));
     } finally {
@@ -208,7 +210,9 @@ export function ComplaintPage({
       return;
     }
     setTrackingError(null);
-    router.push(`/libro-de-reclamaciones/seguimiento/${encodeURIComponent(code)}`);
+    router.push(
+      withinRedisenoIfInside(pathname, `/libro-de-reclamaciones/seguimiento/${encodeURIComponent(code)}`),
+    );
   };
 
   const errorFields = Object.keys(errors) as ComplaintField[];

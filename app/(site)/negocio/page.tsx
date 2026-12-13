@@ -5,6 +5,7 @@
  */
 
 import { currentPath } from '@/lib/current-path.server';
+import { loginHref } from '@/lib/rediseno-paths';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -26,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function MerchantHomePage() {
   const { t } = await getTranslator();
   const user = await getCurrentUser();
-  if (!user) redirect(`/ingresar?next=${await currentPath('/negocio')}`);
+  if (!user) redirect(loginHref(await currentPath('/negocio')));
 
   const stores = await listStoresForUser(user.id);
 

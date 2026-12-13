@@ -12,6 +12,7 @@
  */
 
 import { currentPath } from '@/lib/current-path.server';
+import { loginHref } from '@/lib/rediseno-paths';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
@@ -135,7 +136,7 @@ export default async function MerchantStorePage({ params }: PageProps) {
   const { locale, t } = await getTranslator();
   const user = await getCurrentUser();
   const { storeId } = await params;
-  if (!user) redirect(`/ingresar?next=${await currentPath(`/negocio/${storeId}`)}`);
+  if (!user) redirect(loginHref(await currentPath(`/negocio/${storeId}`)));
 
   const access = await loadStoreAccess(user.id, storeId);
   if (!access) notFound();

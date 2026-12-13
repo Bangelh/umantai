@@ -12,6 +12,8 @@ import { AuthForm } from './AuthForm';
 import { getCurrentUser } from '@/lib/current-user.server';
 import { getTranslator } from '@/lib/i18n/server';
 import { safeInternalPath } from '@/lib/safe-redirect';
+import { currentPath } from '@/lib/current-path.server';
+import { isRedisenoPath, withinRediseno } from '@/lib/rediseno-paths';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,7 +34,11 @@ export default async function LoginPage({ searchParams }: PageProps) {
   const { t } = await getTranslator();
   const user = await getCurrentUser();
   const { next, mode } = await searchParams;
-  const destination = safeInternalPath(next);
+  const requested = safeInternalPath(next);
+  // Si el visitante entró desde el rediseño, el destino también se queda ahí:
+  // `/rediseno/ingresar?next=/cart` vuelve a `/rediseno/cart`.
+  const inside = isRedisenoPath(await currentPath('/ingresar'));
+  const destination = inside && !isRedisenoPath(requested) ? withinRediseno(requested) : requested;
   const requestedMode = Array.isArray(mode) ? mode[0] : mode;
   const initialMode = requestedMode === 'register' ? ('register' as const) : ('login' as const);
 
