@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { redeemPickupCode } from '@/lib/commerce.server';
 import { checkKioskAccess, maskPickupCode, PICKUP_FAILURE_COPY } from '@/lib/kiosk.server';
 import { notifyLowStockAfterSale } from '@/lib/notifications.server';
+import { notifyBuyerOrderDeliveredSafely } from '@/lib/whatsapp.server';
 
 /**
  * POST /api/kiosk/pickup — valida el PIN y ENTREGA el pedido.
@@ -83,6 +84,15 @@ export async function POST(request: NextRequest) {
 
     // `committedLines` es la prueba de que el inventario se descontó de verdad. Si
     // llegara en 0 con `ok: true`, algo se saltó el commit de stock y hay que saberlo.
+    // Aviso al COMPRADOR por WhatsApp (best-effort, después de responder). Va acá
+    // y no en el panel para que la operaria no espere a Meta: la entrega ya ocurrió.
+    if (result.order_id) {
+      const orderId = result.order_id;
+      after(async () => {
+        await notifyBuyerOrderDeliveredSafely(orderId).catch(() => null);
+      });
+    }
+
     if (result.committed_lines <= 0) {
       console.error('[kiosk] entrega sin líneas descontadas de inventario', {
         orderNumber: result.order_number,
