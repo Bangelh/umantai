@@ -47,6 +47,19 @@ export function isRedisenoPath(pathname: string): boolean {
 }
 
 /**
+ * Prefija un enlace interno solo si la pantalla actual vive en el rediseño.
+ *
+ * Lo usan los componentes de servidor (paneles, estados vacíos, 404) para que
+ * un enlace escrito como `/negocio` o `/vender` siga dentro del mapa cuando el
+ * visitante entró por `/rediseno`. Fuera del rediseño devuelve el enlace igual.
+ */
+export function prefixIfRediseno(pathname: string, href: string): string {
+  if (!isRedisenoPath(pathname)) return href;
+  if (!href.startsWith('/') || href.startsWith('//') || isRedisenoPath(href)) return href;
+  return `${REDISENO_PREFIX}${href}`;
+}
+
+/**
  * Pantalla de ingreso para un destino dado.
  *
  * Si el destino vive en el rediseño, se entra por `/rediseno/ingresar`; después
