@@ -13,6 +13,9 @@ const ALIASES: Record<string, string> = {
   '/rediseno/carrito': '/cart',
   '/rediseno/kiosco': '/kiosk',
   '/rediseno/reclamaciones': '/libro-de-reclamaciones',
+  // La búsqueda del barrio es la home del sitio con `?q=`: la portada no lista
+  // resultados, así que el buscador del marco lleva a esa pantalla.
+  '/rediseno/buscar': '/',
 };
 
 /** Devuelve la ruta real para un path de /rediseno, o null si no aplica. */
@@ -33,4 +36,20 @@ export function redisenoTarget(pathname: string): string | null {
 /** Prefija un enlace interno para que siga dentro de /rediseno. */
 export function withinRediseno(href: string): string {
   return `${REDISENO_PREFIX}${href}`;
+}
+
+/** ¿La ruta pertenece al rediseño? */
+export function isRedisenoPath(pathname: string): boolean {
+  return pathname === REDISENO_PREFIX || pathname.startsWith(`${REDISENO_PREFIX}/`);
+}
+
+/**
+ * Pantalla de ingreso para un destino dado.
+ *
+ * Si el destino vive en el rediseño, se entra por `/rediseno/ingresar`; después
+ * del login el visitante vuelve a donde estaba y no sale del mapa.
+ */
+export function loginHref(next: string): string {
+  const base = isRedisenoPath(next) ? `${REDISENO_PREFIX}/ingresar` : '/ingresar';
+  return `${base}?next=${encodeURIComponent(next)}`;
 }

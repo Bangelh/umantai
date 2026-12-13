@@ -1,6 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+/*
+ * Piel del rediseño para las pantallas reales servidas bajo `/rediseno`:
+ * encabezado, pie y paleta de El Mapa del Barrio. El sitio normal no la usa.
+ */
+import "@/app/(demo)/rediseno/redesign.css";
+import "@/app/(demo)/rediseno/redesign-site.css";
 import Link from "next/link";
 import { cookies, headers } from "next/headers";
 import { Toaster } from "sonner";
@@ -9,6 +15,10 @@ import { HeaderNav } from "./components/HeaderNav";
 import { RouteChrome } from "./components/RouteChrome";
 import { MobileBottomNav } from "./components/MobileBottomNav";
 import { StayInRediseno } from "@/components/rediseno/StayInRediseno";
+import { LangProvider } from "@/app/(demo)/rediseno/i18n";
+import { AppShell } from "@/app/(demo)/rediseno/shell";
+import { fraunces, poppins } from "@/app/(demo)/fonts";
+import { currentPath } from "@/lib/current-path.server";
 import { SiteFooter } from "./components/SiteFooter";
 import { AuthLink } from "@/components/brand/AuthLink";
 import { BrandLogo } from "@/components/brand/BrandLogo";
@@ -114,12 +124,22 @@ export default async function RootLayout({
   const initialTheme =
     preferredTheme === 'light' || preferredTheme === 'dark' ? preferredTheme : 'dark';
 
+  // `/rediseno/...` sirve la pantalla real con el marco del mapa y no con el
+  // encabezado y pie del sitio (`proxy.ts` reescribe la ruta). La terminal de
+  // retiro se queda sin marco: se usa en una tablet de mostrador.
+  const pathname = await currentPath('/');
+  const inRediseno = pathname === '/rediseno' || pathname.startsWith('/rediseno/');
+  const isKiosk = pathname === '/rediseno/kiosco' || pathname === '/rediseno/kiosk';
+  const mapTheme = inRediseno && !isKiosk;
+
   return (
     <html
       lang={locale}
       data-theme={initialTheme}
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${
+        mapTheme ? `${poppins.variable} ${fraunces.variable}` : ''
+      } h-full antialiased`}
     >
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
@@ -135,6 +155,16 @@ export default async function RootLayout({
           messages={getMessages(locale)}
           fallbackMessages={getMessages(DEFAULT_LOCALE)}
         >
+          {mapTheme ? (
+            <LangProvider>
+              <AppShell contentElement="div">
+                <div id="contenido" tabIndex={-1} className="rd-content flex-1 outline-none">
+                  {children}
+                </div>
+              </AppShell>
+            </LangProvider>
+          ) : (
+            <>
           <RouteChrome
             banner={
               SHOW_STAGING_BANNER ? (
@@ -181,6 +211,8 @@ export default async function RootLayout({
           />
 
           <MobileBottomNav />
+            </>
+          )}
         </I18nProvider>
 
         <Toaster
