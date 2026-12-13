@@ -8,10 +8,11 @@
  * permite canjearlo desde este panel.
  */
 
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { redeemPickupCode } from '@/lib/commerce.server';
 import { getSessionUser } from '@/lib/auth.server';
 import { notifyLowStockAfterSale } from '@/lib/notifications.server';
+import { notifyBuyerOrderDeliveredSafely } from '@/lib/whatsapp.server';
 import { platformErrorResponse } from '@/lib/platform-api.server';
 import { requirePlatformSql } from '@/lib/platform-db.server';
 import { rateLimitGate } from '@/lib/rate-limit-http.server';
@@ -114,7 +115,11 @@ export async function POST(request: Request, context: RouteContext) {
     }
 
     if (result.order_id) {
-      await notifyLowStockAfterSale(result.order_id).catch(() => null);
+      const orderId = result.order_id;
+      after(async () => {
+        await notifyBuyerOrderDeliveredSafely(orderId).catch(() => null);
+      });
+      await notifyLowStockAfterSale(orderId).catch(() => null);
     }
 
     return NextResponse.json({
