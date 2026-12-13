@@ -13,7 +13,7 @@ import { getCurrentUser } from '@/lib/current-user.server';
 import { getTranslator } from '@/lib/i18n/server';
 import { safeInternalPath } from '@/lib/safe-redirect';
 import { currentPath } from '@/lib/current-path.server';
-import { isRedisenoPath, withinRediseno } from '@/lib/rediseno-paths';
+import { isRedisenoPath, REDISENO_PREFIX, withinRediseno } from '@/lib/rediseno-paths';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,6 +41,12 @@ export default async function LoginPage({ searchParams }: PageProps) {
   const destination = inside && !isRedisenoPath(requested) ? withinRediseno(requested) : requested;
   const requestedMode = Array.isArray(mode) ? mode[0] : mode;
   const initialMode = requestedMode === 'register' ? ('register' as const) : ('login' as const);
+  // Quien llega desde el panel del comercio necesita saber por qué se le pide
+  // la cuenta: el mismo formulario sirve para comprar.
+  const innerDestination = destination.startsWith(REDISENO_PREFIX)
+    ? destination.slice(REDISENO_PREFIX.length)
+    : destination;
+  const merchantGate = innerDestination.startsWith('/negocio');
 
   if (user) redirect(destination);
 
@@ -50,7 +56,9 @@ export default async function LoginPage({ searchParams }: PageProps) {
         <h1 className="text-2xl font-semibold tracking-tight">
           {initialMode === 'register' ? t('auth.registerTab') : t('nav.login')}
         </h1>
-        <p className="mt-1 text-sm text-secondary">{t('auth.guest')}</p>
+        <p className="mt-1 text-sm text-secondary">
+          {merchantGate ? t('merchant.loginGate') : t('auth.guest')}
+        </p>
         <AuthForm next={destination} initialMode={initialMode} />
       </div>
 

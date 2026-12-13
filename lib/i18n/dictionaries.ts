@@ -40,6 +40,11 @@ export const MESSAGES = {
       'No pudimos cargar esta página. Vuelve a intentarlo; si el problema continúa, escríbenos.',
     'error.globalDigest': 'Código de error: {digest}',
     'error.globalRetry': 'Reintentar',
+    'error.notFoundKicker': 'Callejón sin salida',
+    'error.notFoundTitle': 'Esta dirección no está en el mapa',
+    'error.notFoundBody':
+      'El enlace cambió o la tienda ya no está publicada. Vuelve al inicio y busca otra vez en tu barrio.',
+    'error.notFoundBack': 'Volver al mapa',
     'footer.description':
       'Alimentos y tecnología seleccionados, con retiro en tienda y entrega coordinada.',
     'footer.shop': 'Tienda',
@@ -819,6 +824,7 @@ export const MESSAGES = {
     'merchant.unitLiter': 'liter',
     'merchant.unitPack': 'pack',
     'merchant.homeKicker': 'Comerciante',
+    'merchant.loginGate': 'Ingresa para abrir el panel de tu comercio.',
     'merchant.myStores': 'Mis tiendas',
     'merchant.multiStoreHint':
       'Una cuenta puede administrar varias tiendas. Cada panel ve SOLO los datos de su tienda.',
@@ -1664,6 +1670,11 @@ export const MESSAGES = {
       "We couldn't load this page. Try again; if the problem continues, contact us.",
     'error.globalDigest': 'Error code: {digest}',
     'error.globalRetry': 'Try again',
+    'error.notFoundKicker': 'Dead end',
+    'error.notFoundTitle': 'This address is not on the map',
+    'error.notFoundBody':
+      'The link changed or the store is no longer published. Go back to the start and search your neighbourhood again.',
+    'error.notFoundBack': 'Back to the map',
     'footer.description': 'Selected food and technology, with in-store pickup and coordinated delivery.',
     'footer.shop': 'Shop',
     'footer.help': 'Help',
@@ -2425,6 +2436,7 @@ export const MESSAGES = {
     'merchant.unitLiter': 'liter',
     'merchant.unitPack': 'pack',
     'merchant.homeKicker': 'Merchant',
+    'merchant.loginGate': 'Sign in to open your store panel.',
     'merchant.myStores': 'My stores',
     'merchant.multiStoreHint':
       'One account can manage several stores. Each panel only shows that store’s data.',

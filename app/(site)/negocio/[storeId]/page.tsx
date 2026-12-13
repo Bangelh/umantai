@@ -12,7 +12,7 @@
  */
 
 import { currentPath } from '@/lib/current-path.server';
-import { loginHref } from '@/lib/rediseno-paths';
+import { loginHref, prefixIfRediseno } from '@/lib/rediseno-paths';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
@@ -136,7 +136,11 @@ export default async function MerchantStorePage({ params }: PageProps) {
   const { locale, t } = await getTranslator();
   const user = await getCurrentUser();
   const { storeId } = await params;
-  if (!user) redirect(loginHref(await currentPath(`/negocio/${storeId}`)));
+  const path = await currentPath(`/negocio/${storeId}`);
+  if (!user) redirect(loginHref(path));
+
+  // Enlaces del panel: si se entró por `/rediseno`, no se sale del mapa.
+  const merchantHomeHref = prefixIfRediseno(path, '/negocio');
 
   const access = await loadStoreAccess(user.id, storeId);
   if (!access) notFound();
@@ -200,7 +204,7 @@ export default async function MerchantStorePage({ params }: PageProps) {
       <div className="relative isolate -mx-4 px-4 pb-1 sm:-mx-6 sm:px-6">
         <AuroraBackdrop />
       <nav className="relative text-xs text-muted">
-        <Link href="/negocio" className="hover:text-primary">
+        <Link href={merchantHomeHref} className="hover:text-primary">
           {t('merchant.breadcrumb')}
         </Link>
         <span aria-hidden="true"> / </span>
@@ -251,7 +255,7 @@ export default async function MerchantStorePage({ params }: PageProps) {
           <StoreLogoButton storeId={storeId} hasLogo={!!store.logoUrl} />
           {status.state === 'active' ? (
             <Link
-              href={`/${store.slug}`}
+              href={prefixIfRediseno(path, `/${store.slug}`)}
               className="inline-flex h-9 items-center rounded-xl border border-border-strong px-3 text-sm hover:bg-surface-raised"
             >
               {t('merchant.viewStore')}
@@ -361,7 +365,10 @@ export default async function MerchantStorePage({ params }: PageProps) {
             description={t('merchant.noOrdersBody')}
             action={
               status.state === 'active' ? (
-                <Link href={`/${store.slug}`} className="btn-secondary text-sm">
+                <Link
+                  href={prefixIfRediseno(path, `/${store.slug}`)}
+                  className="btn-secondary text-sm"
+                >
                   {t('merchant.viewStore')}
                 </Link>
               ) : undefined
@@ -381,7 +388,7 @@ export default async function MerchantStorePage({ params }: PageProps) {
                     return (
                       <li key={order.id}>
                         <Link
-                          href={`/negocio/${storeId}/pedidos/${order.id}`}
+                          href={prefixIfRediseno(path, `/negocio/${storeId}/pedidos/${order.id}`)}
                           className={`flex min-h-16 items-center gap-3 rounded-2xl border px-4 py-3 hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
                             copy.secondary
                               ? 'border-border bg-surface'

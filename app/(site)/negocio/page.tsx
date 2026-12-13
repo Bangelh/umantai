@@ -5,7 +5,7 @@
  */
 
 import { currentPath } from '@/lib/current-path.server';
-import { loginHref } from '@/lib/rediseno-paths';
+import { loginHref, prefixIfRediseno } from '@/lib/rediseno-paths';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -27,7 +27,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function MerchantHomePage() {
   const { t } = await getTranslator();
   const user = await getCurrentUser();
-  if (!user) redirect(loginHref(await currentPath('/negocio')));
+  const path = await currentPath('/negocio');
+  if (!user) redirect(loginHref(path));
+
+  // El alta de tienda también se queda en el mapa cuando se entró por ahí.
+  const sellHref = prefixIfRediseno(path, '/vender');
 
   const stores = await listStoresForUser(user.id);
 
@@ -50,7 +54,7 @@ export default async function MerchantHomePage() {
           title={t('merchant.noStoreTitle')}
           description={t('merchant.noStoreBody')}
           action={
-            <Link href="/vender" className="btn-primary text-sm">
+            <Link href={sellHref} className="btn-primary text-sm">
               {t('merchant.createStore')}
             </Link>
           }
@@ -63,7 +67,7 @@ export default async function MerchantHomePage() {
             return (
               <li key={store.id}>
                 <Link
-                  href={`/negocio/${store.id}`}
+                  href={prefixIfRediseno(path, `/negocio/${store.id}`)}
                   className="flex items-start justify-between gap-3 py-4 hover:bg-surface-raised/60"
                 >
                   <span className="min-w-0">
@@ -102,7 +106,7 @@ export default async function MerchantHomePage() {
 
       {stores.length > 0 && (
         <Link
-          href="/vender"
+          href={sellHref}
           className="mt-5 inline-flex h-10 items-center rounded-xl border border-border-strong px-4 text-sm font-medium hover:bg-surface-raised"
         >
           {t('merchant.addAnotherStore')}
