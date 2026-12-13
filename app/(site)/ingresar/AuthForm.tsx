@@ -121,10 +121,15 @@ export function AuthForm({ next, initialMode = 'login', fullReload = false }: Pr
 
       if (!response.ok) {
         const payload = (await response.json().catch(() => null)) as AuthErrorPayload | null;
-        const message =
-          payload?.message ??
-          payload?.error ??
-          (mode === 'login' ? t('auth.loginFailed') : t('auth.registerFailed'));
+        // El mensaje del proveedor viene en inglés: se traduce por código y, si
+        // no lo conocemos, se usa el texto del diccionario. Un fallo de datos no
+        // debe ser lo único en inglés de la pantalla.
+        const code = String(payload?.code ?? '').toUpperCase();
+        const message = code.includes('EXIST')
+          ? t('auth.emailTaken')
+          : mode === 'login'
+            ? t('auth.loginFailed')
+            : t('auth.registerFailed');
         throw new Error(message);
       }
 

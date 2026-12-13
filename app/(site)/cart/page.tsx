@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { withinRedisenoIfInside } from "@/components/rediseno/useRedisenoPath";
 import { useCartStore, cartLineKey, cartItemVariant } from "@/lib/cartStore";
 import { useHydrated } from "@/lib/useHydrated";
 import {
@@ -63,7 +64,8 @@ type StoreComplement = {
 export default function CartPage() {
   const { locale, t } = useI18n();
   const { items, addItem, removeItem, updateQuantity, clearCart, getTotalPrice } = useCartStore();
-  const router = useRouter();
+      const router = useRouter();
+    const pathname = usePathname();
   const hydrated = useHydrated();
 
   const money = useCallback(
@@ -336,7 +338,7 @@ export default function CartPage() {
       clearCart();
 
       if (publicToken) {
-        router.push(`/pedido/${publicToken}`);
+        router.push(withinRedisenoIfInside(pathname, `/pedido/${publicToken}`));
       } else {
         toast.success(t("cart.orderCreated"));
       }

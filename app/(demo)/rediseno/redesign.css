@@ -43,13 +43,23 @@
   box-sizing: border-box;
 }
 
-.rd-root :where(a) {
+/*
+ * `:not(.rd-content …)` deja intactas las pantallas reales del sitio: sus
+ * utilidades de Tailwind (`text-background`, `text-brand`) fijan color y fuente,
+ * y estas reglas de base las pisaban (un botón azul quedaba con texto tinta).
+ * El `:not` va DENTRO de `:where` para que la especificidad siga en `.rd-root`:
+ * así las clases del rediseño (`.rd-btn-ink`) siguen ganando.
+ */
+.rd-root :where(a:not(.rd-content a)) {
   color: inherit;
   text-decoration: none;
 }
 
-.rd-root :where(button, input, select, textarea) {
+.rd-root :where(:is(a, button, input, select, textarea):not(.rd-content *)) {
   font: inherit;
+}
+
+.rd-root :where(:is(button, input, select, textarea):not(.rd-content *)) {
   color: inherit;
 }
 
@@ -68,10 +78,15 @@
   white-space: nowrap;
 }
 
-.rd-root h1,
-.rd-root h2,
-.rd-root h3,
-.rd-root h4 {
+/*
+ * Reglas de elemento acotadas a la portada (`/rediseno`): dentro de
+ * `/rediseno/<pantalla real>` el contenido es del sitio y conserva sus propios
+ * márgenes. La piel de esas pantallas vive en `redesign-site.css`.
+ */
+.rd-home h1,
+.rd-home h2,
+.rd-home h3,
+.rd-home h4 {
   margin: 0;
   font-family: var(--font-fraunces), Georgia, serif;
   font-weight: 600;
@@ -79,7 +94,7 @@
   color: var(--ink);
 }
 
-.rd-root p {
+.rd-home p {
   margin: 0;
 }
 

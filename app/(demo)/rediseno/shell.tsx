@@ -1,6 +1,12 @@
 'use client';
 
-/** Marco de la portada del rediseño: encabezado, pie y barra móvil. */
+/**
+ * Marco del rediseño: encabezado, pie y barra móvil.
+ *
+ * Lo usan la portada (`/rediseno`) y todas las pantallas reales que se sirven
+ * bajo `/rediseno/...`, así que los enlaces son explícitos: funcionan incluso
+ * antes de que se hidrate el interceptor de clics.
+ */
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -37,7 +43,7 @@ export function SearchForm({ compact = false }: { compact?: boolean }) {
   return (
     <form
       className={compact ? 'rd-search is-compact' : 'rd-search'}
-      action="/"
+      action="/rediseno/buscar"
       method="get"
       role="search"
     >
@@ -45,7 +51,7 @@ export function SearchForm({ compact = false }: { compact?: boolean }) {
       <input
         type="search"
         name="q"
-        placeholder={compact ? t('Buscar en el barrio') : t('¿Qué necesitas? Prueba «tela»')}
+        placeholder={compact ? t('Buscar') : t('¿Qué necesitas? Prueba «tela»')}
         aria-label={t('Buscar productos')}
         autoComplete="off"
       />
@@ -54,22 +60,38 @@ export function SearchForm({ compact = false }: { compact?: boolean }) {
   );
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({
+  children,
+  contentElement: Content = 'main',
+}: {
+  children: ReactNode;
+  /**
+   * Las pantallas reales del sitio ya traen su propio `<main>`: ahí el marco usa
+   * un `div` para no anidar dos hitos de navegación.
+   */
+  contentElement?: 'main' | 'div';
+}) {
   const pathname = usePathname();
   const { t } = useLang();
 
+  const inArea = (base: string) => pathname === base || pathname.startsWith(`${base}/`);
+
   const navLinks = [
-    { href: '/rediseno', label: t('El barrio'), active: pathname === '/rediseno' },
-    { href: '/', label: t('Buscar'), active: pathname === '/' },
     {
-      href: '/libro-de-reclamaciones',
+      href: '/rediseno',
+      label: t('El barrio'),
+      active: pathname === '/rediseno' || pathname === '/rediseno/',
+    },
+    { href: '/rediseno/buscar', label: t('Buscar'), active: inArea('/rediseno/buscar') },
+    {
+      href: '/rediseno/libro-de-reclamaciones',
       label: t('Reclamaciones'),
-      active: pathname.startsWith('/libro-de-reclamaciones'),
+      active: inArea('/rediseno/libro-de-reclamaciones'),
     },
   ];
 
   return (
-    <div className="rd-root">
+    <div className="rd-root" data-theme="light">
       <div className="rd-ribbon">
         <span>{t('Rediseño · El Mapa del Barrio')}</span>
         <span className="rd-ribbon-note">{t('Catálogo real · Lima, Perú')}</span>
@@ -101,9 +123,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             <details className="rd-menu">
               <summary className="rd-nav-link">{t('Paneles')}</summary>
               <div className="rd-menu-panel">
-                <Link href="/negocio">{t('Panel del comercio')}</Link>
-                <Link href="/admin">{t('Panel de plataforma')}</Link>
-                <Link href="/kiosk">{t('Kiosco de retiro')}</Link>
+                <Link href="/rediseno/negocio">{t('Panel del comercio')}</Link>
+                <Link href="/rediseno/admin">{t('Panel de plataforma')}</Link>
+                <Link href="/rediseno/kiosco">{t('Kiosco de retiro')}</Link>
               </div>
             </details>
           </nav>
@@ -114,22 +136,22 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           <div className="rd-header-actions">
             <LangToggle />
-            <Link href="/cart" id="cart-target" className="rd-cartbtn" aria-label={t('Carrito')}>
+            <Link href="/rediseno/carrito" id="cart-target" className="rd-cartbtn" aria-label={t('Carrito')}>
               <ShoppingBag size={18} aria-hidden="true" />
               <span>{t('Carrito')}</span>
             </Link>
-            <Link href="/cuenta" className="rd-accountbtn">
+            <Link href="/rediseno/cuenta" className="rd-accountbtn">
               <UserRound size={18} aria-hidden="true" />
               <span>{t('Mi cuenta')}</span>
             </Link>
-            <Link href="/vender" className="rd-btn rd-btn-ink rd-header-cta">
+            <Link href="/rediseno/vender" className="rd-btn rd-btn-ink rd-header-cta">
               {t('Vender')}
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="rd-main">{children}</main>
+      <Content className="rd-main">{children}</Content>
 
       <footer className="rd-footer">
         <div className="rd-footer-grid">
@@ -146,23 +168,23 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div>
             <p className="rd-footer-title">{t('Comprar')}</p>
             <Link href="/rediseno">{t('El barrio')}</Link>
-            <Link href="/">{t('Buscar productos')}</Link>
-            <Link href="/cart">{t('Carrito')}</Link>
-            <Link href="/cuenta">{t('Mi cuenta')}</Link>
+            <Link href="/rediseno/buscar">{t('Buscar productos')}</Link>
+            <Link href="/rediseno/carrito">{t('Carrito')}</Link>
+            <Link href="/rediseno/cuenta">{t('Mi cuenta')}</Link>
           </div>
           <div>
             <p className="rd-footer-title">{t('Comercios')}</p>
-            <Link href="/vender">{t('Vender en UMANTAI')}</Link>
-            <Link href="/vender">{t('Planes')}</Link>
-            <Link href="/negocio">{t('Panel del comercio')}</Link>
-            <Link href="/admin">{t('Panel de plataforma')}</Link>
+            <Link href="/rediseno/vender">{t('Vender en UMANTAI')}</Link>
+            <Link href="/rediseno/vender">{t('Planes')}</Link>
+            <Link href="/rediseno/negocio">{t('Panel del comercio')}</Link>
+            <Link href="/rediseno/admin">{t('Panel de plataforma')}</Link>
           </div>
           <div>
             <p className="rd-footer-title">{t('Ayuda')}</p>
-            <Link href="/libro-de-reclamaciones">{t('Libro de reclamaciones')}</Link>
-            <Link href="/contacto">{t('Contacto')}</Link>
-            <Link href="/kiosk">{t('Kiosco de retiro')}</Link>
-            <Link href="/legal/privacidad">{t('Privacidad')}</Link>
+            <Link href="/rediseno/libro-de-reclamaciones">{t('Libro de reclamaciones')}</Link>
+            <Link href="/rediseno/contacto">{t('Contacto')}</Link>
+            <Link href="/rediseno/kiosco">{t('Kiosco de retiro')}</Link>
+            <Link href="/rediseno/legal/privacidad">{t('Privacidad')}</Link>
           </div>
         </div>
         <div className="rd-footer-base">
@@ -172,19 +194,22 @@ export function AppShell({ children }: { children: ReactNode }) {
       </footer>
 
       <nav className="rd-tabbar" aria-label={t('Navegación móvil')}>
-        <Link href="/rediseno" className={pathname === '/rediseno' ? 'is-active' : ''}>
+        <Link
+          href="/rediseno"
+          className={pathname === '/rediseno' || pathname === '/rediseno/' ? 'is-active' : ''}
+        >
           <MapPin size={19} aria-hidden="true" />
           <span>{t('Barrio')}</span>
         </Link>
-        <Link href="/" className={pathname === '/' ? 'is-active' : ''}>
+        <Link href="/rediseno/buscar" className={inArea('/rediseno/buscar') ? 'is-active' : ''}>
           <Search size={19} aria-hidden="true" />
           <span>{t('Buscar')}</span>
         </Link>
-        <Link href="/cart" className={pathname.startsWith('/cart') ? 'is-active' : ''}>
+        <Link href="/rediseno/carrito" className={inArea('/rediseno/carrito') ? 'is-active' : ''}>
           <ShoppingBag size={19} aria-hidden="true" />
           <span>{t('Carrito')}</span>
         </Link>
-        <Link href="/cuenta" className={pathname.startsWith('/cuenta') ? 'is-active' : ''}>
+        <Link href="/rediseno/cuenta" className={inArea('/rediseno/cuenta') ? 'is-active' : ''}>
           <UserRound size={19} aria-hidden="true" />
           <span>{t('Cuenta')}</span>
         </Link>
