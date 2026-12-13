@@ -15,7 +15,7 @@
  */
 
 import { currentPath } from '@/lib/current-path.server';
-import { loginHref } from '@/lib/rediseno-paths';
+import { loginHref, prefixIfRediseno } from '@/lib/rediseno-paths';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
@@ -45,9 +45,12 @@ export default async function MerchantOrderDetailPage({ params }: PageProps) {
   const { locale, t } = await getTranslator();
   const user = await getCurrentUser();
   const { storeId, orderId } = await params;
-  if (!user) {
-    redirect(loginHref(await currentPath(`/negocio/${storeId}/pedidos/${orderId}`)));
-  }
+  const path = await currentPath(`/negocio/${storeId}/pedidos/${orderId}`);
+  if (!user) redirect(loginHref(path));
+
+  // Migas y vuelta al panel conservan `/rediseno` cuando se entró por ahí.
+  const merchantHomeHref = prefixIfRediseno(path, '/negocio');
+  const storePanelHref = prefixIfRediseno(path, `/negocio/${storeId}`);
 
   let store;
   try {
@@ -83,11 +86,11 @@ export default async function MerchantOrderDetailPage({ params }: PageProps) {
   return (
     <main className="mx-auto max-w-3xl px-4 pb-12 pt-6 sm:px-6">
       <nav className="text-xs text-muted">
-        <Link href="/negocio" className="hover:text-primary">
+        <Link href={merchantHomeHref} className="hover:text-primary">
           {t('merchant.breadcrumb')}
         </Link>
         <span aria-hidden="true"> / </span>
-        <Link href={`/negocio/${storeId}`} className="hover:text-primary">
+        <Link href={storePanelHref} className="hover:text-primary">
           {store.name}
         </Link>
         <span aria-hidden="true"> / </span>
@@ -95,7 +98,7 @@ export default async function MerchantOrderDetailPage({ params }: PageProps) {
       </nav>
 
       <Link
-        href={`/negocio/${storeId}`}
+        href={storePanelHref}
         className="mt-4 inline-flex min-h-11 items-center text-sm text-secondary underline-offset-4 hover:text-primary hover:underline"
       >
         ← {t('merchant.backToStore')}
