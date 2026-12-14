@@ -23,6 +23,9 @@ import { isAdminApiConfigured, requireAdminAccess } from '@/lib/admin.server';
  * mirar (un carrito abandonado cuyo SKU nadie vuelve a comprar ni a consultar).
  * Sigue valiendo la pena: sin él, esas reservas quedarían congeladas para siempre.
  *
+ * La ejecución diaria entra por `/api/cron/daily`, que corre este barrido junto
+ * al de planes en una sola solicitud; aquí queda el disparo manual y directo.
+ *
  * Autorización:
  *   · Si hay `CRON_SECRET` configurado, se exige `Authorization: Bearer <CRON_SECRET>`
  *     (así lo manda Vercel Cron automáticamente).

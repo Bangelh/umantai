@@ -64,6 +64,7 @@ test('POST del mismo origen pasa y recibe CSP con nonce', () => {
 
 test('el cron y Payload quedan fuera del guardia de origen', () => {
   for (const path of [
+    '/api/cron/daily',
     '/api/cron/billing',
     '/api/cron/expire-reservations',
     '/api/payload/tiendas',
