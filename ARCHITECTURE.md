@@ -557,7 +557,7 @@ sequenceDiagram
 | Comerciante | `/api/merchant/stores/[storeId]/{products,inventory,orders,media,billing}` |
 | Plataforma | `/api/admin/{stores,orders,inventory,master-products,plans,promotions,complaints,analytics,billing}` |
 | Kiosco | `/api/kiosk/{pickup,queue,ready}` |
-| Operación | `/api/cron/{expire-reservations,billing}`, `/api/health`, `/api/debug/env` |
+| Operación | `/api/cron/{daily,expire-reservations,billing}`, `/api/health`, `/api/debug/env` |
 | Contenido | `/api/payload/*` (Payload) y `/cms` |
 | Público | `/api/contact`, `/api/complaints`, `/api/geo/{ubigeo,geocode,reverse}` |
 
@@ -574,8 +574,9 @@ Convenciones: JSON, errores `{ error, code }`, 400 validación, 401/403 auth,
   `main` producción); `npx vercel --prod --archive=tgz` republica un commit a mano.
 - **Migraciones:** `scripts/apply-migrations.ts` para plataforma y
   `payload migrate` para el CMS, siempre con la cadena **directa**.
-- **Cron:** `/api/cron/expire-reservations` diario a las 03:00 UTC
-  (`vercel.json`), autorizado con `CRON_SECRET`.
+- **Cron:** `/api/cron/daily` diario a las 03:00 UTC (`vercel.json`): libera
+  reservas vencidas y corre el ciclo de planes en una sola solicitud,
+  autorizado con `CRON_SECRET`.
 - **Rollback:** promover el deployment anterior en Vercel; revertir migraciones si
   las hubo.
 - **Verificación:** `/api/health` debe responder `ok:true` con commit y tipo `neon`.
