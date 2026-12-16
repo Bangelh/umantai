@@ -26,6 +26,8 @@ const EXEMPT_PREFIXES = [
   // Payload y cron validan su propia autenticación/firma.
   '/api/payload',
   '/api/cron/',
+  // Webhook de Mercado Pago: valida firma propia y consulta el recurso a la API.
+  '/api/payments/webhook',
 ];
 
 function trustedOrigins(request: NextRequest): Set<string> {

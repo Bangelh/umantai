@@ -37,6 +37,7 @@ export async function POST(request: Request, context: RouteContext) {
       effective,
       actorUserId: user.id,
       reason: 'merchant_change_plan',
+      backUrlBase: new URL(request.url).origin,
     });
     return NextResponse.json({ billing });
   } catch (error) {

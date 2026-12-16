@@ -265,6 +265,12 @@ export interface ChangePlanInput {
   actorUserId?: string | null;
   reason?: string | null;
   source?: 'merchant' | 'admin' | 'provider' | 'system';
+  /** Proveedor de cobro dueño de la suscripción (por defecto `manual`). */
+  provider?: string | null;
+  providerCustomerId?: string | null;
+  providerSubscriptionId?: string | null;
+  /** Origen del sitio para el `back_url` del proveedor (si aplica). */
+  backUrlBase?: string | null;
 }
 
 /** Cambio de plan. Manual/test aplica inmediato; también admite programar. */
@@ -279,8 +285,13 @@ export async function changeStorePlan(input: ChangePlanInput): Promise<StoreBill
   const subscriptionRow = await getStoreSubscriptionRow(input.storeId, sql);
   const subscription = toSubscription(subscriptionRow);
   const now = new Date();
+  const providerChanging = Boolean(input.provider && input.provider !== subscription.provider);
+  const providerRefreshing = Boolean(
+    input.providerSubscriptionId &&
+      input.providerSubscriptionId !== subscription.providerSubscriptionId,
+  );
 
-  if (target.code === subscription.planCode) {
+  if (target.code === subscription.planCode && !providerChanging && !providerRefreshing) {
     // Elegir el plan actual cancela cualquier downgrade programado.
     if (subscription.pendingPlanId) {
       await sql`
@@ -344,6 +355,8 @@ export async function changeStorePlan(input: ChangePlanInput): Promise<StoreBill
   }
 
   const startingFresh =
+    providerChanging ||
+    providerRefreshing ||
     subscription.status === 'free' ||
     subscription.status === 'expired' ||
     !subscription.currentPeriodEnd ||
@@ -366,9 +379,17 @@ export async function changeStorePlan(input: ChangePlanInput): Promise<StoreBill
              cancelled_at = NULL,
              pending_plan_id = NULL,
              pending_plan_effective_at = NULL,
-             provider = ${MANUAL_PROVIDER},
-             provider_customer_id = COALESCE(ss.provider_customer_id, ${manualRef}),
-             provider_subscription_id = COALESCE(ss.provider_subscription_id, ${manualRef}),
+             provider = ${input.provider ?? MANUAL_PROVIDER},
+             provider_customer_id = COALESCE(
+               ${input.providerCustomerId ?? null}::text,
+               ss.provider_customer_id,
+               ${manualRef}
+             ),
+             provider_subscription_id = COALESCE(
+               ${input.providerSubscriptionId ?? null}::text,
+               ss.provider_subscription_id,
+               ${manualRef}
+             ),
              over_limit_at = ${overLimitAt}::timestamptz,
              updated_at = NOW()
        WHERE ss.id = ${subscription.id}::uuid
@@ -388,7 +409,7 @@ export async function changeStorePlan(input: ChangePlanInput): Promise<StoreBill
              updated.previous_period_end, updated.current_period_end,
              ${input.actorUserId ?? null}::text,
              ${input.reason ?? null}::text,
-             ${JSON.stringify({ source: input.source ?? 'merchant', targetPlan: target.code })}::jsonb
+             ${JSON.stringify({ source: input.source ?? 'merchant', targetPlan: target.code, provider: input.provider ?? MANUAL_PROVIDER })}::jsonb
         FROM updated
       RETURNING id
     )
@@ -398,6 +419,150 @@ export async function changeStorePlan(input: ChangePlanInput): Promise<StoreBill
     throw new BillingError('subscription_not_found', 'No se pudo cambiar el plan.', 404);
   }
   return getStoreBillingView(input.storeId, sql);
+}
+
+/** Activa el plan comprado cuando el proveedor confirma la suscripción. */
+export async function activateProviderSubscription(input: {
+  storeId: string;
+  planCode: string;
+  provider: string;
+  providerSubscriptionId: string;
+  providerCustomerId?: string | null;
+  actorUserId?: string | null;
+  reason?: string | null;
+}): Promise<StoreBillingView> {
+  return changeStorePlan({
+    storeId: input.storeId,
+    planCode: input.planCode,
+    effective: 'immediate',
+    actorUserId: input.actorUserId ?? null,
+    reason: input.reason ?? 'provider_subscription_authorized',
+    source: 'provider',
+    provider: input.provider,
+    providerCustomerId: input.providerCustomerId ?? null,
+    providerSubscriptionId: input.providerSubscriptionId,
+  });
+}
+
+/**
+ * Renueva una suscripción de proveedor real cuando llega un cobro aprobado.
+ *
+ * Idempotente por `paymentId` (clave en `subscription_events`). Si el período
+ * todavía está lejos de vencer (es el primer cobro de la autorización), no hace
+ * nada. También recupera una suscripción `past_due` cuando el cobro entra.
+ */
+export async function renewProviderSubscription(
+  input: {
+    storeId: string;
+    paymentId: string;
+    reason?: string | null;
+    amountCents?: number | null;
+    currency?: string | null;
+  },
+  now: Date = new Date(),
+): Promise<{ renewed: boolean; reason?: string }> {
+  const sql = requirePlatformSql();
+  const subscriptionRow = await getStoreSubscriptionRow(input.storeId, sql);
+  const subscription = toSubscription(subscriptionRow);
+
+  if (subscription.status === 'free' || subscription.status === 'expired') {
+    return { renewed: false, reason: 'not_subscribed' };
+  }
+  if (subscription.provider === MANUAL_PROVIDER) {
+    return { renewed: false, reason: 'manual_provider' };
+  }
+  if (subscription.cancelAtPeriodEnd || subscription.status === 'cancelled') {
+    return { renewed: false, reason: 'cancelled' };
+  }
+
+  const periodEnd = subscription.currentPeriodEnd ? new Date(subscription.currentPeriodEnd) : null;
+  const dueSoon =
+    !periodEnd ||
+    periodEnd.getTime() <= now.getTime() + 5 * 86_400_000 ||
+    subscription.status === 'past_due';
+  if (!dueSoon) return { renewed: false, reason: 'not_due' };
+
+  const targetPlan = await getPlanByCode(subscription.pendingPlanCode ?? subscription.planCode, sql);
+  if (!targetPlan) throw new BillingError('plan_not_found', 'El plan de la suscripción no existe.', 500);
+
+  const idempotencyKey = `mp-payment:${input.paymentId}`;
+  const current = await countStoreSkus(input.storeId, sql);
+  const overLimitAt = current > targetPlan.skuLimit ? now : null;
+
+  const rows = await sql`
+    WITH sub AS (
+      SELECT ss.* FROM store_subscriptions ss
+       WHERE ss.id = ${subscription.id}::uuid
+       FOR UPDATE
+    ), updated AS (
+      UPDATE store_subscriptions ss
+         SET current_period_start = GREATEST(COALESCE(sub.current_period_end, ${now}::timestamptz), ${now}::timestamptz),
+             current_period_end = GREATEST(COALESCE(sub.current_period_end, ${now}::timestamptz), ${now}::timestamptz) + INTERVAL '1 month',
+             plan_id = COALESCE(sub.pending_plan_id, sub.plan_id),
+             status = 'active',
+             cancel_at_period_end = FALSE,
+             cancelled_at = NULL,
+             pending_plan_id = NULL,
+             pending_plan_effective_at = NULL,
+             over_limit_at = ${overLimitAt}::timestamptz,
+             updated_at = NOW()
+        FROM sub
+       WHERE ss.id = sub.id
+         AND sub.provider <> 'manual'
+         AND sub.status IN ('active', 'trialing', 'past_due')
+         AND sub.cancel_at_period_end = FALSE
+         AND (
+           sub.current_period_end IS NULL
+           OR sub.current_period_end <= ${now}::timestamptz + INTERVAL '5 days'
+           OR sub.status = 'past_due'
+         )
+         AND NOT EXISTS (
+           SELECT 1 FROM subscription_events e WHERE e.idempotency_key = ${idempotencyKey}
+         )
+       RETURNING ss.*, sub.current_period_end AS old_period_end,
+                 sub.plan_id AS old_plan_id, sub.status AS old_status,
+                 sub.pending_plan_id AS old_pending_plan_id
+    ), renewal_event AS (
+      INSERT INTO subscription_events (
+        subscription_id, store_id, event_type, from_plan_id, to_plan_id,
+        status_from, status_to, amount_cents, currency,
+        period_before, period_after, reason, metadata, idempotency_key
+      )
+      SELECT updated.id, updated.store_id,
+             CASE WHEN updated.old_status = 'past_due' THEN 'payment_recovered' ELSE 'renewal' END,
+             updated.old_plan_id, updated.plan_id,
+             updated.old_status, updated.status,
+             ${input.amountCents ?? targetPlan.priceCents}, ${input.currency ?? targetPlan.currency},
+             updated.old_period_end, updated.current_period_end,
+             ${input.reason ?? 'provider_renewal'}::text,
+             ${JSON.stringify({ source: subscription.provider, paymentId: input.paymentId })}::jsonb,
+             ${idempotencyKey}
+        FROM updated
+      ON CONFLICT (idempotency_key) DO NOTHING
+      RETURNING id
+    ), plan_event AS (
+      INSERT INTO subscription_events (
+        subscription_id, store_id, event_type, from_plan_id, to_plan_id,
+        status_from, status_to, period_before, period_after, metadata, idempotency_key
+      )
+      SELECT updated.id, updated.store_id, 'plan_change_applied',
+             updated.old_plan_id, updated.plan_id,
+             updated.old_status, updated.status,
+             updated.old_period_end, updated.current_period_end,
+             ${JSON.stringify({ source: 'scheduled_downgrade' })}::jsonb,
+             'plan_applied:' || updated.id || ':' || EXTRACT(EPOCH FROM updated.old_period_end)::text
+        FROM updated
+       WHERE updated.old_pending_plan_id IS NOT NULL
+         AND updated.old_pending_plan_id <> updated.old_plan_id
+      ON CONFLICT (idempotency_key) DO NOTHING
+      RETURNING id
+    )
+    SELECT id FROM updated
+  `;
+
+  if (rows.length === 0) return { renewed: false, reason: 'not_applied' };
+  await refreshStoreOverLimit(input.storeId, sql);
+  return { renewed: true };
 }
 
 export interface CancelSubscriptionInput {

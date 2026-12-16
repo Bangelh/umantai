@@ -1557,13 +1557,13 @@ export function parseStoreOrderPaymentProof(
   };
 }
 
-export type OrderPaymentMethod = 'yape' | 'plin' | 'bank' | 'cash';
+export type OrderPaymentMethod = 'mercadopago' | 'yape' | 'plin' | 'bank' | 'cash';
 
 /** Método de pago elegido al confirmar la compra (`orders.metadata.paymentMethod`). */
 export function parseOrderPaymentMethod(metadata: unknown): OrderPaymentMethod | null {
   if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return null;
   const value = (metadata as Record<string, unknown>).paymentMethod;
-  return value === 'yape' || value === 'plin' || value === 'bank' || value === 'cash'
+  return value === 'mercadopago' || value === 'yape' || value === 'plin' || value === 'bank' || value === 'cash'
     ? value
     : null;
 }
@@ -1601,7 +1601,7 @@ export interface StoreOrderDetail {
   reservationReleased: boolean;
   paymentProof: StoreOrderPaymentProof | null;
   /** Método elegido por el comprador; `null` en pedidos anteriores. */
-  paymentMethod: 'yape' | 'plin' | 'bank' | 'cash' | null;
+  paymentMethod: 'mercadopago' | 'yape' | 'plin' | 'bank' | 'cash' | null;
   lines: StoreOrderLine[];
 }
 

@@ -33,6 +33,8 @@ import { withRequestLogging } from '@/lib/observability.server';
 import { notifyStoreNewOrderSafely } from '@/lib/whatsapp.server';
 import { notifyNewOrderSafely } from '@/lib/notifications.server';
 import { isPlatformAdminUser } from '@/lib/platform-admin.server';
+import { ensureOrderCheckout } from '@/lib/order-checkout.server';
+import { isMercadoPagoConfigured } from '@/lib/mercadopago.server';
 
 /**
  * POST /api/orders — crea un pedido del carrito y reserva su stock.
@@ -91,13 +93,13 @@ interface OrderRequestBody {
   items?: unknown;
   /** Tienda de la vitrina. Ausente = catálogo legacy (fase 1). */
   storeSlug?: unknown;
-  /** yape | plin | bank | cash. El efectivo exige cuenta y tienda que lo acepte. */
+  /** mercadopago | yape | plin | bank | cash. El efectivo exige cuenta y tienda que lo acepte. */
   paymentMethod?: unknown;
 }
 
-type OrderPaymentMethod = 'yape' | 'plin' | 'bank' | 'cash';
+type OrderPaymentMethod = 'mercadopago' | 'yape' | 'plin' | 'bank' | 'cash';
 
-const PAYMENT_METHODS: readonly OrderPaymentMethod[] = ['yape', 'plin', 'bank', 'cash'];
+const PAYMENT_METHODS: readonly OrderPaymentMethod[] = ['mercadopago', 'yape', 'plin', 'bank', 'cash'];
 
 function readPaymentMethod(value: unknown): OrderPaymentMethod {
   return typeof value === 'string' && (PAYMENT_METHODS as readonly string[]).includes(value)
@@ -339,6 +341,17 @@ async function handleCreateOrder(request: NextRequest) {
     }
   }
 
+  // ── Pago en línea: solo si la pasarela está configurada ────────────────────
+  if (paymentMethod === 'mercadopago' && !isMercadoPagoConfigured()) {
+    return NextResponse.json(
+      {
+        error: 'El pago en línea no está disponible en este momento.',
+        code: 'online_payment_unavailable',
+      },
+      { status: 503 },
+    );
+  }
+
   // ── Validación de stock FRESCA antes de crear el pedido ─────────────────────
   // El carrito muestra el stock de cuando se agregó el producto; para cuando el
   // comprador confirma, otro checkout pudo llevarse las últimas unidades. Acá se
@@ -421,14 +434,34 @@ async function handleCreateOrder(request: NextRequest) {
     // Avisos a la tienda (correo + WhatsApp): best-effort y después de responder.
     // El correo va al contacto de la tienda y el WhatsApp a su número; sin
     // credenciales simplemente no se envía y el pedido sigue su curso.
-    after(async () => {
-      await Promise.allSettled([
-        notifyNewOrderSafely(order.id),
-        notifyStoreNewOrderSafely(order.id),
-      ]);
-    });
+    // Con pago en línea se avisa recién cuando Mercado Pago aprueba el pago
+    // (webhook), para no mandar a preparar un pedido que todavía no está pagado.
+    if (paymentMethod !== 'mercadopago') {
+      after(async () => {
+        await Promise.allSettled([
+          notifyNewOrderSafely(order.id),
+          notifyStoreNewOrderSafely(order.id),
+        ]);
+      });
+    }
 
-    return NextResponse.json({ order }, { status: 201 });
+    // Pago en línea: se crea la Preference de Mercado Pago con el pedido ya
+    // persistido (los montos nunca vienen del navegador). Si falla, el pedido
+    // sigue pendiente y el comprador puede reintentar desde /pedido/<token>.
+    let checkoutUrl: string | null = null;
+    if (paymentMethod === 'mercadopago') {
+      try {
+        const session = await ensureOrderCheckout(order, request.url);
+        if (session.initPoint) checkoutUrl = session.initPoint;
+      } catch (error) {
+        console.error('POST /api/orders: no se pudo iniciar el pago en línea', error);
+      }
+    }
+
+    return NextResponse.json(
+      { order, ...(checkoutUrl ? { checkoutUrl } : {}) },
+      { status: 201 },
+    );
   } catch (error) {
     // El motor PL/pgSQL lanza con el código como texto: `insufficient_stock`, etc.
     const code = classifyCommerceError(error);
