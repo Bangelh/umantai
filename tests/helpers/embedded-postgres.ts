@@ -119,9 +119,32 @@ async function resetExternalTestDatabase(connectionString: string): Promise<void
       const sql = await readFile(path.join(process.cwd(), 'db', 'migrations', file), 'utf8');
       await client.query(sql);
     }
+    await ensureLegacyDefaultStore(client);
   } finally {
     await client.end();
   }
+}
+
+/**
+ * La migración 027 borra la tienda legacy por defecto. Las pruebas de
+ * integración anteriores a 027 (analytics, pedidos, inventario) todavía crean
+ * movimientos sin `store_id` y esperan una tienda por defecto. En la base de
+ * prueba se repone una, con otro nombre y slug para respetar la marca.
+ */
+async function ensureLegacyDefaultStore(client: Client): Promise<void> {
+  await client.query(`
+    INSERT INTO stores (id, name, slug, description, category, active, is_default)
+    VALUES (
+      '00000000-0000-0000-0000-000000000001'::uuid,
+      'Tienda Legacy (test)',
+      'legacy-test',
+      'Tienda por defecto para pruebas de integración.',
+      'general',
+      FALSE,
+      TRUE
+    )
+    ON CONFLICT (id) DO NOTHING
+  `);
 }
 
 export async function startEmbeddedPostgres(): Promise<EmbeddedTestDatabase> {
@@ -162,6 +185,7 @@ export async function startEmbeddedPostgres(): Promise<EmbeddedTestDatabase> {
         const sql = await readFile(path.join(process.cwd(), 'db', 'migrations', file), 'utf8');
         await client.query(sql);
       }
+      await ensureLegacyDefaultStore(client);
     } finally {
       await client.end();
     }
