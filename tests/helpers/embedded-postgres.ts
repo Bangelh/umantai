@@ -1,7 +1,7 @@
 /**
  * tests/helpers/embedded-postgres.ts — PostgreSQL REAL y efímero para tests.
  *
- * Levanta un cluster local con `embedded-postgres` (PG 17), crea una base *   `umantai_test` y aplica `db/migrations/001…024.sql` en orden.
+ * Levanta un cluster local con `embedded-postgres` (PG 17), crea una base *   `umantai_test` y aplica `db/migrations/001…030.sql` en orden.
  *
  * Reglas de seguridad:
  *   · Nunca lee `DATABASE_URL` ni ninguna URL externa.
@@ -48,6 +48,10 @@ const MIGRATIONS = [
   '024_complaint_assignment.sql',
   '025_store_location_ubigeo.sql',
   '026_seed_ubigeo.sql',
+  '027_umantai_platform_name.sql',
+  '028_block_umantai_in_store_names.sql',
+  '029_block_umantai_in_store_slugs.sql',
+  '030_store_payouts.sql',
 ] as const;
 
 export interface EmbeddedTestDatabase {

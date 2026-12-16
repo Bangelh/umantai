@@ -62,7 +62,7 @@ Sin las variables de Upstash el límite de tasa corre en memoria: es correcto co
 Dos juegos de migraciones, en este orden:
 
 ```bash
-# 1. Tablas de la plataforma (db/migrations/001…029, idempotentes)
+# 1. Tablas de la plataforma (db/migrations/001…030, idempotentes)
 node --import tsx scripts/apply-migrations.ts
 
 # 2. Tablas de Payload, aisladas en el esquema `payload`

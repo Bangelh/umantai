@@ -12,6 +12,7 @@ import {
   Monitor,
   Store,
   TrendingUp,
+  Wallet,
   Wrench,
 } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
@@ -20,14 +21,15 @@ import { ADMIN_NAV_LINKS, type AdminNavLink } from '@/lib/navigation';
 /**
  * Menú del panel.
  *
- * El dueño ve cuatro secciones con ícono; catálogos, inventario, planes y la
- * tablet del kiosco viven en “Herramientas”, plegado. Antes las nueve opciones
+ * El dueño ve primero lo que usa en el día; catálogos, inventario, planes y la
+ * tablet del kiosco viven en “Herramientas”, plegado. Antes todas las opciones
  * tenían el mismo peso y el panel parecía el sistema del kiosco.
  */
 
 const ICONS: Record<string, typeof LayoutDashboard> = {
   '/admin': LayoutDashboard,
   '/admin/tiendas': Store,
+  '/admin/pagos': Wallet,
   '/admin/reclamaciones': MessageSquare,
   '/admin/analytics': TrendingUp,
   '/admin/catalogo': Library,

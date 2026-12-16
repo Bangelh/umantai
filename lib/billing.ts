@@ -111,6 +111,8 @@ export interface StoreBillingView {
   nextRenewalAt: string | null;
   pendingPlan: PlanView | null;
   events: SubscriptionEventView[];
+  /** URL de Mercado Pago a la que redirigir cuando se inicia una suscripción. */
+  checkoutUrl?: string | null;
 }
 
 export interface SubscriptionEventView {
@@ -256,6 +258,17 @@ export function formatUsdCents(cents: number): string {
   const units = Math.floor(absolute / 100);
   const fraction = String(absolute % 100).padStart(2, '0');
   return `${sign}US$${units}.${fraction}`;
+}
+
+/**
+ * Convierte el precio del plan (centavos de USD) a centavos de PEN para cobrar
+ * con Mercado Pago Perú. Se redondea al sol completo (S/15, S/23…).
+ */
+export function usdCentsToPenCents(usdCents: number, usdToPenRate: number): number {
+  const rate = Number.isFinite(usdToPenRate) && usdToPenRate > 0 ? usdToPenRate : 3.8;
+  if (!Number.isFinite(usdCents) || usdCents <= 0) return 0;
+  const penCents = Math.round((usdCents * rate) / 100) * 100;
+  return Math.max(100, penCents);
 }
 
 /** Etiqueta corta para UI: "18 / 25 SKU utilizados". */
