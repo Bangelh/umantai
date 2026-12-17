@@ -1979,3 +1979,57 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* Reglas de portada que compartía con redesign-shop.css. Se traen acá para
+   que la portada no descargue las hojas de compra ni de paneles. */
+.rd-chip.is-active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper-2);
+}
+
+.rd-rail {
+  margin: 12px 0 0;
+  padding: 0 0 8px;
+}
+
+.rd-railgroup {
+  display: flex;
+  gap: 10px;
+  padding-right: 10px;
+}
+
+.rd-railcard {
+  flex: 0 0 300px;
+  min-width: 0;
+}
+
+.rd-product-media {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  font: inherit;
+}
+
+.rd-product-title {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rd-product-title:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+  .rd-railcard {
+    flex-basis: min(300px, 84vw);
+  }
+}

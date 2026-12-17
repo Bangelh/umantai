@@ -3,8 +3,6 @@ import { LangProvider } from './i18n';
 import { StayInRediseno } from '@/components/rediseno/StayInRediseno';
 import { AppShell } from './shell';
 import './redesign.css';
-import './redesign-shop.css';
-import './redesign-panels.css';
 
 export const metadata: Metadata = {
   title: 'UMANTAI · El Mapa del Barrio',
