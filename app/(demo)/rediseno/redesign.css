@@ -4,6 +4,24 @@
    Scoped a `.rd-root` para no tocar el sitio ni la demo guiada.
    ============================================================================= */
 
+.rd-body {
+  margin: 0;
+  background: #14140f;
+  font-family: var(--font-poppins), "Trebuchet MS", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.rd-body *,
+.rd-body *::before,
+.rd-body *::after {
+  box-sizing: border-box;
+}
+
+.rd-body a {
+  color: inherit;
+}
+
 .rd-root,
 .rd-kiosk {
   --paper: #f6f0dd;

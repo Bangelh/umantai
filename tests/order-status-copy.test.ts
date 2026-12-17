@@ -149,7 +149,11 @@ test('la lista del merchant abre un detalle con líneas y total', () => {
   const list = readFileSync(join(ROOT, MERCHANT_LIST), 'utf8');
   const detail = readFileSync(join(ROOT, MERCHANT_DETAIL), 'utf8');
 
-  assert.match(list, /href=\{`\/negocio\/\$\{storeId\}\/pedidos\/\$\{order\.id\}`\}/, 'la fila no enlaza al detalle');
+  assert.match(
+    list,
+    /href=\{(?:prefixIfRediseno\(path, )?`\/negocio\/\$\{storeId\}\/pedidos\/\$\{order\.id\}`\)?\}/,
+    'la fila no enlaza al detalle',
+  );
   assert.match(list, /min-h-16/, 'la fila no garantiza área táctil de 44 px o más');
   assert.match(detail, /merchant\.lines/, 'el detalle no lista las líneas');
   assert.match(detail, /merchant\.nextAction/, 'el detalle no indica la siguiente acción');

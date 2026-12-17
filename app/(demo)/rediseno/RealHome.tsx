@@ -140,7 +140,7 @@ export default function RealHome({
           {t('El barrio que ya conoces,')}
           {t(' ahora te alcanza.')}
         </h1>
-        <RealMap />
+        <RealMap stores={stores} />
       </section>
 
       <section className="rd-section" id="tiendas">
