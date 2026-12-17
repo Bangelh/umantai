@@ -62,10 +62,39 @@ export interface StorePayoutRecord {
   orderNumbers: string[];
 }
 
+export const PAYOUT_REQUEST_STATUSES = ['requested', 'fulfilled', 'dismissed'] as const;
+export type StorePayoutRequestStatus = (typeof PAYOUT_REQUEST_STATUSES)[number];
+
+export interface StorePayoutRequest {
+  id: string;
+  storeId: string;
+  storeName: string;
+  storeSlug: string;
+  /** Saldo pendiente al momento de solicitar (centavos). */
+  amountCents: number;
+  currency: string;
+  status: StorePayoutRequestStatus;
+  requestedByUserId: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+  resolvedBy: string | null;
+}
+
+/** Saldo que UMANTAI le debe a una tienda y su solicitud abierta, si existe. */
+export interface StorePayoutBalance {
+  storeId: string;
+  pendingCents: number;
+  pendingCount: number;
+  currency: string;
+  openRequest: StorePayoutRequest | null;
+}
+
 export interface StorePayoutsOverview {
   generatedAt: string;
   stores: PendingStorePayout[];
   payouts: StorePayoutRecord[];
+  /** Solicitudes de depósito abiertas (aún sin atender). */
+  requests: StorePayoutRequest[];
   totals: {
     pendingCents: number;
     paidOutCents: number;

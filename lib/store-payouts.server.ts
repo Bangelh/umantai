@@ -19,18 +19,50 @@ import { unitsToCents } from './format';
 import { requirePlatformSql, toIsoString, toNumber } from './platform-db.server';
 import {
   isPayoutMethod,
+  PAYOUT_REQUEST_STATUSES,
   StorePayoutError,
   type PendingPayoutOrder,
   type PendingStorePayout,
   type PayoutMethod,
   type RecordedStorePayout,
+  type StorePayoutBalance,
   type StorePayoutRecord,
+  type StorePayoutRequest,
+  type StorePayoutRequestStatus,
   type StorePayoutsOverview,
 } from './store-payouts';
+import { requireStoreAccess } from './stores.server';
 import { isUuid } from './tenancy';
 
 function isoOrNull(value: unknown): string | null {
   return value === null || value === undefined || value === '' ? null : toIsoString(value);
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return (
+    !!error &&
+    typeof error === 'object' &&
+    (error as { code?: string }).code === '23505'
+  );
+}
+
+function mapRequestRow(row: Record<string, unknown>): StorePayoutRequest {
+  const status = String(row.status ?? '');
+  return {
+    id: String(row.id),
+    storeId: String(row.store_id),
+    storeName: String(row.store_name ?? ''),
+    storeSlug: String(row.store_slug ?? ''),
+    amountCents: unitsToCents(toNumber(row.amount)),
+    currency: String(row.currency ?? 'PEN'),
+    status: (PAYOUT_REQUEST_STATUSES as readonly string[]).includes(status)
+      ? (status as StorePayoutRequestStatus)
+      : 'requested',
+    requestedByUserId: (row.requested_by_user_id as string | null) ?? null,
+    createdAt: isoOrNull(row.created_at) ?? '',
+    resolvedAt: isoOrNull(row.resolved_at),
+    resolvedBy: (row.resolved_by as string | null) ?? null,
+  };
 }
 
 function mapDbError(error: unknown): StorePayoutError | null {
@@ -154,6 +186,18 @@ export async function getStorePayoutsOverview(): Promise<StorePayoutsOverview> {
     orderNumbers: itemNumbers.get(String(row.id)) ?? [],
   }));
 
+  const requestRows = (await sql`
+    SELECT r.id, r.store_id, s.name AS store_name, s.slug AS store_slug,
+           r.amount, r.currency, r.status, r.requested_by_user_id,
+           r.created_at, r.resolved_at, r.resolved_by
+      FROM store_payout_requests r
+      JOIN stores s ON s.id = r.store_id
+     WHERE r.status = 'requested'
+     ORDER BY r.created_at ASC
+     LIMIT 100
+  `) as Array<Record<string, unknown>>;
+  const requests = requestRows.map(mapRequestRow);
+
   const stores = [...storeMap.values()].sort((a, b) => b.pendingCents - a.pendingCents);
   const pendingCents = stores.reduce((sum, store) => sum + store.pendingCents, 0);
   const paidOutCents = payouts.reduce((sum, payout) => sum + payout.amountCents, 0);
@@ -162,8 +206,178 @@ export async function getStorePayoutsOverview(): Promise<StorePayoutsOverview> {
     generatedAt: new Date().toISOString(),
     stores,
     payouts,
+    requests,
     totals: { pendingCents, paidOutCents },
   };
+}
+
+/** Saldo pendiente de UNA tienda con las mismas reglas de elegibilidad. */
+async function loadStorePendingBalance(
+  storeId: string,
+): Promise<{ pendingCents: number; pendingCount: number }> {
+  const sql = requirePlatformSql();
+  const rows = (await sql`
+    SELECT COUNT(*)::int AS pending_count, COALESCE(SUM(o.total), 0) AS pending_total
+      FROM orders o
+      JOIN stores s ON s.id = o.store_id
+     WHERE o.store_id = ${storeId}::uuid
+       AND s.is_default = FALSE
+       AND o.payment_status = 'paid'
+       AND o.status NOT IN ('cancelled', 'refunded', 'expired')
+       AND (o.metadata -> 'payment' ->> 'source') = 'mercadopago'
+       AND COALESCE(o.metadata -> 'payment' ->> 'liveMode', 'true') <> 'false'
+       AND NOT EXISTS (SELECT 1 FROM store_payout_items i WHERE i.order_id = o.id)
+  `) as Array<Record<string, unknown>>;
+  const row = rows[0];
+  return {
+    pendingCount: toNumber(row?.pending_count),
+    pendingCents: unitsToCents(toNumber(row?.pending_total)),
+  };
+}
+
+async function loadOpenPayoutRequest(storeId: string): Promise<StorePayoutRequest | null> {
+  const sql = requirePlatformSql();
+  const rows = (await sql`
+    SELECT r.id, r.store_id, s.name AS store_name, s.slug AS store_slug,
+           r.amount, r.currency, r.status, r.requested_by_user_id,
+           r.created_at, r.resolved_at, r.resolved_by
+      FROM store_payout_requests r
+      JOIN stores s ON s.id = r.store_id
+     WHERE r.store_id = ${storeId}::uuid
+       AND r.status = 'requested'
+     ORDER BY r.created_at DESC
+     LIMIT 1
+  `) as Array<Record<string, unknown>>;
+  return rows[0] ? mapRequestRow(rows[0]) : null;
+}
+
+/** Saldo pendiente y solicitud abierta para el panel de la tienda. */
+export async function getStorePayoutBalanceForUser(
+  userId: string,
+  storeId: string,
+): Promise<StorePayoutBalance> {
+  await requireStoreAccess(userId, storeId);
+  const [pending, openRequest] = await Promise.all([
+    loadStorePendingBalance(storeId),
+    loadOpenPayoutRequest(storeId),
+  ]);
+  return {
+    storeId,
+    pendingCents: pending.pendingCents,
+    pendingCount: pending.pendingCount,
+    currency: 'PEN',
+    openRequest,
+  };
+}
+
+export interface RequestStorePayoutResult {
+  balance: StorePayoutBalance;
+  request: StorePayoutRequest;
+  created: boolean;
+}
+
+/**
+ * El dueño/admin de la tienda pide el depósito de su saldo pendiente.
+ * Idempotente: si ya hay una solicitud abierta, devuelve esa misma.
+ */
+export async function requestStorePayoutForUser(
+  userId: string,
+  storeId: string,
+): Promise<RequestStorePayoutResult> {
+  await requireStoreAccess(userId, storeId, 'admin');
+  const sql = requirePlatformSql();
+  const pending = await loadStorePendingBalance(storeId);
+  const existing = await loadOpenPayoutRequest(storeId);
+  if (existing) {
+    return {
+      balance: {
+        storeId,
+        pendingCents: pending.pendingCents,
+        pendingCount: pending.pendingCount,
+        currency: 'PEN',
+        openRequest: existing,
+      },
+      request: existing,
+      created: false,
+    };
+  }
+  if (pending.pendingCents <= 0) {
+    throw new StorePayoutError(
+      'no_pending_balance',
+      409,
+      'No tienes saldo pendiente por depositar.',
+    );
+  }
+
+  try {
+    await sql`
+      INSERT INTO store_payout_requests (
+        store_id, requested_by_user_id, amount, currency, status
+      ) VALUES (
+        ${storeId}::uuid, ${userId}, ${(pending.pendingCents / 100).toFixed(2)}::numeric,
+        'PEN', 'requested'
+      )
+    `;
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+    const raced = await loadOpenPayoutRequest(storeId);
+    if (raced) {
+      return {
+        balance: {
+          storeId,
+          pendingCents: pending.pendingCents,
+          pendingCount: pending.pendingCount,
+          currency: 'PEN',
+          openRequest: raced,
+        },
+        request: raced,
+        created: false,
+      };
+    }
+    throw error;
+  }
+
+  const created = await loadOpenPayoutRequest(storeId);
+  if (!created) {
+    throw new StorePayoutError(
+      'payout_request_failed',
+      500,
+      'No se pudo enviar la solicitud de depósito.',
+    );
+  }
+  return {
+    balance: {
+      storeId,
+      pendingCents: pending.pendingCents,
+      pendingCount: pending.pendingCount,
+      currency: 'PEN',
+      openRequest: created,
+    },
+    request: created,
+    created: true,
+  };
+}
+
+/** El admin descarta una solicitud abierta sin registrar un pago. */
+export async function dismissStorePayoutRequest(
+  requestId: string,
+  resolvedBy?: string | null,
+): Promise<{ id: string; storeId: string }> {
+  if (!isUuid(requestId)) {
+    throw new StorePayoutError('request_not_found', 404, 'Solicitud no encontrada.');
+  }
+  const sql = requirePlatformSql();
+  const rows = (await sql`
+    UPDATE store_payout_requests
+       SET status = 'dismissed', resolved_at = NOW(), resolved_by = ${resolvedBy ?? null}
+     WHERE id = ${requestId}::uuid AND status = 'requested'
+    RETURNING id, store_id
+  `) as Array<Record<string, unknown>>;
+  const row = rows[0];
+  if (!row) {
+    throw new StorePayoutError('request_not_found', 404, 'Solicitud no encontrada.');
+  }
+  return { id: String(row.id), storeId: String(row.store_id) };
 }
 
 export interface RecordStorePayoutInput {
@@ -208,6 +422,15 @@ export async function recordStorePayout(
     const row = rows[0];
     if (!row) {
       throw new StorePayoutError('payout_failed', 500, 'No se pudo registrar el pago.');
+    }
+    try {
+      await sql`
+        UPDATE store_payout_requests
+           SET status = 'fulfilled', resolved_at = NOW(), resolved_by = ${input.createdBy ?? null}
+         WHERE store_id = ${storeId}::uuid AND status = 'requested'
+      `;
+    } catch (error) {
+      console.error('[store-payouts] no se pudo marcar la solicitud de depósito como atendida', error);
     }
     return {
       id: String(row.id),

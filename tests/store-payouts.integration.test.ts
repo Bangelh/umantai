@@ -22,12 +22,16 @@ import { startTestDatabase, type EmbeddedTestDatabase } from './helpers/embedded
 
 type PayoutsRoute = typeof import('../app/api/admin/payouts/route');
 type PayoutRoute = typeof import('../app/api/admin/payouts/[payoutId]/route');
+type PayoutRequestRoute = typeof import('../app/api/admin/payouts/requests/[requestId]/route');
+type PayoutsServer = typeof import('../lib/store-payouts.server');
 type Platform = typeof import('../lib/platform-db.server');
 
 let database: EmbeddedTestDatabase;
 let platform: Platform;
 let payoutsRoute: PayoutsRoute;
 let payoutRoute: PayoutRoute;
+let payoutRequestRoute: PayoutRequestRoute;
+let payoutsServer: PayoutsServer;
 
 const ADMIN_SECRET = 'integration-payouts-secret-1234567890';
 
@@ -66,9 +70,13 @@ before(async () => {
   platform = await import('../lib/platform-db.server');
   payoutsRoute = await import('../app/api/admin/payouts/route');
   payoutRoute = await import('../app/api/admin/payouts/[payoutId]/route');
+  payoutRequestRoute = await import('../app/api/admin/payouts/requests/[requestId]/route');
+  payoutsServer = await import('../lib/store-payouts.server');
 
   state.storeA = await makeStore('Tienda Pago A', 'tienda-pago-a');
   state.storeB = await makeStore('Tienda Pago B', 'tienda-pago-b');
+  await makeOwner('user-owner-a', 'owner-a@example.invalid', state.storeA);
+  await makeOwner('user-owner-b', 'owner-b@example.invalid', state.storeB);
 
   state.online1 = await makeOrder(state.storeA, { total: 30 });
   state.online2 = await makeOrder(state.storeA, { total: 20.5 });
@@ -92,6 +100,20 @@ async function makeStore(name: string, slug: string): Promise<string> {
     RETURNING id
   `) as Array<Record<string, unknown>>;
   return String(rows[0].id);
+}
+
+async function makeOwner(userId: string, email: string, storeId: string): Promise<void> {
+  const sql = platform.requirePlatformSql();
+  await sql`
+    INSERT INTO users (id, name, email)
+    VALUES (${userId}, 'Owner', ${email})
+    ON CONFLICT (id) DO NOTHING
+  `;
+  await sql`
+    INSERT INTO store_members (store_id, user_id, role)
+    VALUES (${storeId}::uuid, ${userId}, 'owner')
+    ON CONFLICT (store_id, user_id) DO NOTHING
+  `;
 }
 
 async function makeOrder(
@@ -190,6 +212,38 @@ test('solo cuenta pedidos pagados en línea, reales y no cancelados', async () =
   assert.equal(overview.totals.pendingCents, 6050);
   assert.equal(overview.totals.paidOutCents, 0);
   assert.deepEqual(overview.payouts, []);
+  assert.deepEqual(overview.requests, []);
+});
+
+test('la tienda ve su saldo pendiente y puede solicitar el depósito una sola vez', async () => {
+  const balance = await payoutsServer.getStorePayoutBalanceForUser('user-owner-a', state.storeA);
+  assert.equal(balance.pendingCents, 5050);
+  assert.equal(balance.pendingCount, 2);
+  assert.equal(balance.openRequest, null);
+
+  // Otra tienda no puede ver ni pedir este saldo.
+  await assert.rejects(() =>
+    payoutsServer.getStorePayoutBalanceForUser('user-owner-b', state.storeA),
+  );
+  await assert.rejects(() =>
+    payoutsServer.requestStorePayoutForUser('user-owner-b', state.storeA),
+  );
+
+  const first = await payoutsServer.requestStorePayoutForUser('user-owner-a', state.storeA);
+  assert.equal(first.created, true);
+  assert.equal(first.request.status, 'requested');
+  assert.equal(first.request.amountCents, 5050);
+  assert.equal(first.request.storeId, state.storeA);
+
+  const second = await payoutsServer.requestStorePayoutForUser('user-owner-a', state.storeA);
+  assert.equal(second.created, false);
+  assert.equal(second.request.id, first.request.id);
+
+  const overview = await getOverview();
+  assert.equal(overview.requests.length, 1);
+  assert.equal(overview.requests[0].id, first.request.id);
+  assert.equal(overview.requests[0].storeId, state.storeA);
+  assert.equal(overview.requests[0].storeName, 'Tienda Pago A');
 });
 
 // =============================================================================
@@ -244,6 +298,8 @@ test('registra un pago parcial y actualiza lo pendiente', async () => {
   assert.ok(storeA);
   assert.equal(storeA.pendingCount, 1);
   assert.equal(storeA.pendingCents, 2050);
+  // Registrar el pago atiende la solicitud abierta de la tienda.
+  assert.equal(overview.requests.length, 0);
 
   assert.equal(overview.payouts.length, 1);
   const payout = overview.payouts[0];
@@ -336,4 +392,37 @@ test('deshacer un pago devuelve sus pedidos a pendientes', async () => {
   const missing = await deletePayout(randomUUID());
   assert.equal(missing.status, 404);
   assert.equal(((await missing.json()) as { code?: string }).code, 'payout_not_found');
+});
+
+test('el admin puede descartar una solicitud de depósito', async () => {
+  const balance = await payoutsServer.getStorePayoutBalanceForUser('user-owner-b', state.storeB);
+  assert.equal(balance.pendingCents, 1000);
+  const requested = await payoutsServer.requestStorePayoutForUser('user-owner-b', state.storeB);
+  assert.equal(requested.created, true);
+  assert.equal(requested.request.amountCents, 1000);
+
+  const before = await getOverview();
+  assert.equal(before.requests.length, 1);
+
+  const anonymous = await payoutRequestRoute.DELETE(
+    new Request(`http://localhost:3000/api/admin/payouts/requests/${requested.request.id}`, {
+      method: 'DELETE',
+    }),
+    { params: Promise.resolve({ requestId: requested.request.id }) },
+  );
+  assert.equal(anonymous.status, 401);
+
+  const dismissed = await payoutRequestRoute.DELETE(
+    new Request(`http://localhost:3000/api/admin/payouts/requests/${requested.request.id}`, {
+      method: 'DELETE',
+      headers: adminHeaders(),
+    }),
+    { params: Promise.resolve({ requestId: requested.request.id }) },
+  );
+  assert.equal(dismissed.status, 200);
+
+  const after = await getOverview();
+  assert.equal(after.requests.length, 0);
+  const afterBalance = await payoutsServer.getStorePayoutBalanceForUser('user-owner-b', state.storeB);
+  assert.equal(afterBalance.openRequest, null);
 });

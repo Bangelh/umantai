@@ -15,6 +15,7 @@ import {
   type PayoutMethod,
   type PendingStorePayout,
   type StorePayoutRecord,
+  type StorePayoutRequest,
   type StorePayoutsOverview,
 } from '@/lib/store-payouts';
 import { AdminNav } from '../components/AdminNav';
@@ -169,6 +170,31 @@ export default function AdminPayoutsPage() {
     }
   };
 
+  const dismissRequest = async (request: StorePayoutRequest) => {
+    if (!window.confirm(t('adminPayouts.requestDismissConfirm', { store: request.storeName }))) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const response = await fetch(
+        `/api/admin/payouts/requests/${request.id}`,
+        withAdminAuth({ method: 'DELETE' }),
+      );
+      const payload = (await response.json().catch(() => null)) as
+        | { error?: string }
+        | null;
+      if (!response.ok) throw new Error(payload?.error ?? t('adminPayouts.operationFailed'));
+      setNotice(t('adminPayouts.requestDismissed'));
+      applyOverview(await requestOverview());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('adminPayouts.operationFailed'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const undoPayout = async (payout: StorePayoutRecord) => {
     if (!window.confirm(t('adminPayouts.undoConfirm'))) return;
     setBusy(true);
@@ -204,6 +230,7 @@ export default function AdminPayoutsPage() {
 
   const stores = overview?.stores ?? [];
   const payouts = overview?.payouts ?? [];
+  const requests = overview?.requests ?? [];
 
   return (
     <main className="mx-auto max-w-5xl px-4 pb-16 pt-6 sm:px-6">
@@ -261,7 +288,7 @@ export default function AdminPayoutsPage() {
         <>
           <section
             aria-label={t('adminPayouts.summary')}
-            className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3"
+            className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-4"
           >
             <div className="rounded-2xl border border-brand/40 bg-brand/5 p-4">
               <div className="text-xs uppercase tracking-wide text-muted">
@@ -287,6 +314,67 @@ export default function AdminPayoutsPage() {
                 {stores.length}
               </div>
             </div>
+            <div className="rounded-2xl border border-border bg-surface p-4">
+              <div className="text-xs uppercase tracking-wide text-muted">
+                {t('adminPayouts.pendingRequests')}
+              </div>
+              <div className="mt-1 font-mono text-3xl font-semibold tabular-nums">
+                {requests.length}
+              </div>
+            </div>
+          </section>
+
+          <section className="mt-8">
+            <h2 className="text-sm font-semibold uppercase tracking-[2px] text-secondary">
+              {t('adminPayouts.requestsTitle')}
+            </h2>
+            {requests.length === 0 ? (
+              <p className="mt-3 text-sm text-tertiary">{t('adminPayouts.requestsEmpty')}</p>
+            ) : (
+              <ul className="mt-3 space-y-2">
+                {requests.map((request) => {
+                  const pendingStore = stores.find((store) => store.storeId === request.storeId);
+                  return (
+                    <li
+                      key={request.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warning/40 bg-warning/5 p-4"
+                    >
+                      <div className="min-w-0">
+                        <h3 className="text-body font-semibold">{request.storeName}</h3>
+                        <p className="text-xs text-tertiary">/{request.storeSlug}</p>
+                        <p className="mt-1 text-sm text-secondary">
+                          {t('adminPayouts.requestRequestedAt', {
+                            date: formatDateTime(request.createdAt, locale),
+                          })}
+                        </p>
+                        <p className="mt-0.5 text-xs text-tertiary">
+                          {t('adminPayouts.requestStorePending', {
+                            amount: formatMoney(
+                              pendingStore?.pendingCents ?? request.amountCents,
+                              request.currency,
+                              locale,
+                            ),
+                          })}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-lg font-semibold tabular-nums">
+                          {formatMoney(request.amountCents, request.currency, locale)}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void dismissRequest(request)}
+                          className="h-9 rounded-lg border border-border px-3 text-xs disabled:opacity-40"
+                        >
+                          {t('adminPayouts.requestDismiss')}
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </section>
 
           <section className="mt-8">
@@ -313,7 +401,14 @@ export default function AdminPayoutsPage() {
                     <li key={store.storeId} className="rounded-2xl border border-border bg-surface p-4">
                       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border pb-3">
                         <div>
-                          <h3 className="text-body-lg font-semibold">{store.storeName}</h3>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-body-lg font-semibold">{store.storeName}</h3>
+                            {requests.some((request) => request.storeId === store.storeId) && (
+                              <span className="rounded-full border border-warning/40 bg-warning/10 px-2 py-0.5 text-[11px] font-medium text-warning">
+                                {t('adminPayouts.requestedBadge')}
+                              </span>
+                            )}
+                          </div>
                           <p className="text-sm text-tertiary">/{store.storeSlug}</p>
                         </div>
                         <div className="text-right">
