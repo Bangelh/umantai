@@ -20,28 +20,25 @@ function interpolate(template: string, vars?: Vars): string {
 }
 
 /**
- * Diccionario del locale activo viene del servidor: no se envían los dos
- * idiomas al cliente. El default (es) ya está completo, así que una clave
- * ausente en `en` cae al texto español antes que mostrar la clave cruda.
+ * Diccionario del locale activo viene del servidor: solo se envía un idioma.
+ * `tests/i18n.test.ts` garantiza que es y en tienen exactamente las mismas
+ * claves, así que no hace falta duplicar el español como fallback.
  */
 export function I18nProvider({
   locale,
   messages,
-  fallbackMessages,
   children,
 }: {
   locale: Locale;
   messages: Record<string, string>;
-  fallbackMessages: Record<string, string>;
   children: ReactNode;
 }) {
   const value = useMemo<ContextValue>(
     () => ({
       locale,
-      t: (key, vars) =>
-        interpolate(messages[key] ?? fallbackMessages[key] ?? key, vars),
+      t: (key, vars) => interpolate(messages[key] ?? key, vars),
     }),
-    [locale, messages, fallbackMessages],
+    [locale, messages],
   );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
