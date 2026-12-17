@@ -3,8 +3,8 @@
 | Campo | Valor |
 | --- | --- |
 | Producto | UMANTAI — marketplace local con retiro en tienda |
-| Versión del documento | 1.0 |
-| Fecha | 2026-12-08 |
+| Versión del documento | 1.1 |
+| Fecha | 2026-12-16 |
 | Estado | Vigente (producción en `https://umantai.com`) |
 | Documentos relacionados | `README.md`, `DEPLOYMENT.md`, `UI-UX-LAWS.md` |
 
@@ -15,7 +15,11 @@
 UMANTAI conecta compradores con comercios de barrio. El comprador busca productos
 cercanos, compra en la vitrina de una tienda y retira en el mostrador con un PIN.
 El comerciante administra su catálogo, stock y pedidos; la plataforma supervisa
-tiendas, planes y reclamos; el contenido editorial se gestiona en un CMS.
+tiendas, planes, reclamos y pagos a tiendas; el contenido editorial se gestiona en
+un CMS. El comprador paga en línea con **Mercado Pago Checkout Pro** o de forma
+manual con comprobante. El dinero de las ventas en línea entra a la cuenta de
+Mercado Pago de UMANTAI y se controla en `/admin/pagos` cuánto se le debe a cada
+tienda hasta registrar el depósito hecho por Yape, Plin o transferencia.
 
 La aplicación es un monolito modular en **Next.js 16 (App Router)** desplegado en
 **Vercel Hobby**, con **PostgreSQL 17 en Neon** como única fuente de verdad. La
@@ -40,8 +44,9 @@ errores a HTTP. **Payload 3** corre en el mismo proyecto, aislado en el esquema
 4. **La operación se desordena.** Pedidos por chat, comprobantes por WhatsApp y
    sin estados claros: nadie sabe qué está pagado, preparado o entregado.
 5. **Los stacks anteriores fragmentaron la operación** (Netlify, Railway,
-   Supabase, Cloudflare y una pasarela de pago que se retiró). Mantener varios
-   proveedores encarece y hace frágil el despliegue.
+   Supabase y Cloudflare). Mantener varios proveedores encarece y hace frágil el
+   despliegue; hoy Mercado Pago es la única pasarela y cubre pagos y
+   suscripciones.
 
 ---
 
@@ -62,6 +67,7 @@ cercano a cero y un despliegue reproducible.
 | OE-5 | Autonomía del comerciante | Catálogo, stock y pedidos sin soporte técnico |
 | OE-6 | Operación sostenible | Producción gratuita, sin suspensión por inactividad |
 | OE-7 | Base mantenible | Dominio aislado de HTTP, pruebas unitarias e integración |
+| OE-8 | Cobros y liquidación trazables | Pago en línea confirmado por webhook; saldo por tienda y depósitos registrados |
 
 ---
 
@@ -77,8 +83,18 @@ cercano a cero y un despliegue reproducible.
 - **Reserva de stock transaccional**: el pedido nace en `pending_payment` y retiene
   el stock; si el comprador no paga, un barrido idempotente (`expire_stale_orders`)
   libera la reserva.
-- **Pago manual verificado**: Yape, Plin, transferencia o efectivo; el comprador
-  sube comprobante y la tienda lo aprueba o rechaza. No hay cobro online.
+- **Doble vía de pago**: el checkout ofrece pago en línea con **Mercado Pago
+  Checkout Pro** cuando la pasarela está configurada y, además, los medios
+  manuales (Yape, Plin, transferencia o efectivo con comprobante). El pago
+  manual lo aprueba la tienda; el pago en línea se confirma solo con el webhook
+  firmado que consulta Mercado Pago y ve `approved`.
+- **Suscripciones con débito automático**: los planes de pago se cobran por
+  `preapproval` de Mercado Pago (débito mensual en soles) o, en staging, con el
+  proveedor `manual`.
+- **Control del dinero de las tiendas**: el dinero de las ventas en línea entra a
+  la cuenta de Mercado Pago de UMANTAI. El panel `/admin/pagos` muestra el saldo
+  pendiente por tienda, registra los depósitos hechos por Yape, Plin o
+  transferencia y atiende las solicitudes de depósito de las tiendas.
 - **Retiro con PIN**: al pasar el pedido a `ready_for_pickup` se emite un PIN de 6
   dígitos válido 7 días; el kiosco lo canjea una sola vez.
 - **Multi-tenant por tienda**: `store_members` con roles `owner`/`admin`; el
@@ -97,6 +113,9 @@ cercano a cero y un despliegue reproducible.
 - Reserva de stock con vencimiento y liberación automática.
 - Pedido con estados, historial y enlace público por token.
 - Comprobante de pago manual y aprobación por la tienda.
+- Pago en línea con Mercado Pago Checkout Pro y confirmación por webhook firmado.
+- Suscripciones de tienda con débito automático por Mercado Pago.
+- Control de saldo pendiente por tienda, solicitud de depósito y registro de pagos a tiendas.
 - Retiro en mostrador con PIN y kiosco operativo.
 - Panel del comerciante: catálogo, variantes, inventario, pedidos, medios.
 - Panel de plataforma: tiendas, planes, suscripciones, reclamos, analítica.
@@ -107,7 +126,9 @@ cercano a cero y un despliegue reproducible.
 
 ### 5.2 Fuera del alcance (v1)
 
-- Cobro online y conciliación automática de pasarela.
+- Liquidación automática (*split*) del dinero retenido por Mercado Pago: UMANTAI
+  deposita a cada tienda por Yape, Plin o transferencia y lo registra a mano.
+- Conciliación contable automática y facturación electrónica.
 - Logística de terceros y seguimiento de reparto en tiempo real.
 - Aplicaciones móviles nativas.
 - Facturación electrónica SUNAT.
@@ -121,12 +142,13 @@ cercano a cero y un despliegue reproducible.
 | Actor | Descripción | Acceso |
 | --- | --- | --- |
 | Visitante | Navega sin cuenta | Vitrina, búsqueda, carrito |
-| Comprador | Invitado o registrado | Checkout, estado de su pedido, comprobante |
-| Comerciante (`owner`) | Dueño de la tienda | Todo en su tienda, incluidos miembros |
+| Comprador | Invitado o registrado | Checkout, pago en línea o manual, estado de su pedido, comprobante |
+| Comerciante (`owner`) | Dueño de la tienda | Todo en su tienda, incluidos miembros, planes y solicitud de depósito |
 | Operador (`admin`) | Empleado de tienda | Catálogo, stock, pedidos; no miembros |
 | Operador de kiosco | Valida retiros | PIN y cola de pedidos |
-| Platform Admin | Equipo UMANTAI | Tiendas, planes, reclamos, QA, diagnóstico |
+| Platform Admin | Equipo UMANTAI | Tiendas, planes, reclamos, pagos a tiendas, QA, diagnóstico |
 | Editor de contenido | Gestiona el CMS | Payload `/cms` |
+| Mercado Pago | Pasarela de pagos y suscripciones | API de pagos/preapproval y webhook firmado |
 
 ---
 
@@ -142,6 +164,8 @@ flowchart LR
   editor["Editor de contenido"] --> cms["CMS /cms"]
   web --> db[("PostgreSQL<br/>Neon")]
   cms --> db
+  web --> mp["Mercado Pago<br/>Checkout Pro + preapproval"]
+  mp --> web
   web --> resend["Resend<br/>correo"]
   web --> geo["Geocodificación"]
   kiosco["Kiosco en tienda"] --> web
@@ -167,6 +191,8 @@ flowchart TB
   payload --> pg
   cron --> api
   api --> resend["Resend API"]
+  api --> mp["Mercado Pago API<br/>pagos y suscripciones"]
+  mp --> api
   next --> cdn["CDN de Vercel<br/>imágenes y estáticos"]
 ```
 
@@ -193,7 +219,7 @@ app/
   api/               # route handlers (dominio delgado)
 components/          # UI reutilizable
 lib/                 # dominio + acceso a datos + integraciones
-db/migrations/       # SQL de la plataforma (001…029)
+db/migrations/       # SQL de la plataforma (001…031)
 migrations/          # migraciones de Payload (esquema payload)
 scripts/             # operación: migrar, sembrar, auditar, smoke tests
 tests/               # unitarias e integración (Node test runner)
@@ -208,10 +234,13 @@ e2e/                 # Playwright
 | AD-02 | Postgres como única fuente de verdad | Transacciones, integridad, RLS-like guards | Neon es dependencia crítica |
 | AD-03 | Payload en esquema `payload` | Evitar choque con `public.users` | Migraciones calificadas y layout raíz propio |
 | AD-04 | Reserva de stock en el pedido | No sobrevender | Requiere reaper idempotente |
-| AD-05 | Pago manual con comprobante | Sin comisiones ni pasarela | La tienda concilia; el estado lo cambia un humano |
+| AD-05 | Pago manual con comprobante | Cubre Yape/Plin/transferencia/efectivo sin comisión de pasarela | La tienda concilia; el estado lo cambia un humano |
 | AD-06 | PIN de retiro de un solo uso | Evitar entregas sin verificación | El kiosco es parte del flujo |
-| AD-07 | Deploy por CLI con git deshabilitado | Evitar builds accidentales y previews con secretos | Publicar es un acto explícito |
+| AD-07 | Deploy automático desde `main` (GitHub App de Vercel) | Un push a `main` publica y `dev` genera preview | Todo cambio pasa por rama y PR antes de `main` |
 | AD-08 | Lógica en `lib/` sin HTTP | Testeable y reutilizable | Duplicar reglas en la UI es un defecto |
+| AD-09 | Mercado Pago Checkout Pro para pedidos | La cuenta de UMANTAI recibe el dinero y la validación vive en el servidor | Dependencia de Mercado Pago y webhook firmado obligatorio |
+| AD-10 | Suscripciones con `preapproval` de Mercado Pago | Débito mensual automático en soles sin guardar tarjetas | Cada cambio de plan actualiza el monto del preapproval |
+| AD-11 | Liquidación manual a tiendas registrada en `/admin/pagos` | No hay split automático; el control queda en la base | Solicitudes y pagos se revisan desde el panel admin |
 
 ---
 
@@ -226,7 +255,7 @@ e2e/                 # Playwright
 | Catálogo | `master_products`, `store_products`, `product_variants`, `categories` |
 | Inventario | `inventory`, `inventory_movements`, `store_sku_usage` |
 | Pedidos | `orders`, `order_items`, `order_status_history`, `order_status_transitions`, `pickup_codes`, `pickup_attempts` |
-| Pagos manuales | `payment_webhook_events` (auditoría histórica), comprobante en `orders.metadata` |
+| Pagos y liquidaciones | `payment_webhook_events`, comprobante en `orders.metadata`, `store_payouts`, `store_payout_items`, `store_payout_requests` |
 | Promociones | `promotions`, `promotion_redemptions` |
 | Clientes | `customers`, `customer_profiles` |
 | Geolocalización | `ubigeo_departments`, `ubigeo_provinces`, `ubigeo_districts` |
@@ -250,6 +279,10 @@ erDiagram
   orders ||--o| pickup_codes : emite
   stores ||--o{ store_subscriptions : contrata
   plans ||--o{ store_subscriptions : define
+  stores ||--o{ store_payouts : liquida
+  store_payouts ||--|{ store_payout_items : cubre
+  orders ||--o| store_payout_items : liquidado
+  stores ||--o{ store_payout_requests : solicita
   users ||--o{ platform_admins : autoriza
 ```
 
@@ -289,6 +322,9 @@ erDiagram
 | RQF-20 | Diagnóstico de entorno y healthcheck | Baja |
 | RQF-21 | Exportar/informar métricas operativas básicas | Baja |
 | RQF-22 | Interfaz en español con textos centralizados (i18n) | Media |
+| RQF-23 | Permitir pago en línea con Mercado Pago Checkout Pro y confirmar solo por webhook `approved` | Alta |
+| RQF-24 | Cobrar suscripciones de tienda con débito mensual por Mercado Pago | Alta |
+| RQF-25 | Mostrar saldo pendiente de la tienda, permitir solicitar depósito y registrar pagos hechos a tiendas | Alta |
 
 ---
 
@@ -309,7 +345,7 @@ erDiagram
 | RQNF-11 | Privacidad | Tokens públicos, nunca IDs internos en enlaces | `orders.public_token` |
 | RQNF-12 | Privacidad | Diagnóstico enmascara secretos | `/api/debug/env` solo admin |
 | RQNF-13 | Mantenibilidad | Dominio sin dependencias de Next | `lib/*` testeable con Node |
-| RQNF-14 | Mantenibilidad | Cobertura de reglas críticas | 446 pruebas unitarias + integración |
+| RQNF-14 | Mantenibilidad | Cobertura de reglas críticas | `npm test` + `npm run test:integration` en verde |
 | RQNF-15 | Escalabilidad | Conexiones serverless acotadas | `PGPOOL_MAX=1` + pooler |
 | RQNF-16 | Escalabilidad | Esquema preparado para más tiendas y productos | Índices por tienda/slug |
 | RQNF-17 | Accesibilidad | Contraste, foco, `aria` y tamaños táctiles | Revisión UI + pruebas de clases |
@@ -318,6 +354,8 @@ erDiagram
 | RQNF-20 | Operación | Despliegue reproducible en un comando | `vercel --prod --archive=tgz` |
 | RQNF-21 | Documentación | Runbook y arquitectura versionados | Este documento + `DEPLOYMENT.md` |
 | RQNF-22 | Coste | Infraestructura gratuita en el volumen actual | Vercel Hobby + Neon Free |
+| RQNF-23 | Seguridad | Webhook de Mercado Pago firmado y validado contra la API | Firma HMAC `x-signature`; 401 sin firma válida |
+| RQNF-24 | Integridad financiera | Cada pedido pagado en línea se liquida una sola vez | `store_payout_items.order_id` único; pruebas de integración |
 
 ---
 
@@ -409,6 +447,25 @@ erDiagram
 - **Flujo:** envía formulario o WhatsApp → se registra el mensaje → rate limit por IP/correo.
 - **RQF:** 18.
 
+### UC-15 · Pagar en línea con Mercado Pago
+- **Actor:** comprador.
+- **Precondición:** pedido `pending_payment` con método `mercadopago` y pasarela configurada.
+- **Flujo:** el carrito crea el pedido → `POST /api/orders/[token]/checkout` devuelve la URL de Checkout Pro → el comprador paga → Mercado Pago envía el webhook → el sistema consulta el pago y, si está `approved`, confirma el pedido y avisa a la tienda.
+- **Alternos:** pago rechazado o pendiente → el pedido sigue esperando; reserva vencida → se libera el stock y se pide reintentar; webhook inválido → 401.
+- **RQF:** 23; **RN-10, RN-21, RN-22**.
+
+### UC-16 · Suscribir la tienda a un plan con Mercado Pago
+- **Actor:** comerciante y Mercado Pago.
+- **Flujo:** la tienda elige un plan de pago → se crea un `preapproval` pendiente y se redirige a Mercado Pago → al autorizar, el webhook activa el plan → cada cobro mensual aprobado renueva el período.
+- **Alternos:** pago rechazado o preapproval pausado → se marca fallo; cancelación desde la app o desde Mercado Pago → el acceso sigue hasta el fin del período pagado; cambio de plan con débito activo → actualiza el monto y aplica el nuevo plan.
+- **RQF:** 24; **RN-26**.
+
+### UC-17 · Consultar saldo y solicitar depósito
+- **Actor:** comerciante (owner/admin de la tienda) y Platform Admin.
+- **Flujo:** la tienda ve en `/negocio/<storeId>` su saldo pendiente (pedidos pagados en línea aún no liquidados) y pulsa **Solicitar depósito** → el admin ve la solicitud y el aviso en `/admin/pagos` → cuando hace el pago real por Yape/Plin/transferencia, registra el pago y la solicitud abierta pasa a atendida.
+- **Alternos:** ya hay una solicitud abierta → el botón devuelve la misma; el admin puede descartar una solicitud; deshacer un pago devuelve sus pedidos a pendientes.
+- **RQF:** 25; **RN-23, RN-24, RN-25**.
+
 ---
 
 ## 12. Reglas de negocio
@@ -421,10 +478,10 @@ erDiagram
 | RN-04 | El carrito pertenece a **una sola tienda**; mezclar tiendas obliga a decidir. |
 | RN-05 | La cantidad por línea es un entero entre 1 y **99**. |
 | RN-06 | El cliente **no** envía precios ni totales: se calculan desde la base. |
-| RN-07 | El pago online está deshabilitado; solo se aceptan medios manuales. |
+| RN-07 | El checkout acepta pago en línea con Mercado Pago cuando está configurado y, siempre, medios manuales (Yape, Plin, transferencia o efectivo con comprobante). |
 | RN-08 | El comprobante se guarda como metadata del pedido (`paymentProof`), con estado `submitted`, `approved` o `rejected`. |
 | RN-09 | Un comprobante enviado **retiene** la reserva: la tienda debe revisarlo antes de que un barrido libere el stock. |
-| RN-10 | Solo se confirma un pedido con pago cuando la tienda lo aprueba o un webhook legítimo lo confirma. |
+| RN-10 | Un pedido manual se confirma cuando la tienda aprueba el comprobante; un pedido en línea se confirma solo cuando el webhook firmado consulta Mercado Pago y el pago está `approved`. |
 | RN-11 | El PIN se emite al pasar a `ready_for_pickup`, tiene **6 dígitos** y vence a los **7 días**. |
 | RN-12 | El PIN es de **un solo uso**; un intento inválido queda auditado. |
 | RN-13 | Los estados `pending_payment`, `confirmed` y `preparing` **retienen** stock. |
@@ -435,6 +492,12 @@ erDiagram
 | RN-18 | Los importes del pedido son un snapshot inmutable. |
 | RN-19 | Todo pedido conserva historial de estados con actor y fecha. |
 | RN-20 | El acceso público al pedido es por `public_token`, nunca por el UUID interno. |
+| RN-21 | El webhook de Mercado Pago exige firma `x-signature` válida cuando hay secreto configurado y siempre vuelve a consultar el recurso en la API antes de confirmar. |
+| RN-22 | El monto del pago en línea y del preapproval se calcula en el servidor desde el pedido o el plan; nunca se confía en el navegador. |
+| RN-23 | El saldo pendiente de una tienda es la suma de sus pedidos pagados en línea en modo real, no cancelados, reembolsados o vencidos, y todavía no cubiertos por un pago registrado. |
+| RN-24 | Un pedido no se puede liquidar dos veces: `store_payout_items.order_id` es único y el registro es atómico. |
+| RN-25 | Cada tienda tiene como máximo una solicitud de depósito abierta; registrar un pago la marca `fulfilled` y el admin puede `dismissed`. |
+| RN-26 | Una suscripción de pago se activa cuando Mercado Pago autoriza el `preapproval`; un cobro aprobado renueva el período y un fallo o pausa queda registrado. |
 
 ---
 
@@ -452,11 +515,15 @@ flowchart TD
   E --> F{"Stock y datos válidos"}
   F -- No --> F1["409 / 400 con motivo"] --> D
   F -- Sí --> G["Pedido pending_payment<br/>stock reservado 15 min"]
-  G --> H["Comprador paga por Yape/Plin/transferencia/efectivo"]
-  H --> I["Sube comprobante"]
+  G --> H{"¿Método de pago?"}
+  H -- "Mercado Pago" --> MP["Checkout Pro<br/>POST /api/orders/[token]/checkout"]
+  MP --> MPW["Webhook firmado<br/>consulta pago en API MP"]
+  MPW -- "approved" --> K["confirmed → preparing"]
+  MPW -- "rechazado / pendiente" --> G
+  H -- "Yape/Plin/transferencia/efectivo" --> I["Sube comprobante"]
   I --> J["Tienda revisa"]
   J -- Rechaza --> G
-  J -- Aprueba --> K["confirmed → preparing"]
+  J -- Aprueba --> K
   K --> L["ready_for_pickup<br/>emite PIN 6 dígitos"]
   L --> M["Comprador va a la tienda"]
   M --> N{"Kiosco valida PIN"}
@@ -494,7 +561,7 @@ stateDiagram-v2
 flowchart LR
   subgraph comprador["Comprador"]
     c1["Elige productos"] --> c2["Confirma checkout"]
-    c2 --> c7["Paga y sube comprobante"]
+    c2 --> c7["Paga en línea o sube comprobante"]
     c8["Se presenta en tienda"]
   end
   subgraph sistema["Sistema"]
@@ -502,11 +569,15 @@ flowchart LR
     s2 -- No --> s3["Responde 409"]
     s2 -- Sí --> s4["Reserva stock y crea pedido"]
     s4 --> s5["Muestra instrucciones de pago"]
-    s5 --> s6["Recibe comprobante"]
-    s6 --> s9["Al aprobar: confirma pedido"]
-    s9 --> s10["Al preparar: emite PIN"]
-    s10 --> s11["Valida PIN en kiosco"]
-    s11 --> s12["Marca picked_up"]
+    s5 --> s6{"¿Pago en línea?"}
+    s6 -- Sí --> s7["Redirige a Mercado Pago"]
+    s7 --> s8["Webhook approved confirma pedido"]
+    s6 -- No --> s9["Recibe comprobante"]
+    s9 --> s10["Tienda aprueba y confirma"]
+    s8 --> s11["Al preparar: emite PIN"]
+    s10 --> s11
+    s11 --> s12["Valida PIN en kiosco"]
+    s12 --> s13["Marca picked_up"]
   end
   subgraph tienda["Tienda"]
     t1["Revisa comprobante"] --> t2{"¿Pago correcto?"}
@@ -518,13 +589,13 @@ flowchart LR
   c2 --> s1
   s4 --> c7
   c7 --> s6
-  s6 --> t1
-  t4 --> s9
-  t6 --> s10
-  c8 --> s11
+  s9 --> t1
+  t4 --> s10
+  t6 --> s11
+  c8 --> s12
 ```
 
-### 13.4 Secuencia — comprobante y aprobación
+### 13.4 Secuencia — comprobante y aprobación (pago manual)
 
 ```mermaid
 sequenceDiagram
@@ -544,6 +615,51 @@ sequenceDiagram
   API-->>T: 200 pedido confirmado
 ```
 
+### 13.5 Secuencia — pago en línea con Mercado Pago
+
+```mermaid
+sequenceDiagram
+  participant C as Comprador
+  participant API as API Next.js
+  participant MP as Mercado Pago
+  participant DB as Postgres
+  C->>API: POST /api/orders/{token}/checkout
+  API->>DB: lee pedido pending_payment y su monto
+  API->>MP: POST /checkout/preferences
+  MP-->>API: preferenceId + init_point
+  API-->>C: checkoutUrl
+  C->>MP: paga en Checkout Pro
+  MP->>API: webhook payment (x-signature)
+  API->>API: verifica firma
+  API->>MP: GET /v1/payments/{id}
+  MP-->>API: status = approved
+  API->>DB: applyApprovedPayment() idempotente
+  DB-->>API: pedido confirmed y pagado
+  API-->>MP: 200
+```
+
+### 13.6 Secuencia — saldo y solicitud de depósito de la tienda
+
+```mermaid
+sequenceDiagram
+  participant T as Tienda (owner/admin)
+  participant API as API Next.js
+  participant DB as Postgres
+  participant A as Platform Admin
+  T->>API: GET /api/merchant/stores/{id}/payouts
+  API->>DB: saldo pendiente + solicitud abierta
+  API-->>T: saldo y estado
+  T->>API: POST /api/merchant/stores/{id}/payouts/request
+  API->>DB: inserta solicitud abierta (una por tienda)
+  API-->>T: solicitud creada (idempotente)
+  A->>API: GET /api/admin/payouts
+  API-->>A: solicitudes + saldos por tienda
+  A->>API: POST /api/admin/payouts {storeId, orderIds, method}
+  API->>DB: record_store_payout() atómico
+  API->>DB: solicitud abierta → fulfilled
+  API-->>A: pago registrado
+```
+
 ---
 
 ## 14. Superficie HTTP
@@ -552,10 +668,11 @@ sequenceDiagram
 | --- | --- |
 | Catálogo público | `GET /api/products/[slug]`, `/api/categories`, `/api/brands`, `/api/search`, `/api/catalog/availability` |
 | Tiendas | `GET /api/stores/[slug]/payment`, `GET /api/stores` |
-| Pedidos | `POST/GET /api/orders`, `POST /api/orders/[token]/proof` |
+| Pedidos | `POST/GET /api/orders`, `POST /api/orders/[token]/proof`, `POST /api/orders/[token]/checkout` |
+| Pagos | `POST /api/payments/webhook` (Mercado Pago: pagos y suscripciones) |
 | Cuenta | `/api/account/orders`, `/api/account/profile`, `/api/account/sessions`, `/api/account/verification/resend` |
-| Comerciante | `/api/merchant/stores/[storeId]/{products,inventory,orders,media,billing}` |
-| Plataforma | `/api/admin/{stores,orders,inventory,master-products,plans,promotions,complaints,analytics,billing}` |
+| Comerciante | `/api/merchant/stores/[storeId]/{products,inventory,orders,media,billing,payouts}`, `POST /api/merchant/stores/[storeId]/payouts/request` |
+| Plataforma | `/api/admin/{stores,orders,inventory,master-products,plans,promotions,complaints,analytics,billing,payouts}`, `DELETE /api/admin/payouts/[payoutId]`, `DELETE /api/admin/payouts/requests/[requestId]` |
 | Kiosco | `/api/kiosk/{pickup,queue,ready}` |
 | Operación | `/api/cron/{daily,expire-reservations,billing}`, `/api/health`, `/api/debug/env` |
 | Contenido | `/api/payload/*` (Payload) y `/cms` |
@@ -572,8 +689,14 @@ Convenciones: JSON, errores `{ error, code }`, 400 validación, 401/403 auth,
 - **Dominio:** `umantai.com` con CNAME a Vercel y proxy DNS desactivado.
 - **Deploy:** la GitHub App de Vercel construye cada push (`dev` preview,
   `main` producción); `npx vercel --prod --archive=tgz` republica un commit a mano.
-- **Migraciones:** `scripts/apply-migrations.ts` para plataforma y
-  `payload migrate` para el CMS, siempre con la cadena **directa**.
+- **Migraciones:** `db/migrations/001…031` con `scripts/apply-migrations.ts` para
+  plataforma y `payload migrate` para el CMS, siempre con la cadena **directa**.
+- **Mercado Pago:** webhook `/api/payments/webhook` (eventos `payment`,
+  `subscription_preapproval`, `subscription_authorized_payment`) con
+  `MERCADOPAGO_ACCESS_TOKEN` y `MERCADOPAGO_WEBHOOK_SECRET`; suscripciones con
+  `BILLING_PROVIDER=mercadopago` y `BILLING_USD_TO_PEN`.
+- **Pagos a tiendas:** `/admin/pagos` concentra saldos, solicitudes de depósito y
+  pagos registrados; no hay split automático de Mercado Pago.
 - **Cron:** `/api/cron/daily` diario a las 03:00 UTC (`vercel.json`): libera
   reservas vencidas y corre el ciclo de planes en una sola solicitud,
   autorizado con `CRON_SECRET`.
@@ -598,6 +721,8 @@ Detalle completo en `DEPLOYMENT.md`.
 | Rate limiting | Contacto y auth con ventanas por IP/correo |
 | Secretos | Variables de entorno; nunca en el repo; diagnóstico enmascarado |
 | Acceso admin | Token de plataforma validado en servidor |
+| Webhook Mercado Pago | Firma HMAC `x-signature` + consulta del recurso en la API antes de confirmar |
+| Liquidaciones | Solo Platform Admin; `record_store_payout()` atómico y `store_payout_items.order_id` único |
 | Datos públicos | Tokens opacos para pedidos, sin IDs internos |
 
 ---
@@ -606,8 +731,10 @@ Detalle completo en `DEPLOYMENT.md`.
 
 - `/api/health`: estado, versión, commit, build, entorno, base alcanzable.
 - `orders.metadata` y `order_status_history`: auditoría funcional.
-- `payment_webhook_events`: tabla histórica de webhooks (se conserva aunque el
-  cobro online esté apagado).
+- `payment_webhook_events`: auditoría de webhooks de Mercado Pago; los avisos
+  firmados se validan contra la API antes de confirmar un pago.
+- Eventos estructurados `store_payout_recorded` y `store_payout_request_dismissed`
+  para trazabilidad de las liquidaciones.
 - Logs estructurados en funciones de Vercel; errores con contexto, sin secretos.
 - `scripts/security-smoke.mjs` y `scripts/smoke-billing.mjs` para verificaciones
   manuales tras un despliegue.
@@ -625,8 +752,8 @@ Detalle completo en `DEPLOYMENT.md`.
 2. **Índices y partición** de `orders`/`inventory_movements` cuando crezcan.
 3. **Extracción de módulos** (catálogo, pedidos, billing) si el equipo crece;
    el dominio ya está aislado en `lib/`.
-4. **Cobro online** como módulo opcional detrás de una bandera, sin tocar el
-   flujo manual.
+4. **Conciliación automática de Mercado Pago** (reportes y alertas de webhooks)
+   para reducir el control manual de saldos y depósitos.
 5. **Búsqueda geoespacial** con PostGIS si el volumen lo exige.
 6. **Observabilidad externa** (alertas de health y errores) cuando haya tráfico.
 
@@ -638,9 +765,10 @@ Detalle completo en `DEPLOYMENT.md`.
 | --- | --- | --- |
 | Neon Free suspende cómputo | Primer request lento | Aceptable; cron diario lo despierta |
 | Cron diario en Hobby | Reservas vencidas tardan en liberarse | Barrido dirigido al visitar el pedido |
-| Deploy manual | Un push no publica | Checklist en `DEPLOYMENT.md` |
+| Push accidental a `main` | Publica producción sin pasar por `vercel --prod` | Todo cambio va por rama + PR; revisar checks antes de mergear |
 | Deuda de lint histórica | CI estricto solo en archivos nuevos | Lint incremental; saldar por módulos |
-| Código legado de pagos | Tabla/observabilidad sin uso activo | Documentado; retirar en una migración futura |
+| Dependencia de Mercado Pago | Sin webhook no se confirman pagos en línea | Webhook firmado, reintentos y consulta del pago en la API; el pago manual sigue disponible |
+| Liquidación manual a tiendas | Saldos sin pagar u olvidos | Solicitud de depósito desde la tienda y panel `/admin/pagos` con historial y deshacer |
 | Primer admin del CMS vacío | Cualquiera podría reclamarlo | Crear la cuenta inmediatamente tras publicar |
 | Sin alertas externas | Fallos detectados tarde | Añadir monitoreo cuando haya tráfico |
 
@@ -660,7 +788,11 @@ Detalle completo en `DEPLOYMENT.md`.
 | RQF-14, 15, 16 | UC-11 | `platform-admin`, `billing.domain` |
 | RQF-17, 18 | UC-13, UC-14 | `complaints`, `contact`, `contact-rate-limit` |
 | RQF-19 | UC-12 | Build de `/cms` + migraciones de Payload |
-| RQNF-07…12 | — | `security-headers`, `csrf-proxy`, `rate-limit` |
+| RQF-23 | UC-15 | `mercadopago.payments` + webhook firmado |
+| RQF-24 | UC-16 | `billing.domain` + flujo preapproval verificado |
+| RQF-25 | UC-17 | `store-payouts` + `store-payouts.integration` |
+| RQNF-07…12, 23 | — | `security-headers`, `csrf-proxy`, `rate-limit` |
+| RQNF-24 | UC-17 | `store-payouts.integration` |
 | RQNF-19 | — | `health`, `build-info` |
 
 **Comandos de verificación**
@@ -687,3 +819,8 @@ npm run build
 | Kiosco | Pantalla operativa en tienda para validar retiros |
 | Platform Admin | Usuario con acceso transversal a la plataforma |
 | Comprobante | Imagen de pago manual subida por el comprador |
+| Pago en línea | Pago dentro de Mercado Pago Checkout Pro |
+| Preapproval | Autorización de débito automático mensual de Mercado Pago para una suscripción |
+| Saldo pendiente | Dinero que UMANTAI debe a una tienda por pedidos pagados en línea aún no depositados |
+| Liquidación (pago a tienda) | Depósito hecho por UMANTAI a una tienda y registrado en `store_payouts` |
+| Solicitud de depósito | Aviso del dueño de la tienda pidiendo el depósito de su saldo pendiente |

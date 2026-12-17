@@ -14,6 +14,7 @@ en **[ARCHITECTURE.md](./ARCHITECTURE.md)**. El runbook de despliegue está en
 - **Better Auth** para sesiones y contraseñas
 - **Payload 3** para el contenido editorial, aislado en el esquema `payload` y servido en `/cms`
 - **Tailwind CSS 4**
+- **Mercado Pago Perú** para pagos de pedidos (Checkout Pro) y suscripciones (`preapproval`)
 - **Vercel Hobby** para producción (sin suspensión por inactividad)
 
 ## Requisitos
@@ -43,11 +44,21 @@ Plantilla completa en `.env.example`. Las principales:
 | `NEXT_PUBLIC_SITE_URL` | URL pública del sitio |
 | `CRON_SECRET` | Autorización de las tareas programadas |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Correos transaccionales |
+| `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET` | Pagos en línea y suscripciones con Mercado Pago |
+| `MERCADOPAGO_BACK_URL_BASE`, `MERCADOPAGO_SANDBOX` | Opcionales: URL base y modo prueba de Mercado Pago |
+| `BILLING_PROVIDER` (`manual` o `mercadopago`), `BILLING_USD_TO_PEN` | Cobro de planes y tipo de cambio a soles |
 | `MEDIA_DRIVER` (`db` o `r2`) | Almacenamiento de imágenes |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | Solo si `MEDIA_DRIVER=r2` |
 
-El pago online está deshabilitado: el checkout ofrece Yape, Plin, transferencia o
-efectivo, y el comprador sube su comprobante.
+El checkout ofrece pago en línea con **Mercado Pago Checkout Pro** cuando la
+pasarela está configurada, además de pago manual con Yape, Plin, transferencia o
+efectivo y comprobante. El pago en línea se confirma solo con el webhook firmado
+de Mercado Pago.
+
+El dinero de las ventas en línea entra a la cuenta de Mercado Pago de UMANTAI.
+El panel `/admin/pagos` muestra el saldo pendiente por tienda, las solicitudes de
+depósito y los pagos hechos (Yape, Plin o transferencia). El dueño ve su saldo
+pendiente y el botón **Solicitar depósito** en `/negocio/<storeId>`.
 
 ## Base de datos
 
@@ -64,6 +75,9 @@ POSTGRES_URL_NON_POOLING=... PAYLOAD_SECRET=... npm run payload:migrate
 npm run seed:platform
 npm run seed:inventory
 ```
+
+La migración `031_store_payout_requests.sql` crea las solicitudes de depósito de
+las tiendas; se aplica con `node --import tsx scripts/apply-migrations.ts 031`.
 
 ## Verificación
 

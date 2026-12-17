@@ -38,6 +38,7 @@ import { StoreLogoButton } from './StoreLogoButton';
 import { StoreWhatsAppForm } from './StoreWhatsAppForm';
 import { StoreHoursForm } from './StoreHoursForm';
 import { StorePaymentsForm } from './StorePaymentsForm';
+import { StorePayoutBalance } from './StorePayoutBalance';
 import { StoreLocationForm } from './StoreLocationForm';
 import { OrderStatusBadge } from '@/components/orders/OrderStatusBadge';
 import { SalesChart } from '@/app/(site)/admin/analytics/components/SalesChart';
@@ -53,6 +54,7 @@ import { getTranslator } from '@/lib/i18n/server';
 import { getAnalyticsSummary } from '@/lib/analytics.server';
 import { loadStoreAccess } from '@/lib/store-access.server';
 import { getStoreBillingForUser } from '@/lib/billing/subscriptions.server';
+import { getStorePayoutBalanceForUser } from '@/lib/store-payouts.server';
 import {
   getStoreHoursForOwner,
   getStorePaymentsForOwner,
@@ -149,12 +151,13 @@ export default async function MerchantStorePage({ params }: PageProps) {
   const status = resolveMerchantStoreStatus(store);
   const canEditIdentity = canEditStoreIdentity(store);
 
-  const [products, orders, billing, payments, hours] = await Promise.all([
+  const [products, orders, billing, payments, hours, payoutBalance] = await Promise.all([
     listStoreProducts(user.id, storeId),
     listStoreOrders(user.id, storeId, 30),
     getStoreBillingForUser(user.id, storeId).catch(() => null),
     getStorePaymentsForOwner(user.id, storeId).catch(() => null),
     getStoreHoursForOwner(user.id, storeId).catch(() => null),
+    getStorePayoutBalanceForUser(user.id, storeId).catch(() => null),
   ]);
 
   const rangeResult = resolveAnalyticsRange({ preset: '30d' });
@@ -193,6 +196,7 @@ export default async function MerchantStorePage({ params }: PageProps) {
   const quickLinks = [
     { href: '#pedidos', label: t('merchant.orders') },
     { href: '#pagos', label: t('merchant.paymentsHeading') },
+    { href: '#saldo', label: t('merchantPayouts.title') },
     { href: '#inventario', label: t('merchant.inventoryTitle') },
     { href: '#productos', label: t('merchant.products') },
   ];
@@ -484,6 +488,10 @@ export default async function MerchantStorePage({ params }: PageProps) {
           </div>
         </div>
       </section>
+
+      {payoutBalance && (
+        <StorePayoutBalance storeId={storeId} initialBalance={payoutBalance} />
+      )}
 
       {/* Inventario: qué se está agotando y cómo gestionarlo. */}
       <section id="inventario" className="mt-8 scroll-mt-[9rem]">

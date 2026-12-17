@@ -49,6 +49,8 @@ Se cargan en **Project → Settings → Environment Variables** (Production). Nu
 | Entorno | `APP_ENV=production`, `NEXT_PUBLIC_SITE_URL=https://umantai.com`, `NEXT_PUBLIC_SERVER_URL`, `NEXT_PUBLIC_APP_URL`, `BETTER_AUTH_URL=https://umantai.com` |
 | Secretos | `PAYLOAD_SECRET`, `BETTER_AUTH_SECRET`, `CRON_SECRET` (32 bytes aleatorios cada uno) |
 | Correo | `RESEND_API_KEY` |
+| Pagos y suscripciones (Mercado Pago) | `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET` (firma de webhooks); opcionales `MERCADOPAGO_BACK_URL_BASE=https://umantai.com` y `MERCADOPAGO_SANDBOX=false` |
+| Planes | `BILLING_PROVIDER=mercadopago` (o `manual` en staging) y `BILLING_USD_TO_PEN=3.8` |
 | Imágenes | `MEDIA_DRIVER=db` (los binarios van a `media_assets`; pasar a `r2` si crece) |
 | WhatsApp | `NEXT_PUBLIC_WHATSAPP_SUPPORT_PHONE`, `NEXT_PUBLIC_WHATSAPP_SALES_PHONE` y sus mensajes |
 | Rate limiting (opcional) | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` |
@@ -62,7 +64,7 @@ Sin las variables de Upstash el límite de tasa corre en memoria: es correcto co
 Dos juegos de migraciones, en este orden:
 
 ```bash
-# 1. Tablas de la plataforma (db/migrations/001…030, idempotentes)
+# 1. Tablas de la plataforma (db/migrations/001…031, idempotentes)
 node --import tsx scripts/apply-migrations.ts
 
 # 2. Tablas de Payload, aisladas en el esquema `payload`
@@ -76,6 +78,17 @@ npm run seed:inventory
 - `apply-migrations.ts` se niega a correr con `APP_ENV=production` salvo `--allow-production`.
 - **Payload vive en su propio esquema (`payload`), no en `public`.** Su colección `users` (login del CMS) chocaría con `users` de Better Auth (`db/migrations/012_auth.sql`). El adaptador se configura con `schemaName: 'payload'` en `payload.config.ts`, y las migraciones de `migrations/` califican cada tabla (`"payload"."products"`, etc.).
 - La migración inicial de Payload crea el esquema si no existe, así que se puede aplicar sobre una base vacía.
+- `030_store_payouts.sql` crea `store_payouts`, `store_payout_items` y `record_store_payout()`; `031_store_payout_requests.sql` crea `store_payout_requests`. Ambas ya están aplicadas en producción.
+- En producción se aplican con la cadena directa y `--allow-production` (o con `.tools/apply-sql.mjs`): `node --import tsx scripts/apply-migrations.ts 031 --allow-production`.
+
+## 4.1 Mercado Pago (pagos y suscripciones)
+
+- Cuenta de **Mercado Pago Perú** de UMANTAI. El token de producción (`APP_USR-…`) y el secreto de webhooks viven solo en Vercel (Production y Preview).
+- **Webhook:** `https://umantai.com/api/payments/webhook`. En el panel de Mercado Pago (Tu aplicación → Webhooks) se registra esa URL y los eventos `payment`, `subscription_preapproval` y `subscription_authorized_payment`. El secreto de firma debe ser el mismo que `MERCADOPAGO_WEBHOOK_SECRET`; sin firma válida el webhook responde 401.
+- **Pago de pedidos:** Checkout Pro. El monto sale del pedido guardado; el pedido se confirma solo cuando el webhook consulta el pago en la API y lo ve `approved`.
+- **Suscripciones:** `preapproval` en soles (`BILLING_USD_TO_PEN` convierte el precio del plan). La tienda autoriza el débito mensual en Mercado Pago; no se guardan tarjetas.
+- **Dinero de ventas en línea:** entra a la cuenta de Mercado Pago de UMANTAI. Los depósitos a tiendas son manuales (Yape, Plin o transferencia) y se registran en `/admin/pagos`; la tienda ve su saldo y puede pedir el depósito en `/negocio/<storeId>`.
+- **Verificación tras un cambio:** sin firma el webhook responde `401`; en el carrito aparece Mercado Pago si el token está configurado; `/admin/pagos` responde 200 con sesión de plataforma.
 
 ## 5. Publicar
 
@@ -145,6 +158,9 @@ curl -sI https://www.umantai.com    # 308 → https://umantai.com/
 | `PAYLOAD_SECRET` ausente en producción | El build falla a propósito | Cargarlo en Production (32 bytes aleatorios) |
 | Imágenes en `media_assets` (`MEDIA_DRIVER=db`) | Consume almacenamiento de Neon | Pasar a `r2` cuando crezca |
 | Deploy por push a `main` | Un merge publica producción sin pasar por `vercel --prod` | Revisar el estado `Vercel` del commit antes de mergear (§10) |
+| `MERCADOPAGO_WEBHOOK_SECRET` incorrecto | Mercado Pago recibe 401 y no se confirman pagos | Copiar el secreto de la aplicación en Vercel y probar un pago de prueba |
+| Token de prueba en producción | Pagos reales no aparecen | Usar `APP_USR-…` y `MERCADOPAGO_SANDBOX=false` en Production |
+| Saldos de tiendas sin pagar | Deuda acumulada sin control | Revisar `/admin/pagos` y las solicitudes de depósito; registrar cada pago con su referencia |
 
 ## 10. Checks en GitHub
 
