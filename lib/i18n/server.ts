@@ -6,6 +6,7 @@ import { cookies } from 'next/headers';
 
 import { LOCALE_COOKIE, resolveLocale, type Locale } from './config';
 import { messagesFor } from './dictionaries';
+import { messagesForRoute } from './client-messages';
 import { createTranslator, type Translator } from './index';
 
 export async function getLocale(): Promise<Locale> {
@@ -18,6 +19,6 @@ export async function getTranslator(): Promise<{ locale: Locale; t: Translator }
   return { locale, t: createTranslator(locale) };
 }
 
-export function getMessages(locale: Locale) {
-  return messagesFor(locale);
+export function getMessages(locale: Locale, pathname?: string) {
+  return pathname ? messagesForRoute(locale, pathname) : messagesFor(locale);
 }

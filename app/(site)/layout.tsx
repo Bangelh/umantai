@@ -137,7 +137,7 @@ export default async function RootLayout({
           {t('skip.link')}
         </a>
 
-        <I18nProvider locale={locale} messages={getMessages(locale)}>
+        <I18nProvider locale={locale} messages={getMessages(locale, pathname)}>
           {mapTheme ? (
             <RedisenoFrame>{children}</RedisenoFrame>
           ) : (
