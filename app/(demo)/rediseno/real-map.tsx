@@ -14,7 +14,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as MapLibreMap, Marker as MapLibreMarker } from 'maplibre-gl';
-import { Crosshair, Loader2, MapPin } from 'lucide-react';
+import { Crosshair, Loader2, Map as MapIcon, MapPin } from 'lucide-react';
 import type { DiscoveryStore } from '@/lib/discovery';
 import { haversineKm, type GeoPoint } from '@/lib/geo';
 import { useLang } from './i18n';
@@ -71,6 +71,7 @@ export function RealMap({ stores: initialStores = [] }: { stores?: DiscoveryStor
   const markersRef = useRef<MapLibreMarker[]>([]);
   const bootedRef = useRef(false);
 
+  const [mapActive, setMapActive] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const [userPoint, setUserPoint] = useState<Point | null>(null);
   const [geo, setGeo] = useState<'locating' | 'real' | 'denied' | 'unsupported'>('locating');
@@ -124,8 +125,10 @@ export function RealMap({ stores: initialStores = [] }: { stores?: DiscoveryStor
     locate();
   }, [locate]);
 
-  // El mapa se crea una sola vez; pines y centro se sincronizan en otro efecto.
+  // El mapa se crea una sola vez, después de pulsar el botón; pines y centro se
+  // sincronizan en otro efecto.
   useEffect(() => {
+    if (!mapActive) return;
     let cancelled = false;
 
     async function boot() {
@@ -166,7 +169,7 @@ export function RealMap({ stores: initialStores = [] }: { stores?: DiscoveryStor
       mapRef.current?.remove();
       mapRef.current = null;
     };
-  }, []);
+  }, [mapActive]);
 
   const nearbyStores = useMemo<StoreRow[]>(() => {
     if (!userPoint) return baseStores;
@@ -302,8 +305,27 @@ export function RealMap({ stores: initialStores = [] }: { stores?: DiscoveryStor
         ref={containerRef}
         className="rd-map-canvas"
         role="application"
+        aria-hidden={!mapReady}
         aria-label={t('Mapa real de tiendas cerca de ti')}
       />
+
+      {!mapReady && (
+        <div className="rd-map-placeholder">
+          <button
+            type="button"
+            className="rd-mapload"
+            onClick={() => setMapActive(true)}
+            disabled={mapActive}
+          >
+            {mapActive ? (
+              <Loader2 size={15} className="rd-spin" aria-hidden="true" />
+            ) : (
+              <MapIcon size={15} aria-hidden="true" />
+            )}
+            {mapActive ? t('Cargando el mapa…') : t('Ver el mapa')}
+          </button>
+        </div>
+      )}
 
       <div className="rd-maphero-search">
         <SearchForm />

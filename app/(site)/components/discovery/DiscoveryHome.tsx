@@ -21,6 +21,7 @@
  *     nunca se envía a un endpoint que la persista.
  */
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowUpRight, MapPin, MessageCircle, Search, Store, X } from 'lucide-react';
 import {
@@ -856,12 +857,12 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
                   <span className="flex items-center gap-3">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-surface-raised text-base font-semibold text-secondary">
                       {store.logoUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- logo remoto del comercio
-                        <img
+                        <Image
                           src={store.logoUrl}
                           alt=""
-                          loading="lazy"
-                          decoding="async"
+                          width={44}
+                          height={44}
+                          sizes="44px"
                           className="h-full w-full object-cover"
                         />
                       ) : (
@@ -926,12 +927,12 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
           >
             <div className="relative">
               {preview.imageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element -- imagen cargada por el comercio
-                <img
+                <Image
                   src={preview.imageUrl}
                   alt={preview.name}
-                  loading="lazy"
-                  decoding="async"
+                  width={800}
+                  height={600}
+                  sizes="(max-width: 640px) 100vw, 512px"
                   className="h-48 w-full object-cover sm:h-56"
                 />
               ) : (

@@ -56,6 +56,8 @@ export const EN: Record<string, string> = {
   ' ahora te alcanza.': ' now within reach.',
   'Mapa de tiendas del barrio': 'Neighborhood store map',
   'Mapa real de tiendas cerca de ti': 'Real map of stores near you',
+  'Ver el mapa': 'View the map',
+  'Cargando el mapa…': 'Loading the map…',
   'Tu ubicación': 'Your location',
   'Tu ubicación real': 'Your real location',
   'Ubicación de ejemplo': 'Sample location',
