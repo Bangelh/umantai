@@ -15,10 +15,8 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Map as MapLibreMap, Marker as MapLibreMarker } from 'maplibre-gl';
-
-import 'maplibre-gl/dist/maplibre-gl.css';
 
 export interface MapCanvasPoint {
   latitude: number;
@@ -71,6 +69,7 @@ function rasterStyle() {
 
 export function MapCanvas({ center, marker, onMarkerChange, label, className }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const [inView, setInView] = useState(false);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markerRef = useRef<MapLibreMarker | null>(null);
   // El handler vive en una ref para que el efecto de montaje no se re-ejecute en
@@ -80,14 +79,39 @@ export function MapCanvas({ center, marker, onMarkerChange, label, className }: 
     onChangeRef.current = onMarkerChange;
   }, [onMarkerChange]);
 
+  // El mapa y su CSS solo se piden cuando el bloque se acerca a la pantalla.
   useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      const timer = window.setTimeout(() => setInView(true), 0);
+      return () => window.clearTimeout(timer);
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '200px 0px' },
+    );
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!inView) return;
     let cancelled = false;
 
     async function boot() {
       const container = containerRef.current;
       if (!container) return;
 
-      const maplibregl = await import('maplibre-gl');
+      const [maplibregl] = await Promise.all([
+        import('maplibre-gl'),
+        import('maplibre-gl/dist/maplibre-gl.css'),
+      ]);
       if (cancelled || !containerRef.current) return;
 
       // El worker que arma el bundler no resuelve con Next 16; se sirve el
@@ -137,9 +161,10 @@ export function MapCanvas({ center, marker, onMarkerChange, label, className }: 
       mapRef.current?.remove();
       mapRef.current = null;
     };
-    // El mapa se crea una sola vez; centro y pin se sincronizan en los efectos.
+    // El mapa se crea una vez que el bloque está cerca; centro y pin se
+    // sincronizan en los efectos siguientes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [inView]);
 
   // Mantener el marcador sincronizado con el estado del formulario.
   useEffect(() => {

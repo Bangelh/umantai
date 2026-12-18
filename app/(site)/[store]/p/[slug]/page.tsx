@@ -7,6 +7,7 @@
 
 import type { Metadata } from 'next';
 import { unstable_cache } from 'next/cache';
+import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { StoreProductActions } from './StoreProductActions';
@@ -87,12 +88,14 @@ export default async function StoreProductPage({ params }: PageProps) {
           precios en pantalla y el de arriba no reaccionaba a la variante. */}
       <header className="mt-5 flex items-start gap-4 border-b border-border pb-5">
         {product.imageUrl && (
-          // eslint-disable-next-line @next/next/no-img-element -- imagen cargada por el comercio
-          <img
+          <Image
             src={product.imageUrl}
             alt={product.name}
+            width={112}
+            height={112}
+            sizes="112px"
+            loading="eager"
             fetchPriority="high"
-            decoding="async"
             className="h-24 w-24 shrink-0 rounded-2xl border border-border object-cover sm:h-28 sm:w-28"
           />
         )}
@@ -164,11 +167,12 @@ export default async function StoreProductPage({ params }: PageProps) {
                   className="flex gap-3 rounded-2xl border border-border bg-surface p-3 transition-colors hover:bg-surface-raised"
                 >
                   {item.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- imagen del comercio
-                    <img
+                    <Image
                       src={item.imageUrl}
                       alt=""
-                      loading="lazy"
+                      width={64}
+                      height={64}
+                      sizes="64px"
                       className="h-16 w-16 shrink-0 rounded-xl border border-border object-cover"
                     />
                   ) : (

@@ -8,6 +8,7 @@
 
 import type { Metadata } from 'next';
 import { unstable_cache } from 'next/cache';
+import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Clock, Package, Search } from 'lucide-react';
@@ -161,8 +162,14 @@ export default async function StorePage({ params, searchParams }: PageProps) {
         <div className="flex min-w-0 flex-1 items-start gap-4">
           <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border bg-surface-raised text-xl font-semibold text-secondary">
             {store.logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element -- logo remoto del comercio
-              <img src={store.logoUrl} alt="" className="h-full w-full object-cover" />
+              <Image
+                src={store.logoUrl}
+                alt=""
+                width={64}
+                height={64}
+                sizes="64px"
+                className="h-full w-full object-cover"
+              />
             ) : (
               store.name.slice(0, 1).toUpperCase()
             )}
