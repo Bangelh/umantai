@@ -11,12 +11,39 @@ import assert from 'node:assert/strict';
 import { MESSAGES } from '../lib/i18n/dictionaries';
 import { resolveLocale } from '../lib/i18n/config';
 import { translate } from '../lib/i18n';
+import { messagesForRoute } from '../lib/i18n/client-messages';
 import {
   ADMIN_NAV_LINKS,
   HELP_NAV_LINKS,
   LEGAL_NAV_LINKS,
   SHOP_NAV_LINKS,
 } from '../lib/navigation';
+
+test('el diccionario de cliente se recorta por ruta', () => {
+  const home = messagesForRoute('es', '/');
+  assert.ok(home['home.title']);
+  assert.ok(home['search.failed']);
+  assert.ok(home['nav.home']);
+  assert.equal(home['merchant.catalogSearch'], undefined);
+  assert.equal(home['adminPlans.title'], undefined);
+
+  // Las pantallas reescritas de /rediseno usan el subconjunto de su ruta real.
+  const redisenoHome = messagesForRoute('es', '/rediseno/buscar');
+  assert.deepEqual(Object.keys(redisenoHome), Object.keys(home));
+  const cart = messagesForRoute('es', '/rediseno/carrito');
+  assert.ok(cart['cart.title']);
+  assert.equal(cart['home.title'], undefined);
+
+  // Los paneles privados conservan el diccionario completo.
+  const admin = messagesForRoute('es', '/rediseno/admin');
+  assert.ok(admin['adminPlans.title']);
+  assert.ok(admin['merchant.catalogSearch']);
+
+  const vender = messagesForRoute('es', '/vender');
+  assert.ok(vender['onboarding.create']);
+  assert.ok(vender['merchant.paymentsYape']);
+  assert.equal(vender['merchant.catalogSearch'], undefined);
+});
 
 test('es y en tienen exactamente las mismas claves y ninguna vacía', () => {
   const es = Object.keys(MESSAGES.es).sort();

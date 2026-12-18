@@ -57,5 +57,13 @@ backups/
 /playwright-report/
 /blob-report/
 
+# Archivos internos y pruebas locales (no se publican en el repo)
+/.impeccable/
+/ANALISIS-NEGOCIO.md
+/PRODUCT.md
+/PRUEBAS-MANUALES.md
+/e2e/demo.spec.ts
+/k6/
+
 # plantilla de variables versionable (no contiene secretos)
 !.env.example

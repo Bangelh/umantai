@@ -11,6 +11,7 @@ import { orderStatusCopy } from "@/lib/order-status-copy";
 import { ReservationCountdown } from "@/components/orders/ReservationCountdown";
 import { PaymentProofUpload } from "@/components/orders/PaymentProofUpload";
 import { PaymentMethods } from "@/components/orders/PaymentMethods";
+import { OrderOnlinePayment } from "@/components/orders/OrderOnlinePayment";
 import { formatMoneyUnits } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n/server";
 import { getOrderStorePublicInfo, parseOrderPaymentMethod } from "@/lib/stores.server";
@@ -238,11 +239,16 @@ function PickupCodeTicket({ code, t }: { code: PickupCode; t: Translator }) {
 
 export default async function OrderStatusPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ token: string }>;
+  searchParams: Promise<{ pago?: string | string[] }>;
 }) {
   // En esta versión de Next `params` y `searchParams` son Promises: hay que esperarlas.
   const { token } = await params;
+  const query = await searchParams;
+  // `?pago=` solo sirve para mostrar avisos de vuelta; el estado real es el del pedido.
+  const paymentReturn = typeof query?.pago === "string" ? query.pago : null;
   const { t } = await getTranslator();
 
   // Validación barata: evita mandar basura a Postgres con un cast ::uuid.
@@ -448,7 +454,11 @@ export default async function OrderStatusPage({
         {canPay && !awaitingReview && (
           <div className="mt-6 rounded-3xl border border-border bg-surface p-6">
             <div className="mb-2 text-xs tracking-widest text-tertiary">{t("order.paymentKicker")}</div>
-            <p className="text-body text-secondary">{t("order.paymentManualBody")}</p>
+            <p className="text-body text-secondary">
+              {paymentMethod === "mercadopago"
+                ? t("order.paymentOnlineBody")
+                : t("order.paymentManualBody")}
+            </p>
 
             <div className="mt-4 flex items-baseline justify-between border-y border-border py-3">
               <span className="text-body font-medium">{t("order.total")}</span>
@@ -457,7 +467,12 @@ export default async function OrderStatusPage({
               </span>
             </div>
 
-            {paymentMethod === "cash" ? (
+            {paymentMethod === "mercadopago" ? (
+              <OrderOnlinePayment
+                publicToken={order.publicToken}
+                returned={paymentReturn}
+              />
+            ) : paymentMethod === "cash" ? (
               <div className="mt-4 rounded-2xl border border-info/40 bg-info/10 p-4">
                 <p className="text-body font-semibold text-info">{t("order.payCashTitle")}</p>
                 <p className="mt-1 text-sm text-secondary">{t("order.payCashBody")}</p>
@@ -484,29 +499,30 @@ export default async function OrderStatusPage({
               </div>
             )}
 
-            {storeInfo?.whatsapp ? (
-              <a
-                href={
-                  whatsappUrl(
-                    storeInfo.whatsapp,
-                    t("order.notifyStoreMessage", {
-                      store: storeInfo.name,
-                      order: order.orderNumber,
-                      total: money(order.total, order.currency),
-                    }),
-                  ) ?? "#"
-                }
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-brand px-4 text-body font-semibold text-background hover:opacity-90"
-              >
-                {t("order.notifyStore")}
-              </a>
-            ) : (
-              <p className="mt-4 text-sm text-tertiary">{t("order.storeWhatsAppSoon")}</p>
-            )}
+            {paymentMethod !== "mercadopago" &&
+              (storeInfo?.whatsapp ? (
+                <a
+                  href={
+                    whatsappUrl(
+                      storeInfo.whatsapp,
+                      t("order.notifyStoreMessage", {
+                        store: storeInfo.name,
+                        order: order.orderNumber,
+                        total: money(order.total, order.currency),
+                      }),
+                    ) ?? "#"
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-brand px-4 text-body font-semibold text-background hover:opacity-90"
+                >
+                  {t("order.notifyStore")}
+                </a>
+              ) : (
+                <p className="mt-4 text-sm text-tertiary">{t("order.storeWhatsAppSoon")}</p>
+              ))}
 
-            {paymentMethod !== "cash" && (
+            {paymentMethod !== "cash" && paymentMethod !== "mercadopago" && (
               <>
                 <PaymentProofUpload publicToken={order.publicToken} status={proof?.status ?? null} />
                 <p className="mt-3 text-xs text-tertiary">{t("order.proofRule")}</p>

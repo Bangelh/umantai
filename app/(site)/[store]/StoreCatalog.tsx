@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Reveal } from '@/components/ui/Reveal';
@@ -201,12 +202,12 @@ export function StoreCatalog({
                 className="flex min-w-0 flex-1 gap-3 text-left sm:flex-col sm:gap-0"
               >
                 {product.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- imagen del comercio
-                  <img
+                  <Image
                     src={product.imageUrl}
                     alt=""
-                    loading="lazy"
-                    decoding="async"
+                    width={400}
+                    height={400}
+                    sizes="(max-width: 640px) 96px, (max-width: 1024px) 33vw, 320px"
                     className="h-24 w-24 shrink-0 rounded-xl border border-border object-cover sm:h-40 sm:w-full sm:rounded-t-2xl sm:border-0"
                   />
                 ) : (
@@ -291,12 +292,12 @@ export function StoreCatalog({
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-start gap-3">
                 {preview.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- imagen del comercio
-                  <img
+                  <Image
                     src={preview.imageUrl}
                     alt={preview.name}
-                    loading="lazy"
-                    decoding="async"
+                    width={80}
+                    height={80}
+                    sizes="80px"
                     className="h-20 w-20 shrink-0 rounded-2xl border border-border object-cover"
                   />
                 ) : (

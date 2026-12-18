@@ -42,10 +42,10 @@ export const HELP_NAV_LINKS: readonly NavLink[] = [
 /**
  * Enlaces del panel de la plataforma.
  *
- * `main` es lo que el dueño usa en el día: ver el negocio, aprobar tiendas y
- * responder reclamos. `tools` son tareas técnicas (catálogos, inventario,
- * planes, la tablet del kiosco) que no deberían competir por atención en el
- * menú principal.
+ * `main` es lo que el dueño usa en el día: ver el negocio, aprobar tiendas,
+ * responder reclamos y pagar a las tiendas. `tools` son tareas técnicas
+ * (catálogos, inventario, planes, la tablet del kiosco) que no deberían
+ * competir por atención en el menú principal.
  */
 export interface AdminNavLink extends NavLink {
   group: 'main' | 'tools';
@@ -56,6 +56,7 @@ export const ADMIN_NAV_LINKS: readonly AdminNavLink[] = [
   { href: '/admin/tiendas', labelKey: 'adminNav.stores', group: 'main' },
   { href: '/admin/reclamaciones', labelKey: 'adminNav.complaints', group: 'main' },
   { href: '/admin/analytics', labelKey: 'adminNav.analytics', group: 'main' },
+  { href: '/admin/pagos', labelKey: 'adminNav.payouts', group: 'main' },
   { href: '/admin/catalogo', labelKey: 'adminNav.catalog', group: 'tools' },
   { href: '/admin/productos', labelKey: 'adminNav.siteCatalog', group: 'tools' },
   { href: '/admin/inventario', labelKey: 'adminNav.inventory', group: 'tools' },

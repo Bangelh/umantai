@@ -26,6 +26,8 @@ const EXEMPT_PREFIXES = [
   // Payload y cron validan su propia autenticación/firma.
   '/api/payload',
   '/api/cron/',
+  // Webhook de Mercado Pago: valida firma propia y consulta el recurso a la API.
+  '/api/payments/webhook',
 ];
 
 function trustedOrigins(request: NextRequest): Set<string> {
@@ -128,6 +130,10 @@ export function proxy(request: NextRequest) {
  * Se ejecuta en páginas y APIs, pero no en assets estáticos ni prefetches: esos
  * no renderizan HTML y no necesitan un nonce nuevo. Las páginas son dinámicas
  * porque el layout raíz ya lee cookies (`getLocale`).
+ *
+ * Excepción: `/rediseno/...` también se atiende en prefetches. Esas URLs no
+ * existen como rutas reales; el proxy las reescribe a la pantalla del sitio.
+ * Sin esta regla, Next busca `/rediseno/carrito` (por ejemplo) y responde 404.
  */
 export const config = {
   matcher: [
@@ -137,6 +143,9 @@ export const config = {
         { type: 'header', key: 'next-router-prefetch' },
         { type: 'header', key: 'purpose', value: 'prefetch' },
       ],
+    },
+    {
+      source: '/rediseno/:path*',
     },
   ],
 };

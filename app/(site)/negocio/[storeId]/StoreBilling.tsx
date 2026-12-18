@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import {
   formatSkuUsage,
@@ -41,6 +41,27 @@ export function StoreBilling({ storeId, initialBilling }: Props) {
   const [promo, setPromo] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
 
+  // Vuelta desde Mercado Pago (`?billing=ok`): refrescar el billing del servidor.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('billing') !== 'ok') return;
+    window.history.replaceState({}, '', window.location.pathname);
+    const timer = window.setTimeout(() => {
+      setNotice(t('billing.checkoutSuccess'));
+      void (async () => {
+        const response = await fetch(`/api/merchant/stores/${storeId}/billing`, {
+          headers: { accept: 'application/json' },
+        }).catch(() => null);
+        if (!response || !response.ok) return;
+        const payload = (await response.json().catch(() => null)) as
+          | { billing?: StoreBillingView }
+          | null;
+        if (payload?.billing) setBilling(payload.billing);
+      })();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [storeId, t]);
+
   const post = async (path: string, body: Record<string, unknown>, mark: string) => {
     setBusy(mark);
     setError(null);
@@ -72,6 +93,11 @@ export function StoreBilling({ storeId, initialBilling }: Props) {
         }
         throw new Error(payload?.error ?? t('billing.updateFailed'));
       }
+      if (payload.billing.checkoutUrl) {
+        // Suscripción con Mercado Pago: salir a autorizar el débito automático.
+        window.location.assign(payload.billing.checkoutUrl);
+        return;
+      }
       setBilling(payload.billing);
       setNotice(t('billing.updated'));
     } catch (err) {
@@ -81,21 +107,28 @@ export function StoreBilling({ storeId, initialBilling }: Props) {
     }
   };
 
+  const autoDebit = billing.subscription.provider === 'mercadopago';
+
   const changePlan = (planCode: string, targetLimit: number) => {
     const downgrade = targetLimit < billing.plan.skuLimit;
     const overTarget = billing.usage.current > targetLimit;
-    const message = downgrade
-      ? overTarget
-        ? t('billing.downgradeOver', {
-            current: billing.usage.current,
-            limit: targetLimit,
-          })
-        : t('billing.downgradeConfirm')
-      : t('billing.upgradeConfirm');
+    const message = autoDebit
+      ? t('billing.changeConfirmAuto')
+      : downgrade
+        ? overTarget
+          ? t('billing.downgradeOver', {
+              current: billing.usage.current,
+              limit: targetLimit,
+            })
+          : t('billing.downgradeConfirm')
+        : t('billing.upgradeConfirm');
     if (!window.confirm(message)) return;
     void post(
       'change-plan',
-      { planCode, effective: downgrade ? 'period_end' : 'immediate' },
+      {
+        planCode,
+        effective: autoDebit ? 'immediate' : downgrade ? 'period_end' : 'immediate',
+      },
       `plan:${planCode}`,
     );
   };
@@ -179,7 +212,9 @@ export function StoreBilling({ storeId, initialBilling }: Props) {
           <dd className="text-secondary">
             {billing.subscription.provider === 'manual'
               ? t('billing.manual')
-              : billing.subscription.provider}
+              : billing.subscription.provider === 'mercadopago'
+                ? t('billing.mercadoPago')
+                : billing.subscription.provider}
           </dd>
         </div>
       </dl>
@@ -233,7 +268,9 @@ export function StoreBilling({ storeId, initialBilling }: Props) {
                   ? t('billing.applying')
                   : plan.skuLimit > billing.plan.skuLimit
                     ? t('billing.upgradeTo', { plan: plan.name })
-                    : t('billing.schedule', { plan: plan.name })}
+                    : autoDebit
+                      ? t('billing.switchTo', { plan: plan.name })
+                      : t('billing.schedule', { plan: plan.name })}
               </button>
             </div>
           ))}

@@ -17,7 +17,7 @@
   },
   "crons": [
     {
-      "path": "/api/cron/expire-reservations",
+      "path": "/api/cron/daily",
       "schedule": "0 3 * * *"
     },
     {

@@ -27,10 +27,23 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
+import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useI18n } from '@/components/i18n/I18nProvider';
-import { MapCanvas } from '@/components/map/MapCanvas';
+
+const MapCanvas = dynamic(
+  () => import('@/components/map/MapCanvas').then((mod) => mod.MapCanvas),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        aria-hidden="true"
+        className="h-72 w-full overflow-hidden rounded-2xl border border-border bg-surface-raised"
+      />
+    ),
+  },
+);
 import {
   buildDistrictSuggestion,
   buildLocationSummary,

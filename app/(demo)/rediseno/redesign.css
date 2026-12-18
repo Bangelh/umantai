@@ -4,6 +4,24 @@
    Scoped a `.rd-root` para no tocar el sitio ni la demo guiada.
    ============================================================================= */
 
+.rd-body {
+  margin: 0;
+  background: #14140f;
+  font-family: var(--font-poppins), "Trebuchet MS", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.rd-body *,
+.rd-body *::before,
+.rd-body *::after {
+  box-sizing: border-box;
+}
+
+.rd-body a {
+  color: inherit;
+}
+
 .rd-root,
 .rd-kiosk {
   --paper: #f6f0dd;
@@ -534,7 +552,7 @@
   color: var(--ink);
   font-family: var(--font-poppins), sans-serif;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.22em;
   line-height: 1.1;
 }
@@ -831,6 +849,45 @@
    con la paleta de papel y tinta del rediseño. */
 .rd-map-canvas .maplibregl-canvas {
   filter: saturate(0.68) sepia(0.12) contrast(0.96) brightness(1.02);
+}
+
+/* Portada ligera: el mapa real (MapLibre) solo se pide al pulsar el botón. */
+.rd-map-placeholder {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(700px 300px at 20% 20%, rgb(255 253 247 / 0.85), transparent 70%),
+    repeating-linear-gradient(32deg, transparent 0 39px, rgb(28 53 102 / 0.07) 39px 41px),
+    repeating-linear-gradient(-58deg, transparent 0 61px, rgb(28 53 102 / 0.055) 61px 63px),
+    linear-gradient(135deg, #f2eedd, #e9eef8);
+}
+
+.rd-mapload {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper-2);
+  color: var(--ink);
+  box-shadow: 4px 4px 0 rgb(28 53 102 / 0.14);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rd-mapload:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper-2);
+}
+
+.rd-mapload:disabled {
+  cursor: wait;
+  opacity: 0.85;
 }
 
 .rd-maphero-scrim {
@@ -1363,6 +1420,7 @@
 .rd-steps b {
   display: block;
   font-size: 13px;
+  font-weight: 600;
 }
 
 .rd-steps p {
@@ -1959,5 +2017,59 @@
 
   .rd-productgrid {
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Reglas de portada que compartía con redesign-shop.css. Se traen acá para
+   que la portada no descargue las hojas de compra ni de paneles. */
+.rd-chip.is-active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper-2);
+}
+
+.rd-rail {
+  margin: 12px 0 0;
+  padding: 0 0 8px;
+}
+
+.rd-railgroup {
+  display: flex;
+  gap: 10px;
+  padding-right: 10px;
+}
+
+.rd-railcard {
+  flex: 0 0 300px;
+  min-width: 0;
+}
+
+.rd-product-media {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  font: inherit;
+}
+
+.rd-product-title {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rd-product-title:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+  .rd-railcard {
+    flex-basis: min(300px, 84vw);
   }
 }

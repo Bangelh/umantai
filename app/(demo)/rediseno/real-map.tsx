@@ -7,20 +7,20 @@
  *   `components/map/MapCanvas`, sin key ni proveedor atado).
  * · Ubicación: `navigator.geolocation`; si el visitante no da permiso se usa
  *   Miraflores como ubicación de ejemplo, avisando en pantalla.
- * · Tiendas: `/api/search` (PostgreSQL real de UMANTAI) con las coordenadas
- *   públicas de cada tienda activa dentro de 15 km.
- * · Sin base de datos o sin tiendas en la zona: la maqueta cae a las tiendas de
- *   ejemplo para que la portada nunca quede vacía.
+ * · Tiendas: las que ya llegaron del servidor en la portada. Los pines y las
+ *   distancias se calculan en el navegador, sin un fetch extra a `/api/search`.
+ * · Si no hay tiendas con coordenadas, la leyenda lo indica sin romper el mapa.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as MapLibreMap, Marker as MapLibreMarker } from 'maplibre-gl';
-import 'maplibre-gl/dist/maplibre-gl.css';
-import { Crosshair, Loader2, MapPin } from 'lucide-react';
+import { Crosshair, Loader2, Map as MapIcon, MapPin } from 'lucide-react';
+import type { DiscoveryStore } from '@/lib/discovery';
+import { haversineKm, type GeoPoint } from '@/lib/geo';
 import { useLang } from './i18n';
 import { SearchForm } from './shell';
 
-type Point = { latitude: number; longitude: number };
+type Point = GeoPoint;
 
 type MapPin = {
   key: string;
@@ -64,94 +64,60 @@ function rasterStyle() {
   };
 }
 
-const asNumber = (value: unknown): number | null =>
-  typeof value === 'number' && Number.isFinite(value) ? value : null;
-
-const asString = (value: unknown): string | null =>
-  typeof value === 'string' && value.trim().length > 0 ? value : null;
-
-export function RealMap() {
+export function RealMap({ stores: initialStores = [] }: { stores?: DiscoveryStore[] }) {
   const { t, tf } = useLang();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markersRef = useRef<MapLibreMarker[]>([]);
   const bootedRef = useRef(false);
 
+  const [mapActive, setMapActive] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const [userPoint, setUserPoint] = useState<Point | null>(null);
   const [geo, setGeo] = useState<'locating' | 'real' | 'denied' | 'unsupported'>('locating');
-  const [stores, setStores] = useState<{ status: 'loading' | 'ok' | 'error'; rows: StoreRow[] }>({
-    status: 'loading',
-    rows: [],
-  });
 
-  const fetchNearby = useCallback(async (point: Point) => {
-    setStores((prev) => ({ ...prev, status: 'loading' }));
-    try {
-      const query = new URLSearchParams({
-        lat: point.latitude.toFixed(6),
-        lng: point.longitude.toFixed(6),
-        radius: String(RADIUS_KM),
-        limit: '1',
-      });
-      const response = await fetch(`/api/search?${query.toString()}`, {
-        headers: { accept: 'application/json' },
-      });
-      if (!response.ok) throw new Error(`search_${response.status}`);
-      const payload = (await response.json()) as { stores?: unknown };
-      const raw = Array.isArray(payload.stores) ? payload.stores : [];
-      const rows: StoreRow[] = raw.flatMap((item) => {
-        const store = item as Record<string, unknown>;
-        const lat = asNumber(store.latitude);
-        const lng = asNumber(store.longitude);
-        const slug = asString(store.slug);
-        const name = asString(store.name);
-        if (lat === null || lng === null || !slug || !name) return [];
+  const baseStores = useMemo<StoreRow[]>(
+    () =>
+      initialStores.flatMap((store) => {
+        if (store.latitude === null || store.longitude === null) return [];
         return [
           {
-            slug,
-            name,
-            category: asString(store.category),
-            address: asString(store.address),
-            distanceKm: asNumber(store.distanceKm),
-            latitude: lat,
-            longitude: lng,
+            slug: store.slug,
+            name: store.name,
+            category: store.category,
+            address: store.address,
+            distanceKm: null,
+            latitude: store.latitude,
+            longitude: store.longitude,
           },
         ];
-      });
-      setStores({ status: 'ok', rows });
-    } catch {
-      setStores({ status: 'error', rows: [] });
-    }
-  }, []);
+      }),
+    [initialStores],
+  );
 
   const locate = useCallback(() => {
     if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
       setGeo('unsupported');
       setUserPoint(LIMA);
-      void fetchNearby(LIMA);
       return;
     }
 
     setGeo('locating');
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        const point = {
+        setUserPoint({
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
-        };
-        setUserPoint(point);
+        });
         setGeo('real');
-        void fetchNearby(point);
       },
       () => {
         setUserPoint(LIMA);
         setGeo('denied');
-        void fetchNearby(LIMA);
       },
       { enableHighAccuracy: false, timeout: 8000, maximumAge: 300_000 },
     );
-  }, [fetchNearby]);
+  }, []);
 
   useEffect(() => {
     if (bootedRef.current) return;
@@ -159,14 +125,19 @@ export function RealMap() {
     locate();
   }, [locate]);
 
-  // El mapa se crea una sola vez; pines y centro se sincronizan en otro efecto.
+  // El mapa se crea una sola vez, después de pulsar el botón; pines y centro se
+  // sincronizan en otro efecto.
   useEffect(() => {
+    if (!mapActive) return;
     let cancelled = false;
 
     async function boot() {
       const container = containerRef.current;
       if (!container) return;
-      const maplibregl = await import('maplibre-gl');
+      const [maplibregl] = await Promise.all([
+        import('maplibre-gl'),
+        import('maplibre-gl/dist/maplibre-gl.css'),
+      ]);
       if (cancelled || !containerRef.current) return;
 
       // El worker que arma el bundler no resuelve con Next 16; se sirve el
@@ -198,11 +169,25 @@ export function RealMap() {
       mapRef.current?.remove();
       mapRef.current = null;
     };
-  }, []);
+  }, [mapActive]);
+
+  const nearbyStores = useMemo<StoreRow[]>(() => {
+    if (!userPoint) return baseStores;
+    const withDistance = baseStores.map((store) => ({
+      ...store,
+      distanceKm: haversineKm(userPoint, {
+        latitude: store.latitude,
+        longitude: store.longitude,
+      }),
+    }));
+    return withDistance
+      .filter((store) => (store.distanceKm ?? Infinity) <= RADIUS_KM)
+      .sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
+  }, [baseStores, userPoint]);
 
   const realPins = useMemo<MapPin[]>(
     () =>
-      stores.rows.map((store) => ({
+      nearbyStores.map((store) => ({
         key: store.slug,
         name: store.name,
         detail: `${store.distanceKm === null ? '' : `${store.distanceKm.toFixed(1).replace('.', ',')} km · `}${
@@ -212,7 +197,7 @@ export function RealMap() {
         real: true,
         point: { latitude: store.latitude, longitude: store.longitude },
       })),
-    [stores.rows, t],
+    [nearbyStores, t],
   );
 
   const pins = realPins;
@@ -307,13 +292,11 @@ export function RealMap() {
   const status =
     geo === 'locating'
       ? { tone: '', icon: <Loader2 size={13} className="rd-spin" aria-hidden="true" />, label: t('Buscando tu ubicación…') }
-      : stores.status === 'error'
-        ? { tone: 'is-warn', icon: <MapPin size={13} aria-hidden="true" />, label: t('No pudimos cargar las tiendas reales') }
-        : geo === 'real'
-          ? pins.length === 0 && stores.status === 'ok'
-            ? { tone: 'is-warn', icon: <MapPin size={13} aria-hidden="true" />, label: t('Todavía no hay tiendas UMANTAI cerca de ti') }
-            : { tone: 'is-ok', icon: <Crosshair size={13} aria-hidden="true" />, label: t('Tu ubicación real') }
-          : { tone: '', icon: <MapPin size={13} aria-hidden="true" />, label: t('Ubicación de ejemplo · Miraflores') };
+      : geo === 'real'
+        ? pins.length === 0
+          ? { tone: 'is-warn', icon: <MapPin size={13} aria-hidden="true" />, label: t('Todavía no hay tiendas UMANTAI cerca de ti') }
+          : { tone: 'is-ok', icon: <Crosshair size={13} aria-hidden="true" />, label: t('Tu ubicación real') }
+        : { tone: '', icon: <MapPin size={13} aria-hidden="true" />, label: t('Ubicación de ejemplo · Miraflores') };
 
   return (
     <>
@@ -322,8 +305,27 @@ export function RealMap() {
         ref={containerRef}
         className="rd-map-canvas"
         role="application"
+        aria-hidden={!mapReady}
         aria-label={t('Mapa real de tiendas cerca de ti')}
       />
+
+      {!mapReady && (
+        <div className="rd-map-placeholder">
+          <button
+            type="button"
+            className="rd-mapload"
+            onClick={() => setMapActive(true)}
+            disabled={mapActive}
+          >
+            {mapActive ? (
+              <Loader2 size={15} className="rd-spin" aria-hidden="true" />
+            ) : (
+              <MapIcon size={15} aria-hidden="true" />
+            )}
+            {mapActive ? t('Cargando el mapa…') : t('Ver el mapa')}
+          </button>
+        </div>
+      )}
 
       <div className="rd-maphero-search">
         <SearchForm />

@@ -49,9 +49,10 @@ type StorePayments = {
   bankAccount: string | null;
   holder: string | null;
   cash: boolean;
+  online?: boolean;
 };
 
-type PaymentChoice = "yape" | "cash";
+type PaymentChoice = "mercadopago" | "yape" | "cash";
 
 type StoreComplement = {
   slug: string;
@@ -80,7 +81,7 @@ export default function CartPage() {
   const [prefilled, setPrefilled] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
   const [paymentInfo, setPaymentInfo] = useState<StorePayments | null>(null);
-  const [paymentChoice, setPaymentChoice] = useState<PaymentChoice>("yape");
+  const [paymentChoice, setPaymentChoice] = useState<PaymentChoice | null>(null);
   const [complements, setComplements] = useState<StoreComplement[]>([]);
   const [orderErrorState, setOrderErrorState] = useState<{
     signature: string;
@@ -230,8 +231,15 @@ export default function CartPage() {
   // lo desactiva o la sesión no existe), la UI vuelve a Yape/Plin sin un render
   // en cascada ni un estado intermedio inválido.
   const cashAvailable = loggedIn && Boolean(paymentInfo?.cash);
+  const onlineAvailable = Boolean(paymentInfo?.online);
   const effectivePaymentChoice: PaymentChoice =
-    paymentChoice === "cash" && !cashAvailable ? "yape" : paymentChoice;
+    paymentChoice === "cash" && !cashAvailable
+      ? onlineAvailable
+        ? "mercadopago"
+        : "yape"
+      : paymentChoice === "mercadopago" && !onlineAvailable
+        ? "yape"
+        : (paymentChoice ?? (onlineAvailable ? "mercadopago" : "yape"));
 
   const cartStores = new Set(items.map((item) => item.storeSlug ?? "umantai"));
   const isMixedStores = cartStores.size > 1;
@@ -334,10 +342,15 @@ export default function CartPage() {
       }
 
       const publicToken = payload?.order?.publicToken;
+      const checkoutUrl =
+        typeof payload?.checkoutUrl === "string" ? payload.checkoutUrl : null;
       advance("success");
       clearCart();
 
-      if (publicToken) {
+      if (checkoutUrl) {
+        // Pago en línea: salimos a Mercado Pago. Al volver, el pedido se lee del servidor.
+        window.location.assign(checkoutUrl);
+      } else if (publicToken) {
         router.push(withinRedisenoIfInside(pathname, `/pedido/${publicToken}`));
       } else {
         toast.success(t("cart.orderCreated"));
@@ -672,6 +685,33 @@ export default function CartPage() {
             <fieldset className="mt-5">
               <legend className="text-body font-semibold">{t("cart.payment")}</legend>
               <div className="mt-2 space-y-2">
+                {onlineAvailable && (
+                  <label
+                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${
+                      effectivePaymentChoice === "mercadopago"
+                        ? "border-brand bg-surface-raised"
+                        : "border-border hover:bg-surface-raised/60"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="payment"
+                      value="mercadopago"
+                      checked={effectivePaymentChoice === "mercadopago"}
+                      onChange={() => setPaymentChoice("mercadopago")}
+                      className="mt-1 h-4 w-4 accent-[var(--um-brand)]"
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-body font-medium">
+                        {t("cart.paymentOnline")}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-tertiary">
+                        {t("cart.paymentOnlineHint")}
+                      </span>
+                    </span>
+                  </label>
+                )}
+
                 <label
                   className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${
                     effectivePaymentChoice === "yape"

@@ -1,12 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-/*
- * Piel del rediseño para las pantallas reales servidas bajo `/rediseno`:
- * encabezado, pie y paleta de El Mapa del Barrio. El sitio normal no la usa.
- */
-import "@/app/(demo)/rediseno/redesign.css";
-import "@/app/(demo)/rediseno/redesign-site.css";
 import Link from "next/link";
 import { cookies, headers } from "next/headers";
 import { Toaster } from "sonner";
@@ -14,17 +8,13 @@ import { NavActions } from "./components/NavActions";
 import { HeaderNav } from "./components/HeaderNav";
 import { RouteChrome } from "./components/RouteChrome";
 import { MobileBottomNav } from "./components/MobileBottomNav";
-import { StayInRediseno } from "@/components/rediseno/StayInRediseno";
-import { LangProvider } from "@/app/(demo)/rediseno/i18n";
-import { AppShell } from "@/app/(demo)/rediseno/shell";
-import { fraunces, poppins } from "@/app/(demo)/fonts";
+import { RedisenoFrame } from "@/components/rediseno/RedisenoFrame";
 import { currentPath } from "@/lib/current-path.server";
 import { SiteFooter } from "./components/SiteFooter";
 import { AuthLink } from "@/components/brand/AuthLink";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { businessConfig } from "@/config/business";
 import { I18nProvider } from "@/components/i18n/I18nProvider";
-import { DEFAULT_LOCALE } from "@/lib/i18n/config";
 import { getLocale, getMessages } from "@/lib/i18n/server";
 import { createTranslator } from "@/lib/i18n";
 import { isProductionRuntime } from "@/lib/runtime-environment.server";
@@ -39,13 +29,11 @@ const SHOW_STAGING_BANNER = !isProductionRuntime();
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
 });
 
 const SITE_NAME = businessConfig.name;
@@ -139,32 +127,19 @@ export default async function RootLayout({
       lang={locale}
       data-theme={initialTheme}
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} ${
-        mapTheme ? `${poppins.variable} ${fraunces.variable}` : ''
-      } h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col bg-background text-primary">
-        <StayInRediseno />
         <a href="#contenido" className="skip-link">
           {t('skip.link')}
         </a>
 
-        <I18nProvider
-          locale={locale}
-          messages={getMessages(locale)}
-          fallbackMessages={getMessages(DEFAULT_LOCALE)}
-        >
+        <I18nProvider locale={locale} messages={getMessages(locale, pathname)}>
           {mapTheme ? (
-            <LangProvider>
-              <AppShell contentElement="div">
-                <div id="contenido" tabIndex={-1} className="rd-content flex-1 outline-none">
-                  {children}
-                </div>
-              </AppShell>
-            </LangProvider>
+            <RedisenoFrame>{children}</RedisenoFrame>
           ) : (
             <>
           <RouteChrome

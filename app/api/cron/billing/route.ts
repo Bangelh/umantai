@@ -7,9 +7,10 @@ import { isPlatformDbConfigured } from '@/lib/platform-db.server';
 /**
  * GET /api/cron/billing — renovaciones, cancelaciones y expiraciones de PLANES.
  *
- * Separado de `/api/cron/expire-reservations` (pedidos). Se puede programar
- * aparte con `CRON_SECRET`. Es idempotente: cada transición comprueba el
- * período y los eventos tienen `idempotency_key` única.
+ * Separado de `/api/cron/expire-reservations` (pedidos). La ejecución diaria
+ * entra por `/api/cron/daily`, que corre los dos trabajos en una sola solicitud;
+ * este endpoint queda para disparos manuales con `CRON_SECRET`. Es idempotente:
+ * cada transición comprueba el período y los eventos tienen `idempotency_key` única.
  */
 async function isAuthorized(request: NextRequest): Promise<boolean> {
   const cronSecret = (getPrefixedEnv('CRON_SECRET') ?? '').trim();

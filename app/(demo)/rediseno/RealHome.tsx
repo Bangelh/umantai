@@ -8,6 +8,7 @@
  * base de datos. Las fichas llevan a las páginas reales de tienda y producto.
  */
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { MapPin, Store as StoreIcon } from 'lucide-react';
@@ -28,8 +29,7 @@ function StoreCard({ store }: { store: DiscoveryStore }) {
     <Link href={`/${store.slug}`} className="rd-storecard">
       <span className="rd-storelogo" aria-hidden="true">
         {store.logoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- foto del comercio
-          <img src={store.logoUrl} alt="" loading="lazy" />
+          <Image src={store.logoUrl} alt="" width={47} height={47} sizes="48px" />
         ) : (
           <StoreIcon size={20} />
         )}
@@ -60,8 +60,12 @@ function ProductCard({ product }: { product: DiscoveryProduct }) {
     <article className="rd-product">
       <Link href={href} className="rd-product-media" tabIndex={-1} aria-hidden="true">
         {product.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- foto del producto
-          <img src={product.imageUrl} alt="" loading="lazy" />
+          <Image
+            src={product.imageUrl}
+            alt=""
+            fill
+            sizes="(max-width: 620px) 48vw, (max-width: 900px) 32vw, 290px"
+          />
         ) : (
           <span className="rd-product-cat">{categoryLabel(product.category)}</span>
         )}
@@ -140,7 +144,7 @@ export default function RealHome({
           {t('El barrio que ya conoces,')}
           {t(' ahora te alcanza.')}
         </h1>
-        <RealMap />
+        <RealMap stores={stores} />
       </section>
 
       <section className="rd-section" id="tiendas">

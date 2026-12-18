@@ -1,6 +1,20 @@
 import type { NextConfig } from "next";
 import { withPayload } from "@payloadcms/next/withPayload";
 
+// Dominio público opcional de R2 (R2_PUBLIC_BASE_URL) para next/image.
+const r2PublicImagePattern = (() => {
+  const base = process.env.R2_PUBLIC_BASE_URL?.trim();
+  if (!base) return [];
+  try {
+    const url = new URL(base);
+    if (url.protocol !== 'https:') return [];
+    const path = url.pathname.replace(/\/+$/, '');
+    return [{ protocol: 'https' as const, hostname: url.hostname, pathname: `${path}/**` }];
+  } catch {
+    return [];
+  }
+})();
+
 const nextConfig: NextConfig = {
   // NOTE: The previous OpenNext/Cloudflare comment was for @opennextjs/cloudflare deploys.
   // For standard Vercel deployment this is a normal Next.js + Payload setup.
@@ -12,13 +26,17 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: '**.r2.cloudflarestorage.com',
       },
-      // Add your R2 public domain if using Cloudflare R2 for media
-      // { protocol: 'https', hostname: 'your-bucket.your-domain.com' },
+      {
+        protocol: 'https',
+        hostname: '**.r2.dev',
+      },
+      ...r2PublicImagePattern,
     ],
-    // Support for Payload media URLs served from your domain
+    // Imágenes públicas del driver DB y assets de Payload.
     localPatterns: [
       {
-        pathname: '/api/media/file/**',
+        pathname: '/api/media/**',
+        search: '',
       },
       // Fondos estáticos de la demo de rediseño.
       {

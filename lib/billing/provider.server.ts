@@ -26,6 +26,7 @@ import {
   markSubscriptionPaymentFailed,
   renewStoreSubscription,
 } from './subscriptions.server';
+import { getMercadoPagoBillingProvider } from './mercadopago-provider.server';
 
 export interface CreateSubscriptionInput {
   storeId: string;
@@ -47,6 +48,8 @@ export interface ChangePlanInput {
   effective?: 'immediate' | 'period_end';
   actorUserId?: string | null;
   reason?: string | null;
+  /** Origen del sitio para el `back_url` de Mercado Pago (si aplica). */
+  backUrlBase?: string | null;
 }
 
 export type BillingWebhookPayload =
@@ -136,9 +139,10 @@ const manualProvider = new ManualBillingProvider();
 export function getBillingProvider(code?: string | null): BillingProvider {
   const requested = (code ?? process.env.BILLING_PROVIDER ?? 'manual').trim().toLowerCase();
   if (!requested || requested === 'manual' || requested === 'test') return manualProvider;
+  if (requested === 'mercadopago') return getMercadoPagoBillingProvider();
   throw new BillingError(
     'billing_provider_not_implemented',
-    `El proveedor de billing "${requested}" no está implementado. Esta fase sólo habilita manual/test.`,
+    `El proveedor de billing "${requested}" no está implementado. Usa manual o mercadopago.`,
     503,
   );
 }

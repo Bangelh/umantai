@@ -9,6 +9,7 @@ import { NextResponse } from 'next/server';
 import { getStorePaymentInfoBySlug } from '@/lib/stores.server';
 import { validateStoreSlug } from '@/lib/tenancy';
 import { rateLimitGate } from '@/lib/rate-limit-http.server';
+import { isMercadoPagoConfigured } from '@/lib/mercadopago.server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -38,7 +39,8 @@ export async function GET(
   }
 
   return NextResponse.json(
-    { payments },
+    // `online` indica si el pago en línea (Mercado Pago) está activo para el carrito.
+    { payments: { ...payments, online: isMercadoPagoConfigured() } },
     // Cuenta/teléfono del comercio: no debe quedar en cachés compartidas.
     { headers: { 'Cache-Control': 'no-store' } },
   );
