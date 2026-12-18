@@ -38,25 +38,20 @@ export function PinEntryPanel({
   const missing = PIN_LENGTH - pin.length;
 
   return (
-    <section aria-label="Ingreso del PIN del cliente" className="rounded-3xl border-2 border-white/15 bg-neutral-900 p-6">
-      <h2 className="text-3xl font-semibold text-white">PIN del cliente</h2>
-      <p className="mt-2 text-2xl leading-snug text-neutral-200">
-        Pídele al cliente los <span className="font-semibold text-white">6 números</span> de su pedido y
-        escríbelos acá.
+    <section aria-label="Ingreso del PIN del cliente" className="kiosk-card kiosk-pin">
+      <h2>PIN del cliente</h2>
+      <p className="kiosk-lead">
+        Pídele al cliente los <strong>6 números</strong> de su pedido y escríbelos acá.
       </p>
 
       {/* Casilleros */}
-      <div className="mt-6 flex justify-center gap-2" aria-hidden="true">
+      <div className="kiosk-pin-slots" aria-hidden="true">
         {slots.map((digit, index) => (
           <div
             key={index}
             className={
-              'flex h-24 w-14 items-center justify-center rounded-2xl border-2 text-5xl font-semibold ' +
-              (digit
-                ? 'border-white bg-white text-neutral-950'
-                : index === pin.length
-                  ? 'animate-pulse border-sky-400 bg-neutral-950 text-neutral-500'
-                  : 'border-white/25 bg-neutral-950 text-neutral-600')
+              'kiosk-pin-slot' +
+              (digit ? ' is-filled' : index === pin.length ? ' is-active' : '')
             }
           >
             {digit ?? '·'}
@@ -66,25 +61,24 @@ export function PinEntryPanel({
 
       {/* Estado, en texto grande y en palabras */}
       <p
-        className="mt-4 min-h-[2.5rem] text-center text-2xl text-neutral-200"
+        className={`kiosk-pin-status${isChecking ? ' is-checking' : ''}`}
         aria-live="polite"
         role="status"
       >
         {isChecking ? (
-          <span className="font-semibold text-sky-300">Validando…</span>
+          <strong>Validando…</strong>
         ) : missing === PIN_LENGTH ? (
           'Esperando el primer número'
         ) : missing > 0 ? (
           <>
-            Faltan <span className="font-semibold text-white">{missing}</span>{' '}
-            {missing === 1 ? 'número' : 'números'}
+            Faltan <strong>{missing}</strong> {missing === 1 ? 'número' : 'números'}
           </>
         ) : (
           'Completo'
         )}
       </p>
 
-      <div className="mt-4">
+      <div className="kiosk-keypad-wrap">
         <KioskPinPad
           onDigit={onDigit}
           onBackspace={onBackspace}

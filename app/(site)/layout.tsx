@@ -115,11 +115,14 @@ export default async function RootLayout({
   // `/rediseno/...` sirve la pantalla real con el marco del mapa y no con el
   // encabezado y pie del sitio (`proxy.ts` reescribe la ruta). La terminal de
   // retiro se queda sin marco: se usa en una tablet de mostrador.
-  const pathname = await currentPath('/');
+  const pathname = (await currentPath('/')).replace(/\/+$/, '') || '/';
   const inRediseno = pathname === '/rediseno' || pathname.startsWith('/rediseno/');
+  // La terminal de retiro no lleva marco público ni barra móvil, tampoco cuando
+  // se entra por su alias del rediseño.
   const isKiosk =
-    pathname === '/rediseno/kiosco' || pathname === '/rediseno/kiosk';
-
+    pathname === '/rediseno/kiosco' ||
+    pathname === '/rediseno/kiosk' ||
+    pathname === '/admin/kiosco';
   const mapTheme = inRediseno && !isKiosk;
 
   return (
@@ -140,6 +143,8 @@ export default async function RootLayout({
         <I18nProvider locale={locale} messages={getMessages(locale, pathname)}>
           {mapTheme ? (
             <RedisenoFrame>{children}</RedisenoFrame>
+          ) : isKiosk ? (
+            children
           ) : (
             <>
           <RouteChrome

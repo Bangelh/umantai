@@ -22,8 +22,14 @@ export function MobileBottomNav() {
     { href: "/cart", label: t('nav.cart'), icon: ShoppingCart },
   ];
 
-  // Hide bottom nav for admin (desktop tools) and legacy kiosk route.
-  if (pathname.startsWith("/kiosk") || pathname.startsWith("/admin")) {
+  // Hide bottom nav for admin (desktop tools) and the pickup kiosk, including
+  // its alias under /rediseno.
+  if (
+    pathname.startsWith("/kiosk") ||
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/rediseno/kiosco") ||
+    pathname.startsWith("/rediseno/kiosk")
+  ) {
     return null;
   }
 

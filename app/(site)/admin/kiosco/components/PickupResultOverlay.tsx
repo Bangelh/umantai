@@ -35,64 +35,53 @@ export function PickupResultOverlay({ outcome, onClose }: PickupResultOverlayPro
       role="alertdialog"
       aria-modal="true"
       aria-label={ok ? 'Entrega registrada' : 'Entrega no registrada'}
-      className={
-        'fixed inset-0 z-50 flex flex-col overflow-y-auto p-6 ' +
-        (ok ? 'bg-emerald-800' : 'bg-red-900')
-      }
+      className={`kiosk-result ${ok ? 'is-ok' : 'is-error'}`}
     >
-      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-6">
-        <div className="text-center">
-          <div
-            aria-hidden="true"
-            className="text-[7rem] leading-none font-bold text-white"
-          >
+      <div className="kiosk-result-inner">
+        <div>
+          <div aria-hidden="true" className="kiosk-result-icon">
             {ok ? '✓' : '✕'}
           </div>
-          <h2 className="mt-2 text-6xl font-bold tracking-tight text-white">
-            {ok ? 'ENTREGAR' : 'NO ENTREGAR'}
-          </h2>
+          <h2 className="kiosk-result-title">{ok ? 'ENTREGAR' : 'NO ENTREGAR'}</h2>
         </div>
 
-        <p role="alert" className="text-center text-3xl leading-snug text-white">
+        <p role="alert" className="kiosk-result-msg">
           {outcome.message}
         </p>
 
-        <dl className="rounded-3xl bg-black/30 p-6 text-white">
-          {outcome.orderNumber && (
-            <div className="flex flex-col gap-1 border-b border-white/25 py-4 first:pt-0">
-              <dt className="text-xl uppercase tracking-widest text-white/80">Pedido</dt>
-              <dd className="font-mono text-5xl font-bold">{outcome.orderNumber}</dd>
-            </div>
-          )}
+        {(outcome.orderNumber || outcome.customerName || outcome.itemSummary || outcome.lockerSlot) && (
+          <dl className="kiosk-result-details">
+            {outcome.orderNumber && (
+              <div className="kiosk-result-row is-order">
+                <dt>Pedido</dt>
+                <dd>{outcome.orderNumber}</dd>
+              </div>
+            )}
 
-          {outcome.customerName && (
-            <div className="flex flex-col gap-1 border-b border-white/25 py-4">
-              <dt className="text-xl uppercase tracking-widest text-white/80">Cliente</dt>
-              <dd className="text-3xl font-semibold">{outcome.customerName}</dd>
-            </div>
-          )}
+            {outcome.customerName && (
+              <div className="kiosk-result-row">
+                <dt>Cliente</dt>
+                <dd>{outcome.customerName}</dd>
+              </div>
+            )}
 
-          {outcome.itemSummary && (
-            <div className="flex flex-col gap-1 border-b border-white/25 py-4">
-              <dt className="text-xl uppercase tracking-widest text-white/80">Qué entregar</dt>
-              <dd className="text-3xl leading-snug">{outcome.itemSummary}</dd>
-            </div>
-          )}
+            {outcome.itemSummary && (
+              <div className="kiosk-result-row">
+                <dt>Qué entregar</dt>
+                <dd>{outcome.itemSummary}</dd>
+              </div>
+            )}
 
-          {outcome.lockerSlot && (
-            <div className="flex flex-col gap-1 py-4 last:pb-0">
-              <dt className="text-xl uppercase tracking-widest text-white/80">Casillero</dt>
-              <dd className="text-5xl font-bold">{outcome.lockerSlot}</dd>
-            </div>
-          )}
-        </dl>
+            {outcome.lockerSlot && (
+              <div className="kiosk-result-row is-slot">
+                <dt>Casillero</dt>
+                <dd>{outcome.lockerSlot}</dd>
+              </div>
+            )}
+          </dl>
+        )}
 
-        <button
-          type="button"
-          autoFocus
-          onClick={onClose}
-          className="min-h-[112px] w-full select-none rounded-3xl border-4 border-white bg-white text-4xl font-bold text-neutral-950 touch-manipulation active:bg-white/80"
-        >
+        <button type="button" autoFocus onClick={onClose} className="kiosk-btn-result">
           LISTO
         </button>
       </div>

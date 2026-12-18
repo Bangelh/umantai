@@ -36,19 +36,17 @@ function PreparationCard({
   const [slot, setSlot] = useState('');
 
   return (
-    <li className="rounded-3xl border-2 border-white/15 bg-neutral-900 p-5">
-      <span className="font-mono text-4xl font-bold text-white">{order.orderNumber}</span>
+    <li className="kiosk-order is-prep">
+      <div className="kiosk-order-top">
+        <span className="kiosk-ordernum">{order.orderNumber}</span>
+      </div>
 
-      {order.customerName && (
-        <p className="mt-2 text-3xl font-semibold text-white">{order.customerName}</p>
-      )}
+      {order.customerName && <p className="kiosk-customer">{order.customerName}</p>}
 
-      <p className="mt-2 text-2xl leading-snug text-neutral-200">
-        {order.itemSummary ?? `${order.itemCount} producto(s)`}
-      </p>
+      <p className="kiosk-items">{order.itemSummary ?? `${order.itemCount} producto(s)`}</p>
 
-      <label className="mt-4 block text-2xl text-neutral-200">
-        Número de casillero (opcional)
+      <label className="kiosk-field">
+        <span>Número de casillero (opcional)</span>
         <input
           type="text"
           inputMode="numeric"
@@ -56,7 +54,7 @@ function PreparationCard({
           onChange={(event) => setSlot(event.target.value.replace(/[^0-9A-Za-z-]/g, '').slice(0, 8))}
           disabled={disabled}
           placeholder="Ej. 12"
-          className="mt-2 h-20 w-full rounded-2xl border-2 border-white/25 bg-neutral-950 px-5 text-3xl text-white placeholder:text-neutral-600 focus:border-sky-400 focus:outline-none"
+          className="kiosk-input"
         />
       </label>
 
@@ -64,7 +62,7 @@ function PreparationCard({
         type="button"
         disabled={disabled}
         onClick={() => onMarkReady(order.orderId, slot.trim() ? slot.trim() : null)}
-        className="mt-4 min-h-[96px] w-full select-none rounded-2xl border-2 border-white bg-white text-3xl font-bold text-neutral-950 touch-manipulation active:bg-white/80 disabled:opacity-50"
+        className="kiosk-btn-primary"
       >
         {isBusy ? 'Preparando…' : 'YA ESTÁ EN EL CASILLERO'}
       </button>
@@ -75,25 +73,23 @@ function PreparationCard({
 export function PreparationList({ orders, busyOrderId, onMarkReady }: PreparationListProps) {
   if (orders.length === 0) {
     return (
-      <div className="rounded-3xl border-2 border-dashed border-white/20 bg-neutral-900 p-8 text-center">
-        <p className="text-3xl font-semibold text-white">No hay pedidos por preparar</p>
-        <p className="mt-2 text-2xl text-neutral-300">
-          Acá aparecen los pedidos ya pagados que todavía no están en un casillero.
-        </p>
+      <div className="kiosk-empty">
+        <p className="kiosk-empty-title">No hay pedidos por preparar</p>
+        <p>Acá aparecen los pedidos ya pagados que todavía no están en un casillero.</p>
       </div>
     );
   }
 
   return (
     <div>
-      <h2 className="mb-3 text-3xl font-semibold text-white">
-        Pagados, por preparar
-        <span className="ml-3 rounded-full bg-white px-4 py-1 text-2xl font-bold text-neutral-950">
-          {orders.length}
-        </span>
-      </h2>
+      <div className="kiosk-listhead">
+        <h2>
+          Pagados, por preparar
+          <span className="kiosk-count">{orders.length}</span>
+        </h2>
+      </div>
 
-      <ul className="space-y-3">
+      <ul className="kiosk-orders">
         {orders.map((order) => (
           <PreparationCard
             key={order.orderId}

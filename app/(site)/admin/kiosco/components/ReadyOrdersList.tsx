@@ -41,32 +41,24 @@ function formatExpiry(value: string | null): string | null {
 export function ReadyOrdersList({ orders, isStale, referenceIso }: ReadyOrdersListProps) {
   if (orders.length === 0) {
     return (
-      <div className="rounded-3xl border-2 border-dashed border-white/20 bg-neutral-900 p-8 text-center">
-        <p className="text-3xl font-semibold text-white">No hay pedidos esperando retiro</p>
-        <p className="mt-2 text-2xl text-neutral-300">
-          Cuando marques un pedido como listo, aparece acá.
-        </p>
+      <div className="kiosk-empty">
+        <p className="kiosk-empty-title">No hay pedidos esperando retiro</p>
+        <p>Cuando marques un pedido como listo, aparece acá.</p>
       </div>
     );
   }
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-3xl font-semibold text-white">
+      <div className="kiosk-listhead">
+        <h2>
           Listos para entregar
-          <span className="ml-3 rounded-full bg-white px-4 py-1 text-2xl font-bold text-neutral-950">
-            {orders.length}
-          </span>
+          <span className="kiosk-count">{orders.length}</span>
         </h2>
-        {isStale && (
-          <p className="text-xl font-semibold text-amber-300">
-            ⚠ La lista puede estar desactualizada
-          </p>
-        )}
+        {isStale && <p className="kiosk-stale">⚠ La lista puede estar desactualizada</p>}
       </div>
 
-      <ul className="space-y-3">
+      <ul className="kiosk-orders">
         {orders.map((order) => {
           const expiry = formatExpiry(order.codeExpiresAt);
           // Un PIN vencido NO se puede canjear, pero el pedido sigue ocupando
@@ -80,33 +72,20 @@ export function ReadyOrdersList({ orders, isStale, referenceIso }: ReadyOrdersLi
               : false;
 
           return (
-            <li
-              key={order.orderId}
-              className="rounded-3xl border-2 border-white/15 bg-neutral-900 p-5"
-            >
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <span className="font-mono text-4xl font-bold text-white">{order.orderNumber}</span>
-                {order.lockerSlot && (
-                  <span className="rounded-xl bg-sky-900/70 px-4 py-1 text-2xl font-semibold text-sky-100">
-                    Casillero {order.lockerSlot}
-                  </span>
-                )}
+            <li key={order.orderId} className="kiosk-order">
+              <div className="kiosk-order-top">
+                <span className="kiosk-ordernum">{order.orderNumber}</span>
+                {order.lockerSlot && <span className="kiosk-slot">Casillero {order.lockerSlot}</span>}
               </div>
 
-              {order.customerName && (
-                <p className="mt-2 text-3xl font-semibold text-white">{order.customerName}</p>
-              )}
+              {order.customerName && <p className="kiosk-customer">{order.customerName}</p>}
 
-              <p className="mt-2 text-2xl leading-snug text-neutral-200">
-                {order.itemSummary ?? `${order.itemCount} producto(s)`}
-              </p>
+              <p className="kiosk-items">{order.itemSummary ?? `${order.itemCount} producto(s)`}</p>
 
               {expired ? (
-                <p className="mt-3 rounded-xl border-2 border-amber-400/70 bg-amber-950/50 px-4 py-2 text-2xl font-bold text-amber-100">
-                  PIN VENCIDO — el cliente debe pedir uno nuevo.
-                </p>
+                <p className="kiosk-expired">PIN VENCIDO — el cliente debe pedir uno nuevo.</p>
               ) : (
-                expiry && <p className="mt-2 text-xl text-neutral-400">El PIN vence el {expiry}</p>
+                expiry && <p className="kiosk-expiry">El PIN vence el {expiry}</p>
               )}
             </li>
           );
