@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { MapPin } from 'lucide-react';
 
 /**
  * Puerta de entrada del terminal: la clave del dispositivo.
@@ -25,21 +26,29 @@ export function DeviceKeyGate({ onSubmit, isChecking, error }: DeviceKeyGateProp
   const [value, setValue] = useState('');
 
   return (
-    <div data-kiosk className="flex min-h-screen items-center justify-center bg-neutral-950 px-6 py-10">
+    <div className="kiosk-gate">
       <form
-        className="w-full max-w-lg"
+        className="kiosk-gate-card"
         onSubmit={(event) => {
           event.preventDefault();
           if (value.trim() && !isChecking) onSubmit(value.trim());
         }}
       >
-        <h1 className="text-4xl font-bold tracking-tight text-white">Kiosco Umantai</h1>
-        <p className="mt-3 text-2xl leading-snug text-neutral-200">
-          Escribe la clave del dispositivo para empezar.
-        </p>
+        <div className="kiosk-gate-brand">
+          <span className="kiosk-brand-mark" aria-hidden="true">
+            <MapPin size={24} />
+          </span>
+          <span className="kiosk-brand-text">
+            <b>UMANTAI</b>
+            <span>Kiosco de retiro · mapa de noche</span>
+          </span>
+        </div>
 
-        <label className="mt-8 block text-2xl text-neutral-200">
-          Clave del dispositivo
+        <h1>Kiosco Umantai</h1>
+        <p className="kiosk-gate-lead">Escribe la clave del dispositivo para empezar.</p>
+
+        <label className="kiosk-field">
+          <span>Clave del dispositivo</span>
           <input
             type="password"
             value={value}
@@ -47,25 +56,21 @@ export function DeviceKeyGate({ onSubmit, isChecking, error }: DeviceKeyGateProp
             autoFocus
             autoComplete="off"
             disabled={isChecking}
-            className="mt-2 h-24 w-full rounded-2xl border-2 border-white/30 bg-neutral-900 px-6 text-3xl tracking-widest text-white focus:border-sky-400 focus:outline-none"
+            className="kiosk-input kiosk-input-key"
           />
         </label>
 
         {error && (
-          <p role="alert" className="mt-4 rounded-2xl border-2 border-red-400/60 bg-red-950/60 px-5 py-4 text-2xl text-red-100">
+          <p role="alert" className="kiosk-gate-error">
             {error}
           </p>
         )}
 
-        <button
-          type="submit"
-          disabled={isChecking || !value.trim()}
-          className="mt-6 min-h-[96px] w-full select-none rounded-2xl border-2 border-white bg-white text-3xl font-bold text-neutral-950 touch-manipulation active:bg-white/80 disabled:opacity-50"
-        >
+        <button type="submit" disabled={isChecking || !value.trim()} className="kiosk-btn-primary">
           {isChecking ? 'Abriendo…' : 'ABRIR KIOSCO'}
         </button>
 
-        <p className="mt-6 text-xl text-neutral-400">
+        <p className="kiosk-gate-hint">
           Si no la tienes, pídesela al supervisor. No es la contraseña de tu correo.
         </p>
       </form>

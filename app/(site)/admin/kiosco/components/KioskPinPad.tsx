@@ -29,13 +29,10 @@ interface KioskPinPadProps {
 const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
 export function KioskPinPad({ onDigit, onBackspace, onClear, disabled = false }: KioskPinPadProps) {
-  const keyClass =
-    'flex h-24 select-none items-center justify-center rounded-2xl border-2 border-white/25 bg-neutral-800 ' +
-    'text-5xl font-semibold text-white transition-colors touch-manipulation ' +
-    'active:bg-neutral-600 disabled:opacity-40 disabled:active:bg-neutral-800';
+  const keyClass = 'kiosk-key';
 
   return (
-    <div className="grid grid-cols-3 gap-3" role="group" aria-label="Teclado numérico">
+    <div className="kiosk-keypad" role="group" aria-label="Teclado numérico">
       {DIGITS.map((digit) => (
         <button
           key={digit}
@@ -55,7 +52,7 @@ export function KioskPinPad({ onDigit, onBackspace, onClear, disabled = false }:
         disabled={disabled}
         onClick={onBackspace}
         aria-label="Borrar el último número"
-        className="flex h-24 select-none items-center justify-center rounded-2xl border-2 border-amber-400/60 bg-amber-950/40 text-2xl font-semibold text-amber-100 touch-manipulation active:bg-amber-900/60 disabled:opacity-40"
+        className="kiosk-key kiosk-key-action is-backspace"
       >
         Borrar
       </button>
@@ -75,7 +72,7 @@ export function KioskPinPad({ onDigit, onBackspace, onClear, disabled = false }:
         disabled={disabled}
         onClick={onClear}
         aria-label="Borrar todos los números"
-        className="flex h-24 select-none items-center justify-center rounded-2xl border-2 border-red-400/60 bg-red-950/40 text-2xl font-semibold text-red-100 touch-manipulation active:bg-red-900/60 disabled:opacity-40"
+        className="kiosk-key kiosk-key-action is-clear"
       >
         Limpiar
       </button>
