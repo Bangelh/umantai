@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { MapPin, RefreshCw } from 'lucide-react';
 import type { KioskOrderSummary } from '@/lib/commerce';
 import { DeviceKeyGate } from './components/DeviceKeyGate';
 import { PinEntryPanel } from './components/PinEntryPanel';
@@ -350,29 +351,36 @@ export default function KioscoPage() {
   }
 
   return (
-    <div data-kiosk className="min-h-screen bg-neutral-950 pb-24">
-      {/* Encabezado: estado del sistema, sin nada más */}
-      <header className="border-b-2 border-white/15 bg-neutral-900 px-5 py-4">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3">
-          <h1 className="text-3xl font-bold tracking-tight text-white">Kiosco Umantai</h1>
-          <div className="flex items-center gap-4">
-            <span className="text-xl text-neutral-300">Actualizado {formatClock(lastUpdated)}</span>
+    <div className="kiosk-page">
+      <header className="kiosk-top">
+        <div className="kiosk-top-inner">
+          <div className="kiosk-brand">
+            <span className="kiosk-brand-mark" aria-hidden="true">
+              <MapPin size={24} />
+            </span>
+            <span className="kiosk-brand-text">
+              <b>UMANTAI</b>
+              <span>Kiosco de retiro · mapa de noche</span>
+            </span>
+          </div>
+          <div className="kiosk-top-tools">
+            <span className="kiosk-clock">Actualizado {formatClock(lastUpdated)}</span>
             <button
               type="button"
               onClick={() => {
                 void loadQueue();
               }}
-              className="min-h-[64px] select-none rounded-2xl border-2 border-white/40 px-5 text-2xl font-semibold text-white touch-manipulation active:bg-white/10"
+              className="kiosk-btn-refresh"
             >
+              <RefreshCw size={20} aria-hidden="true" />
               Actualizar
             </button>
           </div>
         </div>
       </header>
 
-      {/* Pestañas gigantes: sólo dos, y la activa se ve blanca entera */}
-      <nav className="sticky top-0 z-10 border-b-2 border-white/15 bg-neutral-950 px-5 py-3">
-        <div className="mx-auto flex max-w-3xl gap-3">
+      <nav className="kiosk-tabs-wrap" aria-label="Secciones del kiosco">
+        <div className="kiosk-tabs">
           {(
             [
               { id: 'deliver' as Tab, label: 'ENTREGAR', count: queue.ready.length },
@@ -384,21 +392,16 @@ export default function KioscoPage() {
               type="button"
               onClick={() => setTab(item.id)}
               aria-current={tab === item.id ? 'page' : undefined}
-              className={
-                'min-h-[88px] flex-1 select-none rounded-2xl border-2 text-3xl font-bold touch-manipulation ' +
-                (tab === item.id
-                  ? 'border-white bg-white text-neutral-950'
-                  : 'border-white/30 bg-neutral-900 text-white')
-              }
+              className={`kiosk-tab${tab === item.id ? ' is-active' : ''}`}
             >
               {item.label}
-              <span className="ml-3 text-2xl">({item.count})</span>
+              <span className="kiosk-tab-count">{item.count}</span>
             </button>
           ))}
         </div>
       </nav>
 
-      <main className="mx-auto max-w-3xl space-y-6 px-5 py-6">
+      <main className="kiosk-main">
         {tab === 'deliver' ? (
           <>
             <PinEntryPanel
@@ -416,18 +419,11 @@ export default function KioscoPage() {
             {readyNotice && (
               <div
                 role="status"
-                className={
-                  'rounded-2xl border-2 px-5 py-4 ' +
-                  (readyNotice.ok
-                    ? 'border-emerald-400/60 bg-emerald-950/60 text-emerald-100'
-                    : 'border-red-400/60 bg-red-950/60 text-red-100')
-                }
+                className={`kiosk-notice ${readyNotice.ok ? 'is-ok' : 'is-error'}`}
               >
-                <p className="text-2xl">{readyNotice.message}</p>
+                <p className="kiosk-notice-text">{readyNotice.message}</p>
                 {readyNotice.warning && (
-                  <p className="mt-3 border-t-2 border-amber-400/50 pt-3 text-2xl font-semibold text-amber-100">
-                    ⚠ {readyNotice.warning}
-                  </p>
+                  <p className="kiosk-notice-warning">⚠ {readyNotice.warning}</p>
                 )}
               </div>
             )}
@@ -440,9 +436,9 @@ export default function KioscoPage() {
         )}
       </main>
 
-      <footer className="px-5">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
-          <span className="text-lg text-neutral-500">Terminal {DEVICE_ID}</span>
+      <footer className="kiosk-foot">
+        <div className="kiosk-foot-inner">
+          <span>Terminal {DEVICE_ID}</span>
           <button
             type="button"
             onClick={() => {
@@ -450,7 +446,7 @@ export default function KioscoPage() {
               setPin('');
               setOutcome(null);
             }}
-            className="min-h-[56px] select-none rounded-xl border border-white/25 px-4 text-xl text-neutral-300 touch-manipulation active:bg-white/10"
+            className="kiosk-btn-lock"
           >
             Bloquear dispositivo
           </button>
