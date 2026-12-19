@@ -37,6 +37,7 @@ export function RouteChrome({
     pathname === '/admin/kiosco' ||
     pathname === '/kiosk' ||
     pathname === '/rediseno/kiosco' ||
+    pathname === '/rediseno/kiosko' ||
     pathname === '/rediseno/kiosk';
   const adminArea =
     (pathname?.startsWith('/admin') ?? false) || (pathname?.startsWith('/rediseno/admin') ?? false);
