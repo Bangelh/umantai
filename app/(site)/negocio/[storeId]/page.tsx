@@ -193,8 +193,10 @@ export default async function MerchantStorePage({ params }: PageProps) {
     },
   ].filter((group) => group.orders.length > 0);
 
+  const kioskHref = prefixIfRediseno(path, `/negocio/${storeId}/kiosco`);
+
   const quickLinks = [
-    { href: '#pedidos', label: t('merchant.orders') },
+    { href: kioskHref, label: t('merchant.kioskCta') },
     { href: '#pagos', label: t('merchant.paymentsHeading') },
     { href: '#saldo', label: t('merchantPayouts.title') },
     { href: '#inventario', label: t('merchant.inventoryTitle') },
@@ -256,6 +258,12 @@ export default async function MerchantStorePage({ params }: PageProps) {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link
+            href={kioskHref}
+            className="inline-flex h-9 items-center rounded-xl bg-brand px-3 text-sm font-semibold text-background hover:opacity-90"
+          >
+            {t('merchant.kioskCta')}
+          </Link>
           <StoreLogoButton storeId={storeId} hasLogo={!!store.logoUrl} />
           {status.state === 'active' ? (
             <Link
@@ -310,9 +318,9 @@ export default async function MerchantStorePage({ params }: PageProps) {
       {/* Lo que hay que hacer hoy, sin bajar. */}
       <section aria-label={t('merchant.attentionTitle')} className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
         {[
-          { href: '#pedidos', value: pendingPayments, label: t('merchant.awaitingPayment') },
-          { href: '#pedidos', value: toPrepare, label: t('merchant.toPrepare') },
-          { href: '#pedidos', value: readyOrders, label: t('merchant.readyToPickup') },
+          { href: kioskHref, value: pendingPayments, label: t('merchant.awaitingPayment') },
+          { href: kioskHref, value: toPrepare, label: t('merchant.toPrepare') },
+          { href: kioskHref, value: readyOrders, label: t('merchant.readyToPickup') },
           { href: '#inventario', value: stockAlerts, label: t('merchant.lowStock') },
         ].map((card) => (
           <a

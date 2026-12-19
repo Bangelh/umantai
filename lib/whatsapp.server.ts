@@ -147,8 +147,9 @@ export async function notifyStoreNewOrderSafely(
   try {
     const sql = requirePlatformSql();
     const rows = await sql`
-      SELECT s.id AS store_id, s.contact_phone,
-             o.order_number, o.total, o.currency, o.item_count, o.metadata
+      SELECT s.id AS store_id, s.name AS store_name, s.contact_phone,
+             o.order_number, o.total, o.currency, o.item_count, o.metadata,
+             o.status, o.payment_status
         FROM orders o
         JOIN stores s ON s.id = o.store_id
        WHERE o.id = ${orderId}::uuid
@@ -172,14 +173,39 @@ export async function notifyStoreNewOrderSafely(
         ? (row.metadata as Record<string, unknown>)
         : {};
     const cash = metadata.paymentMethod === 'cash';
+    const status = String(row.status ?? '');
+    const paymentStatus = String(row.payment_status ?? '');
+    const proof =
+      metadata.paymentProof && typeof metadata.paymentProof === 'object' && !Array.isArray(metadata.paymentProof)
+        ? (metadata.paymentProof as Record<string, unknown>)
+        : {};
+    const hasProof =
+      typeof proof.url === 'string' && proof.url.length > 0 && proof.status !== 'rejected';
+
+    let paymentLine: string;
+    if (
+      paymentStatus === 'paid' ||
+      status === 'confirmed' ||
+      status === 'preparing' ||
+      status === 'ready_for_pickup'
+    ) {
+      paymentLine = 'Pago: YA PAGADO. No tienes que confirmar el pago.';
+    } else if (cash) {
+      paymentLine =
+        'Pago: EFECTIVO al retirar (contraentrega). Entra al kiosco y acepta o rechaza el pedido.';
+    } else if (hasProof) {
+      paymentLine =
+        'Pago: POR CONFIRMAR. El cliente subió su comprobante. Entra al kiosco para confirmarlo o rechazarlo.';
+    } else {
+      paymentLine =
+        'Pago: PENDIENTE. El cliente todavía no subió el comprobante de pago.';
+    }
 
     const message = [
-      `Nuevo pedido ${String(row.order_number)}`,
+      `Nuevo pedido ${String(row.order_number)} · ${String(row.store_name ?? 'tu tienda')}`,
       `Total: ${total} · ${Number(row.item_count)} artículo(s)`,
-      cash
-        ? 'Pago: EFECTIVO al retirar. Confirma si aceptas este método antes de prepararlo.'
-        : 'Pago: Yape/Plin con captura. Revísala y confirma el pago.',
-      `Revísalo en tu panel: ${appBaseUrl()}/negocio/${String(row.store_id)}/pedidos/${orderId}`,
+      paymentLine,
+      `Abrir kiosco: ${appBaseUrl()}/rediseno/negocio/${String(row.store_id)}/kiosco`,
     ].join('\n');
 
     const templateName = readEnv('WHATSAPP_TEMPLATE_NEW_ORDER');
@@ -354,8 +380,8 @@ export async function notifyStorePaymentProofSafely(
     const message = [
       `Comprobante recibido · pedido ${String(row.order_number)}`,
       `${buyerName || 'Tu cliente'} subió la captura del pago (${total}).`,
-      'Revísala y confirma el pago para preparar el pedido.',
-      `${appBaseUrl()}/negocio/${String(row.store_id)}/pedidos/${orderId}`,
+      'Revísala y confirma o rechaza el pago en el kiosco.',
+      `${appBaseUrl()}/rediseno/negocio/${String(row.store_id)}/kiosco`,
     ].join('\n');
 
     return await sendText(to, message, orderId);
