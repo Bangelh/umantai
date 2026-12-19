@@ -121,6 +121,7 @@ export default async function RootLayout({
   // se entra por su alias del rediseño.
   const isKiosk =
     pathname === '/rediseno/kiosco' ||
+    pathname === '/rediseno/kiosko' ||
     pathname === '/rediseno/kiosk' ||
     pathname === '/admin/kiosco';
   const mapTheme = inRediseno && !isKiosk;

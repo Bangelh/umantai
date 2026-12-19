@@ -14,6 +14,7 @@ const ALIASES: Record<string, string> = {
   // El kiosco real es la terminal de la operaria (`/admin/kiosco`), no la
   // maqueta vieja de `/kiosk`.
   '/rediseno/kiosco': '/admin/kiosco',
+  '/rediseno/kiosko': '/admin/kiosco',
   '/rediseno/kiosk': '/admin/kiosco',
   '/rediseno/reclamaciones': '/libro-de-reclamaciones',
   // La búsqueda del barrio es la home del sitio con `?q=`: la portada no lista

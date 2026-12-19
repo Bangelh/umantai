@@ -20,6 +20,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const isKiosk =
     pathname === '/admin/kiosco' ||
     pathname === '/rediseno/kiosco' ||
+    pathname === '/rediseno/kiosko' ||
     pathname === '/rediseno/kiosk';
 
   if (isKiosk) return <>{children}</>;
