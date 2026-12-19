@@ -3,16 +3,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-  Boxes,
   ChevronRight,
   Clock,
   CreditCard,
-  Globe,
   Library,
   MessageSquare,
-  Monitor,
   Store,
   TrendingUp,
+  Wallet,
   Wrench,
 } from 'lucide-react';
 
@@ -25,18 +23,13 @@ import { formatMoney } from '@/lib/format';
 import { AdminNav } from './components/AdminNav';
 
 /**
- * /admin — portada del panel de la plataforma.
+ * /admin — portada de la plataforma.
  *
- * Es el panel de los dueños de UMANTAI, no el de cada comerciante (ese es
- * /negocio) ni el de la operaria del kiosco (la tablet abre /admin/kiosco).
- *
- * La portada responde tres preguntas, en este orden:
- *   1. ¿Cómo va el negocio?  → ventas de los últimos 30 días.
- *   2. ¿Qué espera una decisión? → tiendas por aprobar, reclamos, pedidos.
- *   3. ¿A dónde voy? → accesos grandes con ícono; lo técnico queda en Herramientas.
+ * Solo muestra lo que le importa al dueño de UMANTAI: tiendas activas y por
+ * aprobar, suscripciones de pago, ingreso mensual y reclamaciones. No muestra
+ * ventas, pedidos, productos vendidos ni la tablet del kiosco.
  */
 
-/** Hora de Lima, la única zona en la que opera el negocio. */
 function clockLabel(iso: string): string {
   return new Intl.DateTimeFormat('es-PE', {
     hour: '2-digit',
@@ -48,69 +41,46 @@ function clockLabel(iso: string): string {
 interface StoreRow {
   id: string;
   name: string;
-  slug: string;
   active: boolean;
-  productCount: number;
 }
 
 interface ComplaintRow {
   id: string;
   status: string;
-  overdue?: boolean;
-}
-
-interface OrderRow {
-  id: string;
-  status: string;
-}
-
-interface SalesRow {
-  revenueCents: number;
-  orders: number;
-  allOrders: number;
 }
 
 interface SubscriptionRow {
+  storeId: string;
+  storeName: string;
   status: string;
-  plan: { code: string; priceCents: number };
+  currentPeriodEnd: string | null;
+  plan: { code: string; name: string; priceCents: number; currency: string };
 }
 
 interface Summary {
   storesActive: number;
   storesPending: number;
   complaintsPending: number;
-  ordersReady: number;
   pendingStoreNames: string[];
-  /** Tiendas con una suscripción paga activa y su ingreso mensual. */
-  paidStores: number;
+  paid: SubscriptionRow[];
   mrrCents: number;
-  /** `null` si el resumen de ventas no respondió: no se inventa un cero. */
-  sales: SalesRow | null;
 }
 
 const EMPTY: Summary = {
   storesActive: 0,
   storesPending: 0,
   complaintsPending: 0,
-  ordersReady: 0,
   pendingStoreNames: [],
-  paidStores: 0,
+  paid: [],
   mrrCents: 0,
-  sales: null,
 };
 
-/** Pedidos que ya están pagados y todavía no salieron de la tienda. */
-const READY_STATUSES = new Set(['confirmed', 'preparing', 'ready_for_pickup']);
-
 async function fetchSummary(): Promise<Summary> {
-  const [storesResponse, complaintsResponse, ordersResponse, salesResponse, subsResponse] =
-    await Promise.all([
-      fetch('/api/admin/stores', withAdminAuth()),
-      fetch('/api/admin/complaints?status=received', withAdminAuth()),
-      fetch('/api/admin/orders?limit=200', withAdminAuth()),
-      fetch('/api/admin/analytics/summary?range=30d', withAdminAuth()),
-      fetch('/api/admin/billing/subscriptions', withAdminAuth()),
-    ]);
+  const [storesResponse, complaintsResponse, subsResponse] = await Promise.all([
+    fetch('/api/admin/stores', withAdminAuth()),
+    fetch('/api/admin/complaints', withAdminAuth()),
+    fetch('/api/admin/billing/subscriptions', withAdminAuth()),
+  ]);
 
   if (!storesResponse.ok) throw new Error('stores');
 
@@ -119,7 +89,6 @@ async function fetchSummary(): Promise<Summary> {
     | null;
   const stores = storesPayload?.stores ?? [];
 
-  // Cada bandeja es independiente: si una falla, el resto sigue visible.
   let complaints: ComplaintRow[] = [];
   if (complaintsResponse.ok) {
     const payload = (await complaintsResponse.json().catch(() => null)) as
@@ -128,39 +97,14 @@ async function fetchSummary(): Promise<Summary> {
     complaints = payload?.complaints ?? [];
   }
 
-  let orders: OrderRow[] = [];
-  if (ordersResponse.ok) {
-    const payload = (await ordersResponse.json().catch(() => null)) as
-      | { orders?: OrderRow[] }
-      | null;
-    orders = payload?.orders ?? [];
-  }
-
-  let sales: SalesRow | null = null;
-  if (salesResponse.ok) {
-    const payload = (await salesResponse.json().catch(() => null)) as
-      | { ok?: boolean; sales?: SalesRow }
-      | null;
-    if (payload?.ok && payload.sales) {
-      sales = {
-        revenueCents: payload.sales.revenueCents,
-        orders: payload.sales.orders,
-        allOrders: payload.sales.allOrders,
-      };
-    }
-  }
-
-  let paidStores = 0;
-  let mrrCents = 0;
+  let paid: SubscriptionRow[] = [];
   if (subsResponse.ok) {
     const payload = (await subsResponse.json().catch(() => null)) as
       | { subscriptions?: SubscriptionRow[] }
       | null;
-    const paid = (payload?.subscriptions ?? []).filter(
+    paid = (payload?.subscriptions ?? []).filter(
       (row) => row.status === 'active' && row.plan.code !== 'free',
     );
-    paidStores = paid.length;
-    mrrCents = paid.reduce((sum, row) => sum + row.plan.priceCents, 0);
   }
 
   const pending = stores.filter((store) => !store.active);
@@ -169,11 +113,9 @@ async function fetchSummary(): Promise<Summary> {
     storesActive: stores.length - pending.length,
     storesPending: pending.length,
     complaintsPending: complaints.filter((complaint) => complaint.status !== 'answered').length,
-    ordersReady: orders.filter((order) => READY_STATUSES.has(order.status)).length,
     pendingStoreNames: pending.slice(0, 3).map((store) => store.name),
-    paidStores,
-    mrrCents,
-    sales,
+    paid,
+    mrrCents: paid.reduce((sum, row) => sum + row.plan.priceCents, 0),
   };
 }
 
@@ -195,8 +137,6 @@ export default function AdminHomePage() {
     }
   }, []);
 
-  // Carga inicial al activarse la sesión. El estado se aplica en el callback de
-  // la promesa, no sincrónicamente dentro del efecto.
   useEffect(() => {
     if (admin.status !== 'authenticated') return;
     let cancelled = false;
@@ -243,16 +183,6 @@ export default function AdminHomePage() {
               : t('adminHome.complaintsItem', { count: data.complaintsPending }),
         }
       : null,
-    data.ordersReady > 0
-      ? {
-          key: 'orders',
-          href: '/admin/kiosco',
-          text:
-            data.ordersReady === 1
-              ? t('adminHome.ordersItemOne')
-              : t('adminHome.ordersItem', { count: data.ordersReady }),
-        }
-      : null,
   ].filter((item): item is { key: string; href: string; text: string } => item !== null);
 
   const cards = [
@@ -264,7 +194,12 @@ export default function AdminHomePage() {
       icon: Clock,
       highlight: data.storesPending > 0,
     },
-    { href: '/admin/kiosco', value: data.ordersReady, label: t('adminHome.readyOrders'), icon: Boxes },
+    {
+      href: '/admin/ganancias',
+      value: data.paid.length,
+      label: t('adminHome.storesPaid'),
+      icon: CreditCard,
+    },
     {
       href: '/admin/reclamaciones',
       value: data.complaintsPending,
@@ -288,23 +223,21 @@ export default function AdminHomePage() {
       hint: t('adminHome.actionComplaintsHint'),
     },
     {
-      href: '/admin/kiosco',
-      icon: Monitor,
-      label: t('adminHome.actionOrders'),
-      hint: t('adminHome.actionOrdersHint'),
+      href: '/admin/ganancias',
+      icon: TrendingUp,
+      label: t('adminHome.actionEarnings'),
+      hint: t('adminHome.actionEarningsHint'),
     },
     {
-      href: '/admin/analytics',
-      icon: TrendingUp,
-      label: t('adminHome.actionSales'),
-      hint: t('adminHome.actionSalesHint'),
+      href: '/admin/pagos',
+      icon: Wallet,
+      label: t('adminHome.actionPayouts'),
+      hint: t('adminHome.actionPayoutsHint'),
     },
   ];
 
   const tools = [
     { href: '/admin/catalogo', icon: Library, label: t('adminNav.catalog') },
-    { href: '/admin/productos', icon: Globe, label: t('adminNav.siteCatalog') },
-    { href: '/admin/inventario', icon: Boxes, label: t('adminNav.inventory') },
     { href: '/admin/planes', icon: CreditCard, label: t('adminNav.plans') },
   ];
 
@@ -317,11 +250,7 @@ export default function AdminHomePage() {
           <p className="mt-2 max-w-2xl text-body text-secondary">{t('adminHome.subtitle')}</p>
         </div>
         <div className="flex flex-col items-end gap-1">
-          <button
-            type="button"
-            onClick={() => void load()}
-            className="btn-secondary h-11 px-4 text-sm"
-          >
+          <button type="button" onClick={() => void load()} className="btn-secondary h-11 px-4 text-sm">
             {t('adminHome.refresh')}
           </button>
           {updatedAt && (
@@ -354,55 +283,30 @@ export default function AdminHomePage() {
         </p>
       ) : (
         <>
-          {/* Cómo va el negocio */}
+          {/* Ingreso mensual por suscripciones */}
           <SpotlightSurface className="mt-6 rounded-2xl border border-brand/40 bg-brand/5">
-          <Link
-            href="/admin/analytics"
-            className="block p-5 transition-colors hover:bg-brand/10"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <p className="flex items-center gap-2 text-sm text-secondary">
-                  <TrendingUp className="h-4 w-4" aria-hidden="true" />
-                  {t('adminHome.salesTitle')}
-                </p>
-                <p className="mt-2 font-mono text-4xl font-semibold tabular-nums sm:text-5xl">
-                  {data.sales ? formatMoney(data.sales.revenueCents, 'PEN', locale) : '—'}
-                </p>
-                <p className="mt-1 text-sm text-secondary">
-                  {data.sales
-                    ? data.sales.orders > 0
-                      ? t('adminHome.salesOrders', { count: data.sales.orders })
-                      : t('adminHome.salesEmpty')
-                    : t('adminHome.salesUnavailable')}
-                </p>
+            <Link href="/admin/ganancias" className="block p-5 transition-colors hover:bg-brand/10">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <p className="flex items-center gap-2 text-sm text-secondary">
+                    <TrendingUp className="h-4 w-4" aria-hidden="true" />
+                    {t('adminHome.monthlyIncome')}
+                  </p>
+                  <p className="mt-2 font-mono text-4xl font-semibold tabular-nums sm:text-5xl">
+                    {formatMoney(data.mrrCents, 'PEN', locale)}
+                  </p>
+                  <p className="mt-1 text-sm text-secondary">
+                    {t('adminHome.incomeHint', { count: data.paid.length })}
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1 text-sm font-medium text-brand">
+                  {t('adminHome.openEarnings')}
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </span>
               </div>
-              <span className="inline-flex items-center gap-1 text-sm font-medium text-brand">
-                {t('adminHome.openSales')}
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </span>
-            </div>
-            <p className="mt-3 text-xs text-tertiary">{t('adminHome.salesRule')}</p>
-          </Link>
+            </Link>
           </SpotlightSurface>
 
-          <Link
-            href="/admin/planes"
-            className="mt-3 grid grid-cols-2 gap-3 rounded-2xl border border-border bg-surface p-4 transition-colors hover:bg-surface-raised"
-          >
-            <div>
-              <p className="text-xs uppercase tracking-wide text-muted">{t('adminPlans.paidStores')}</p>
-              <p className="mt-1 font-mono text-3xl font-semibold tabular-nums">{data.paidStores}</p>
-            </div>
-            <div>
-              <p className="text-xs uppercase tracking-wide text-muted">{t('adminPlans.mrr')}</p>
-              <p className="mt-1 font-mono text-3xl font-semibold tabular-nums">
-                {formatMoney(data.mrrCents, 'USD', locale)}
-              </p>
-            </div>
-          </Link>
-
-          {/* Números que importan */}
           <section aria-label={t('adminHome.attention')} className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {cards.map((card) => {
               const Icon = card.icon;
@@ -422,6 +326,42 @@ export default function AdminHomePage() {
                 </Link>
               );
             })}
+          </section>
+
+          {/* Tiendas con plan de pago */}
+          <section className="mt-8">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="text-lg font-semibold">{t('adminHome.paidListTitle')}</h2>
+              <Link href="/admin/ganancias" className="text-sm font-medium text-brand">
+                {t('adminHome.openEarnings')}
+              </Link>
+            </div>
+            {data.paid.length === 0 ? (
+              <p className="mt-2 rounded-2xl border border-border bg-surface p-4 text-[15px] text-secondary">
+                {t('adminHome.noPaidStores')}
+              </p>
+            ) : (
+              <ul className="mt-2 divide-y divide-border rounded-2xl border border-border bg-surface">
+                {data.paid.slice(0, 6).map((row) => (
+                  <li key={row.storeId} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-[15px] font-medium">{row.storeName}</p>
+                      <p className="text-xs text-tertiary">
+                        {t('adminHome.planLine', {
+                          plan: row.plan.name,
+                          price: formatMoney(row.plan.priceCents, row.plan.currency, locale),
+                        })}
+                      </p>
+                    </div>
+                    {row.currentPeriodEnd && (
+                      <span className="text-xs text-tertiary">
+                        {t('adminHome.paidNextRenewal', { date: row.currentPeriodEnd.slice(0, 10) })}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
 
           {/* Qué espera una decisión */}

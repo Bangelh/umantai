@@ -42,10 +42,9 @@ export const HELP_NAV_LINKS: readonly NavLink[] = [
 /**
  * Enlaces del panel de la plataforma.
  *
- * `main` es lo que el dueño usa en el día: ver el negocio, aprobar tiendas,
- * responder reclamos y pagar a las tiendas. `tools` son tareas técnicas
- * (catálogos, inventario, planes, la tablet del kiosco) que no deberían
- * competir por atención en el menú principal.
+ * `main` es lo que el dueño de la plataforma usa en el día: resumen, tiendas,
+ * reclamaciones, ganancias de suscripciones y pagos a tiendas. `tools` son
+ * tareas de catálogo y planes. No incluye ventas ni pedidos de las tiendas.
  */
 export interface AdminNavLink extends NavLink {
   group: 'main' | 'tools';
@@ -55,11 +54,8 @@ export const ADMIN_NAV_LINKS: readonly AdminNavLink[] = [
   { href: '/admin', labelKey: 'adminNav.dashboard', group: 'main' },
   { href: '/admin/tiendas', labelKey: 'adminNav.stores', group: 'main' },
   { href: '/admin/reclamaciones', labelKey: 'adminNav.complaints', group: 'main' },
-  { href: '/admin/analytics', labelKey: 'adminNav.analytics', group: 'main' },
+  { href: '/admin/ganancias', labelKey: 'adminNav.earnings', group: 'main' },
   { href: '/admin/pagos', labelKey: 'adminNav.payouts', group: 'main' },
   { href: '/admin/catalogo', labelKey: 'adminNav.catalog', group: 'tools' },
-  { href: '/admin/productos', labelKey: 'adminNav.siteCatalog', group: 'tools' },
-  { href: '/admin/inventario', labelKey: 'adminNav.inventory', group: 'tools' },
   { href: '/admin/planes', labelKey: 'adminNav.plans', group: 'tools' },
-  { href: '/admin/kiosco', labelKey: 'adminNav.kiosk', group: 'tools' },
 ];

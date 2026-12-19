@@ -53,6 +53,8 @@ const MIGRATIONS = [
   '029_block_umantai_in_store_slugs.sql',
   '030_store_payouts.sql',
   '031_store_payout_requests.sql',
+  '032_master_catalog_price.sql',
+  '033_plans_in_pen.sql',
 ] as const;
 
 export interface EmbeddedTestDatabase {

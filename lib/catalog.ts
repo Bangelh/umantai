@@ -58,6 +58,9 @@ export interface MasterProduct {
   category: string | null;
   description: string | null;
   imageUrl: string | null;
+  /** Precio promedio sugerido en centavos (la tienda puede cambiarlo). */
+  priceCents: number;
+  currency: string;
   attributes: Record<string, unknown>;
   active: boolean;
   archivedAt: string | null;

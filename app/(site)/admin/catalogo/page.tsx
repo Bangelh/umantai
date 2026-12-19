@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { Package } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -9,6 +8,7 @@ import { withAdminAuth } from '@/lib/adminAuth';
 import { AdminAccessScreen } from '@/components/admin/AdminAccessScreen';
 import { usePlatformAdminSession } from '@/lib/usePlatformAdminSession';
 import { AdminNav } from '../components/AdminNav';
+import { centsToInput, formatMoney, parseMoneyInputToCents } from '@/lib/format';
 
 interface MasterHit {
   id: string;
@@ -17,6 +17,8 @@ interface MasterHit {
   category: string | null;
   description: string | null;
   imageUrl: string | null;
+  priceCents: number;
+  currency: string;
   archivedAt: string | null;
 }
 
@@ -72,7 +74,7 @@ async function requestCatalog(params: URLSearchParams): Promise<CatalogSnapshot>
  * Platform Admin (cookie firmada); el token compartido ya no se pide en la UI.
  */
 export default function MasterCatalogPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const admin = usePlatformAdminSession();
   const [error, setError] = useState<string | null>(null);
   const [products, setProducts] = useState<MasterHit[]>([]);
@@ -90,11 +92,13 @@ export default function MasterCatalogPage() {
   const [brand, setBrand] = useState('');
   const [category, setCategory] = useState('');
   const [description, setDescription] = useState('');
+  const [price, setPrice] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
   const [editBrand, setEditBrand] = useState('');
   const [editCategory, setEditCategory] = useState('');
   const [editDescription, setEditDescription] = useState('');
+  const [editPrice, setEditPrice] = useState('');
 
   // Sólo para acciones del usuario: marca `busy` de inmediato porque no corre
   // dentro de un efecto.
@@ -160,6 +164,8 @@ export default function MasterCatalogPage() {
             brand: brand.trim() || null,
             category: category.trim() || null,
             description: description.trim() || null,
+            priceCents: parseMoneyInputToCents(price) ?? 0,
+            currency: 'PEN',
           }),
         }),
       );
@@ -169,6 +175,7 @@ export default function MasterCatalogPage() {
       setBrand('');
       setCategory('');
       setDescription('');
+      setPrice('');
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo crear.');
@@ -183,6 +190,7 @@ export default function MasterCatalogPage() {
     setEditBrand(product.brand ?? '');
     setEditCategory(product.category ?? '');
     setEditDescription(product.description ?? '');
+    setEditPrice(centsToInput(product.priceCents));
   };
 
   const saveEdit = async (product: MasterHit) => {
@@ -200,6 +208,8 @@ export default function MasterCatalogPage() {
             brand: editBrand.trim(),
             category: editCategory.trim(),
             description: editDescription.trim(),
+            priceCents: parseMoneyInputToCents(editPrice) ?? 0,
+            currency: product.currency || 'PEN',
             active: !product.archivedAt,
           }),
         }),
@@ -276,9 +286,6 @@ export default function MasterCatalogPage() {
           <p className="mt-1 text-sm text-tertiary">{t('catalog.subtitle')}</p>
         </div>
         <div className="flex gap-2">
-          <Link href="/admin/productos" className="inline-flex h-11 items-center rounded-xl border border-border-strong px-3 text-sm">
-            {t('catalog.legacyPanel')}
-          </Link>
           <button
             type="button"
             onClick={() => void admin.signOut()}
@@ -312,6 +319,11 @@ export default function MasterCatalogPage() {
           <label className="text-xs text-tertiary">
             {t('catalog.category')}
             <input value={category} onChange={(event) => setCategory(event.target.value)} className="mt-1 h-11 w-full rounded-xl border border-border-strong bg-background px-3 text-sm" />
+          </label>
+          <label className="text-xs text-tertiary">
+            {t('catalog.averagePrice')}
+            <input value={price} onChange={(event) => setPrice(event.target.value)} inputMode="decimal" required placeholder="0.00" className="mt-1 h-11 w-full rounded-xl border border-border-strong bg-background px-3 text-sm" />
+            <span className="mt-1 block text-[11px] text-muted">{t('catalog.averagePriceHint')}</span>
           </label>
           <label className="text-xs text-tertiary sm:col-span-2">
             {t('catalog.baseDescription')}
@@ -403,6 +415,9 @@ export default function MasterCatalogPage() {
               <div className="truncate text-[13px] text-tertiary">
                 {[product.brand, product.category].filter(Boolean).join(' · ') || t('catalog.noBrand')}
               </div>
+              <div className="font-mono text-[13px] tabular-nums text-secondary">
+                {formatMoney(product.priceCents, product.currency || 'PEN', locale)}
+              </div>
             </div>
             <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
               <button
@@ -456,6 +471,10 @@ export default function MasterCatalogPage() {
                   <label className="text-xs text-tertiary">
                     {t('catalog.category')}
                     <input value={editCategory} onChange={(event) => setEditCategory(event.target.value)} className="mt-1 h-9 w-full rounded-lg border border-border-strong bg-background px-2 text-sm" />
+                  </label>
+                  <label className="text-xs text-tertiary">
+                    {t('catalog.averagePrice')}
+                    <input value={editPrice} onChange={(event) => setEditPrice(event.target.value)} inputMode="decimal" className="mt-1 h-9 w-full rounded-lg border border-border-strong bg-background px-2 text-sm" />
                   </label>
                   <label className="text-xs text-tertiary sm:col-span-2">
                     {t('catalog.baseDescription')}

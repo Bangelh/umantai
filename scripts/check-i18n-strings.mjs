@@ -47,10 +47,6 @@ const ALLOWED_FILES = new Map([
     'lib/i18n/dictionaries.ts',
     'Es el diccionario es/en: acá VIVE el texto traducible, no es deuda pendiente.',
   ],
-  [
-    'app/(site)/admin/productos/page.tsx',
-    'Editor legacy del catálogo base del sitio (no es el marketplace). Se aísla en /admin/productos hasta retirarlo o migrarlo a i18n.',
-  ],
   ['app/(site)/debug/page.tsx', 'Diagnóstico interno de staging.'],
   [
     'app/(site)/legal/page.tsx',

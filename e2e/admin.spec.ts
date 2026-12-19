@@ -8,7 +8,7 @@ import { E2E_PASSWORD, signUpUi, uniqueEmail } from './helpers';
  * · La UI nunca muestra un campo `ADMIN_API_SECRET`.
  * · Un usuario normal no puede activar la sesión (403 explicado).
  * · Con `E2E_ADMIN_EMAIL`/`E2E_ADMIN_PASSWORD` (cuenta ya autorizada en
- *   `platform_admins`), se recorren inventario, analytics y planes.
+ *   `platform_admins`), se recorren ganancias, planes y reclamaciones.
  */
 
 test('la bandeja de reclamaciones exige sesión de Platform Admin', async ({ request }) => {
@@ -28,8 +28,7 @@ test('el panel legacy no pide token y ofrece la sesión de cuenta', async ({ pag
 
 test('todas las rutas /admin usan la misma puerta de sesión', async ({ page }) => {
   for (const path of [
-    '/admin/inventario',
-    '/admin/analytics',
+    '/admin/ganancias',
     '/admin/planes',
     '/admin/catalogo',
     '/admin/reclamaciones',
@@ -59,16 +58,15 @@ test.describe('Platform Admin autorizado', () => {
     await page.getByLabel('Correo', { exact: true }).fill(email);
     await page.getByLabel('Contraseña', { exact: true }).fill(password);
     await page.getByRole('button', { name: /^Ingresar$/ }).click();
-    await page.waitForURL(/\/cuenta/, { timeout: 20_000 });
+    await page.waitForURL(/\/admin(\/|$)/, { timeout: 20_000 });
   });
 
-  test('activa sesión y abre planes, inventario y analytics', async ({ page }) => {
+  test('abre el panel, planes, ganancias y reclamaciones', async ({ page }) => {
     await page.goto('/admin/planes');
-    await page.getByRole('button', { name: /Activar sesión de administrador/ }).click();
     await expect(page.getByText(/Sesión de administrador:/)).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('heading', { name: /Planes y suscripciones/ })).toBeVisible();
 
-    for (const path of ['/admin/inventario', '/admin/analytics', '/admin/reclamaciones']) {
+    for (const path of ['/admin/ganancias', '/admin/reclamaciones', '/admin/catalogo']) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     }

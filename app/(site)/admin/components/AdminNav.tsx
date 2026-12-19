@@ -3,13 +3,10 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  Boxes,
   CreditCard,
-  Globe,
   LayoutDashboard,
   Library,
   MessageSquare,
-  Monitor,
   Store,
   TrendingUp,
   Wallet,
@@ -18,25 +15,16 @@ import {
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { ADMIN_NAV_LINKS, type AdminNavLink } from '@/lib/navigation';
 
-/**
- * Menú del panel.
- *
- * El dueño ve primero lo que usa en el día; catálogos, inventario, planes y la
- * tablet del kiosco viven en “Herramientas”, plegado. Antes todas las opciones
- * tenían el mismo peso y el panel parecía el sistema del kiosco.
- */
+/** Menú del panel de plataforma (sin ventas, pedidos, inventario ni kiosco). */
 
 const ICONS: Record<string, typeof LayoutDashboard> = {
   '/admin': LayoutDashboard,
   '/admin/tiendas': Store,
-  '/admin/pagos': Wallet,
   '/admin/reclamaciones': MessageSquare,
-  '/admin/analytics': TrendingUp,
+  '/admin/ganancias': TrendingUp,
+  '/admin/pagos': Wallet,
   '/admin/catalogo': Library,
-  '/admin/productos': Globe,
-  '/admin/inventario': Boxes,
   '/admin/planes': CreditCard,
-  '/admin/kiosco': Monitor,
 };
 
 function isActive(pathname: string, href: string): boolean {

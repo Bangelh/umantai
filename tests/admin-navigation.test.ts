@@ -20,11 +20,19 @@ import { ADMIN_NAV_LINKS, SHOP_NAV_LINKS } from '../lib/navigation';
 const root = process.cwd();
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
 
-test('el menú de admin incluye tiendas y catálogo maestro', () => {
+test('el menú de admin incluye tiendas, ganancias y catálogo maestro', () => {
   const hrefs = ADMIN_NAV_LINKS.map((link) => link.href);
   assert.ok(hrefs.includes('/admin/tiendas'), 'falta la aprobación de tiendas');
+  assert.ok(hrefs.includes('/admin/ganancias'), 'faltan las ganancias de suscripciones');
   assert.ok(hrefs.includes('/admin/catalogo'), 'falta el catálogo maestro');
   assert.equal(hrefs[0], '/admin', 'el panel debe ser la primera entrada');
+});
+
+test('el menú de admin no muestra ventas, inventario ni kiosco', () => {
+  const hrefs = ADMIN_NAV_LINKS.map((link) => link.href);
+  for (const hidden of ['/admin/analytics', '/admin/inventario', '/admin/kiosco', '/admin/productos']) {
+    assert.ok(!hrefs.includes(hidden), `${hidden} no debe estar en el menú`);
+  }
 });
 
 test('la demo de notas no está en el menú', () => {
@@ -41,10 +49,9 @@ test('/admin ya no es el editor legacy del catálogo', () => {
   assert.match(code, /\/api\/admin\/stores/);
 });
 
-test('el editor legacy vive en /admin/productos y se identifica como tal', () => {
+test('/admin/productos redirige al catálogo maestro único', () => {
   const page = read('app/(site)/admin/productos/page.tsx');
-  assert.match(page, /Catálogo del sitio/);
-  assert.match(page, /catálogo base del sitio/);
+  assert.match(page, /redirect\('\/admin\/catalogo'\)/);
 });
 
 test('el cliente no enlaza /kiosk', () => {

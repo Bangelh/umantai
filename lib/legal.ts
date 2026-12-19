@@ -149,7 +149,7 @@ export const LEGAL_DOCUMENTS: Record<string, LegalDocument> = {
           'Un pedido queda registrado al confirmarse el checkout. La reserva de stock tiene un tiempo limitado; si el pago no se completa, el pedido puede expirar y el stock liberarse.',
           'El pago se procesa a través de un proveedor externo. El pedido se considera pagado cuando el proveedor confirma la operación, no cuando el comprador inicia el pago.',
           'Si un cobro se confirma después de que la reserva venció, el sistema intenta recuperar el stock. Si ya no hay unidades, el negocio contactará al comprador para acordar reembolso o alternativa.',
-          'Planes de comerciante (SaaS): los planes Free, Starter y Growth se cobran en dólares estadounidenses (USD), por mes, con los límites de SKU publicados. El cobro recurrente es independiente del pago de los pedidos de tus clientes.',
+          'Planes de comerciante (SaaS): los planes Free, Starter y Growth se cobran en soles peruanos (PEN), por mes, con los límites de SKU publicados. El cobro recurrente es independiente del pago de los pedidos de tus clientes.',
           'La suscripción se renueva al final de cada período. El comerciante puede cancelar y conservar los beneficios hasta el final del período; después la tienda pasa al plan Free. Un downgrade con exceso de SKU deja la tienda en estado over_limit y bloquea nuevas publicaciones, sin borrar ni ocultar productos ya publicados.',
           'Los códigos promocionales de meses gratis aplican a un plan de pago vigente, no convierten automáticamente una tienda Free en paga y no son transferibles. El cobro real se activará cuando el negocio defina el proveedor; en staging se usa un proveedor manual sin cargos.',
         ],

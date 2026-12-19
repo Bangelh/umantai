@@ -7,9 +7,9 @@ import { withAdminAuth } from '@/lib/adminAuth';
 import { AdminAccessScreen } from '@/components/admin/AdminAccessScreen';
 import { usePlatformAdminSession } from '@/lib/usePlatformAdminSession';
 import { AdminNav } from '../components/AdminNav';
+import { formatMoney } from '@/lib/format';
 import {
   formatSkuUsage,
-  formatUsdCents,
   SUBSCRIPTION_STATUS_LABELS,
   type AdminSubscriptionRow,
   type PlanView,
@@ -36,7 +36,7 @@ interface HistoryResponse {
  * datos con Store Admin.
  */
 export default function AdminPlansPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const admin = usePlatformAdminSession();
   const sessionEmail = admin.email;
   const [busy, setBusy] = useState(false);
@@ -291,7 +291,7 @@ export default function AdminPlansPage() {
         <div className="rounded-2xl border border-brand/40 bg-brand/5 p-4">
           <div className="text-xs uppercase tracking-wide text-muted">{t('adminPlans.mrr')}</div>
           <div className="mt-1 font-mono text-3xl font-semibold tabular-nums">
-            {formatUsdCents(mrrCents)}
+            {formatMoney(mrrCents, 'PEN', locale)}
           </div>
           <div className="mt-0.5 text-xs text-tertiary">{t('adminPlans.mrrHint')}</div>
         </div>
@@ -311,7 +311,7 @@ export default function AdminPlansPage() {
             <div key={plan.id} className={`rounded-xl border p-3 ${plan.active ? 'border-border' : 'border-dashed border-border opacity-60'}`}>
               <div className="flex items-baseline justify-between">
                 <span className="font-semibold">{plan.name}</span>
-                <span className="font-mono text-sm tabular-nums">{formatUsdCents(plan.priceCents)}</span>
+                <span className="font-mono text-sm tabular-nums">{formatMoney(plan.priceCents, plan.currency, locale)}</span>
               </div>
               <p className="mt-1 text-xs text-tertiary">{plan.skuLimit} SKU · {plan.currency} / {plan.billingInterval}</p>
               <p className="mt-1 text-[13px] text-muted">
@@ -349,7 +349,7 @@ export default function AdminPlansPage() {
                     </div>
                   </td>
                   <td className="py-2.5">
-                    <div>{row.plan.name} · {row.plan.currency} {formatUsdCents(row.plan.priceCents)}</div>
+                    <div>{row.plan.name} · {formatMoney(row.plan.priceCents, row.plan.currency, locale)}</div>
                     <div className="text-muted">
                       {SUBSCRIPTION_STATUS_LABELS[row.status] ?? row.status}
                       {row.cancelAtPeriodEnd ? ` · ${t('adminPlans.cancelScheduled')}` : ''}

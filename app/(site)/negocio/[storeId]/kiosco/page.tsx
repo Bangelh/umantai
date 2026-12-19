@@ -11,6 +11,7 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { currentPath } from '@/lib/current-path.server';
 import { getCurrentUser } from '@/lib/current-user.server';
+import { isPlatformAdminUser } from '@/lib/platform-admin.server';
 import { loginHref, prefixIfRediseno } from '@/lib/rediseno-paths';
 import { requireStoreAccess } from '@/lib/stores.server';
 import { StoreKiosk } from './StoreKiosk';
@@ -31,6 +32,10 @@ export default async function StoreKioskPage({ params }: PageProps) {
   const path = await currentPath(`/negocio/${storeId}/kiosco`);
   const user = await getCurrentUser();
   if (!user) redirect(loginHref(path));
+  // El administrador de plataforma no opera el kiosco de ventas de las tiendas.
+  if (await isPlatformAdminUser({ id: user.id, email: user.email })) {
+    redirect(prefixIfRediseno(path, '/admin'));
+  }
 
   let store;
   try {

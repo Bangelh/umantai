@@ -6,20 +6,20 @@ import {
   PlanLimitError,
   addMonthsUtc,
   formatSkuUsage,
-  formatUsdCents,
+  formatPenCents,
   hasPaidAccess,
   skuUsage,
 } from '../lib/billing';
 
-test('catálogo aprobado: Free 25, Starter 50, Growth 100 y precios USD', () => {
+test('catálogo aprobado: Free 25, Starter 50, Growth 100 y precios en soles', () => {
   const byCode = Object.fromEntries(PLAN_DEFINITIONS.map((plan) => [plan.code, plan]));
   assert.equal(byCode.free.skuLimit, 25);
   assert.equal(byCode.starter.skuLimit, 50);
   assert.equal(byCode.growth.skuLimit, 100);
   assert.equal(byCode.free.priceCents, 0);
-  assert.equal(byCode.starter.priceCents, 400);
-  assert.equal(byCode.growth.priceCents, 600);
-  assert.equal(byCode.growth.currency, 'USD');
+  assert.equal(byCode.starter.priceCents, 1500);
+  assert.equal(byCode.growth.priceCents, 2900);
+  assert.equal(byCode.growth.currency, 'PEN');
 });
 
 test('skuUsage permite el límite exacto y marca over_limit en límite + 1', () => {
@@ -59,7 +59,7 @@ test('cancelación programada conserva acceso hasta el final del período', () =
 });
 
 test('formato comercial', () => {
-  assert.equal(formatUsdCents(400), 'US$4.00');
-  assert.equal(formatUsdCents(0), 'US$0.00');
+  assert.equal(formatPenCents(1500), 'S/ 15.00');
+  assert.equal(formatPenCents(0), 'S/ 0.00');
   assert.equal(formatSkuUsage(18, 25), '18 / 25 SKU utilizados');
 });

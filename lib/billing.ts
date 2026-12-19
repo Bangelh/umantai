@@ -11,7 +11,7 @@
  * `lib/billing/*.server.ts`.
  */
 
-export const BILLING_CURRENCY = 'USD' as const;
+export const BILLING_CURRENCY = 'PEN' as const;
 
 export const SUBSCRIPTION_STATUSES = [
   'free',
@@ -45,9 +45,9 @@ export interface PlanDefinition {
 }
 
 export const PLAN_DEFINITIONS: readonly PlanDefinition[] = [
-  { code: 'free', name: 'Free', priceCents: 0, currency: 'USD', billingInterval: 'month', skuLimit: 25, sortOrder: 0 },
-  { code: 'starter', name: 'Starter', priceCents: 400, currency: 'USD', billingInterval: 'month', skuLimit: 50, sortOrder: 1 },
-  { code: 'growth', name: 'Growth', priceCents: 600, currency: 'USD', billingInterval: 'month', skuLimit: 100, sortOrder: 2 },
+  { code: 'free', name: 'Free', priceCents: 0, currency: 'PEN', billingInterval: 'month', skuLimit: 25, sortOrder: 0 },
+  { code: 'starter', name: 'Starter', priceCents: 1500, currency: 'PEN', billingInterval: 'month', skuLimit: 50, sortOrder: 1 },
+  { code: 'growth', name: 'Growth', priceCents: 2900, currency: 'PEN', billingInterval: 'month', skuLimit: 100, sortOrder: 2 },
 ] as const;
 
 export const FREE_PLAN_CODE = 'free';
@@ -250,14 +250,14 @@ export function skuUsage(current: number, limit: number): SkuUsageView {
   };
 }
 
-/** Formato USD sin depender de Intl en tests: US$4.00 / US$0.00. */
-export function formatUsdCents(cents: number): string {
+/** Formato en soles sin depender de Intl en tests: S/ 15.00 / S/ 0.00. */
+export function formatPenCents(cents: number): string {
   const safe = Number.isFinite(cents) ? Math.round(cents) : 0;
   const sign = safe < 0 ? '-' : '';
   const absolute = Math.abs(safe);
   const units = Math.floor(absolute / 100);
   const fraction = String(absolute % 100).padStart(2, '0');
-  return `${sign}US$${units}.${fraction}`;
+  return `${sign}S/ ${units}.${fraction}`;
 }
 
 /**

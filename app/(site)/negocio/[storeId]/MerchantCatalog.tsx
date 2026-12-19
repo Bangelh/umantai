@@ -44,6 +44,8 @@ interface MasterHit {
   category: string | null;
   description: string | null;
   imageUrl: string | null;
+  priceCents: number;
+  currency: string;
 }
 
 /** Lo que el comerciante está editando de un producto en este momento. */
@@ -225,6 +227,7 @@ export function MerchantCatalog({
     setCategory(hit.category ?? '');
     setBrand(hit.brand ?? '');
     setDescription(hit.description ?? '');
+    setPrice(hit.priceCents > 0 ? centsToInput(hit.priceCents) : '');
     setMasterHits([]);
   };
 
@@ -684,7 +687,12 @@ export function MerchantCatalog({
                             {[hit.brand, hit.category].filter(Boolean).join(' · ') || t('merchant.noBrand')}
                           </span>
                         </span>
-                        <span className="text-xs text-brand">{t('merchant.choose')}</span>
+                        <span className="shrink-0 text-right">
+                          <span className="block font-mono text-xs tabular-nums text-secondary">
+                            {formatMoney(hit.priceCents, hit.currency || 'PEN', locale)}
+                          </span>
+                          <span className="text-xs text-brand">{t('merchant.choose')}</span>
+                        </span>
                       </button>
                     </li>
                   ))}
@@ -703,6 +711,9 @@ export function MerchantCatalog({
                 <label className="text-xs text-tertiary">
                   {t('merchant.pricePEN')}
                   <input value={price} onChange={(event) => setPrice(event.target.value)} inputMode="decimal" required className="field-input mt-1 h-10 text-sm" />
+                  {master && (
+                    <span className="mt-1 block text-[11px] text-muted">{t('merchant.averagePriceHint')}</span>
+                  )}
                 </label>
                 <label className="text-xs text-tertiary">
                   {t('merchant.category')}

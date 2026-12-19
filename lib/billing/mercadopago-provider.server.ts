@@ -125,7 +125,12 @@ export class MercadoPagoBillingProvider {
     const store = await loadStoreForBilling(input.storeId);
     if (!store) throw new BillingError('store_not_found', 'Tienda no encontrada.', 404);
 
-    const amountPenCents = usdCentsToPenCents(target.priceCents, readUsdToPenRate());
+    // Los planes ya están en soles. Solo se convierte si quedara algún plan
+    // legado configurado en USD.
+    const amountPenCents =
+      target.currency === 'PEN'
+        ? target.priceCents
+        : usdCentsToPenCents(target.priceCents, readUsdToPenRate());
     if (amountPenCents <= 0) {
       throw new BillingError('invalid_plan_amount', 'El plan no tiene un precio cobrable.', 400);
     }

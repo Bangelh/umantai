@@ -11,6 +11,7 @@
 import { after, NextResponse } from 'next/server';
 import { redeemPickupCode } from '@/lib/commerce.server';
 import { getSessionUser } from '@/lib/auth.server';
+import { isPlatformAdminUser } from '@/lib/platform-admin.server';
 import { notifyLowStockAfterSale } from '@/lib/notifications.server';
 import { notifyBuyerOrderDeliveredSafely } from '@/lib/whatsapp.server';
 import { platformErrorResponse, readJsonBody } from '@/lib/platform-api.server';
@@ -46,6 +47,13 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json(
       { ok: false, error: 'Necesitas iniciar sesión.', code: 'not_authenticated' },
       { status: 401 },
+    );
+  }
+
+  if (await isPlatformAdminUser({ id: user.id, email: user.email })) {
+    return NextResponse.json(
+      { ok: false, code: 'admin_forbidden', error: 'El administrador de plataforma no usa el kiosco de tiendas.' },
+      { status: 403 },
     );
   }
 

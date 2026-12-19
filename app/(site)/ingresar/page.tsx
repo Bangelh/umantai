@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { AuthForm } from './AuthForm';
 import { getCurrentUser } from '@/lib/current-user.server';
+import { isPlatformAdminUser } from '@/lib/platform-admin.server';
 import { getTranslator } from '@/lib/i18n/server';
 import { safeInternalPath } from '@/lib/safe-redirect';
 import { currentPath } from '@/lib/current-path.server';
@@ -48,7 +49,10 @@ export default async function LoginPage({ searchParams }: PageProps) {
     : destination;
   const merchantGate = innerDestination.startsWith('/negocio');
 
-  if (user) redirect(destination);
+  if (user) {
+    if (await isPlatformAdminUser({ id: user.id, email: user.email })) redirect('/admin');
+    redirect(destination);
+  }
 
   return (
     <main className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-5 py-10">

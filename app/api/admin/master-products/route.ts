@@ -59,6 +59,8 @@ interface MasterBody {
   category?: unknown;
   description?: unknown;
   imageUrl?: unknown;
+  priceCents?: unknown;
+  currency?: unknown;
   attributes?: unknown;
 }
 
@@ -83,6 +85,11 @@ export async function POST(request: Request) {
       category: str(body.category),
       description: str(body.description),
       imageUrl: str(body.imageUrl),
+      priceCents:
+        body.priceCents === undefined || body.priceCents === null
+          ? undefined
+          : Number(body.priceCents),
+      currency: str(body.currency),
       attributes:
         body.attributes && typeof body.attributes === 'object'
           ? (body.attributes as Record<string, unknown>)
@@ -110,6 +117,11 @@ export async function PATCH(request: Request) {
       category: typeof body.category === 'string' ? body.category : undefined,
       description: typeof body.description === 'string' ? body.description : undefined,
       imageUrl: typeof body.imageUrl === 'string' ? body.imageUrl : undefined,
+      priceCents:
+        body.priceCents === undefined || body.priceCents === null
+          ? undefined
+          : Number(body.priceCents),
+      currency: typeof body.currency === 'string' ? body.currency : undefined,
       attributes:
         body.attributes && typeof body.attributes === 'object'
           ? (body.attributes as Record<string, unknown>)

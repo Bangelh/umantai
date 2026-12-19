@@ -4,10 +4,10 @@ import { useEffect, useState } from 'react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import {
   formatSkuUsage,
-  formatUsdCents,
   SUBSCRIPTION_STATUS_LABELS,
   type StoreBillingView,
 } from '@/lib/billing';
+import { formatMoney } from '@/lib/format';
 
 interface Props {
   storeId: string;
@@ -164,7 +164,7 @@ export function StoreBilling({ storeId, initialBilling }: Props) {
         </div>
         <div className="text-right">
           <div className="font-mono text-2xl font-semibold tabular-nums">
-            {formatUsdCents(billing.plan.priceCents)}
+            {formatMoney(billing.plan.priceCents, billing.plan.currency, locale)}
             <span className="ml-1 text-xs font-normal text-muted">{t('billing.perMonth')}</span>
           </div>
           <div className="text-xs text-secondary">{billing.plan.name}</div>
@@ -253,7 +253,7 @@ export function StoreBilling({ storeId, initialBilling }: Props) {
             <div key={plan.id} className="rounded-xl border border-border p-3">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-sm font-semibold">{plan.name}</span>
-                <span className="font-mono text-xs tabular-nums">{formatUsdCents(plan.priceCents)}</span>
+                <span className="font-mono text-xs tabular-nums">{formatMoney(plan.priceCents, plan.currency, locale)}</span>
               </div>
               <p className="mt-0.5 text-xs text-tertiary">
                 {t('billing.upTo', { limit: plan.skuLimit })}

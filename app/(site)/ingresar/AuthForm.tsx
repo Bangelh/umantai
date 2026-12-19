@@ -135,11 +135,30 @@ export function AuthForm({ next, initialMode = 'login', fullReload = false }: Pr
 
       toast.success(mode === 'login' ? t('auth.welcomeBack') : t('auth.accountCreated'));
       if (mode === 'register') toast.info(t('auth.verifySent'));
+
+      // Si la cuenta es de Platform Admin, abrir su cookie y entrar directo a /admin.
+      let destination = next;
+      if (mode === 'login') {
+        try {
+          const adminResponse = await fetch('/api/admin/session', {
+            method: 'POST',
+            headers: { accept: 'application/json' },
+            credentials: 'same-origin',
+          });
+          const adminPayload = adminResponse.ok
+            ? ((await adminResponse.json().catch(() => null)) as { authenticated?: boolean } | null)
+            : null;
+          if (adminPayload?.authenticated) destination = '/admin';
+        } catch {
+          // Si falla el canje, sigue el ingreso normal.
+        }
+      }
+
       if (fullReload) {
-        window.location.assign(next);
+        window.location.assign(destination);
         return;
       }
-      router.push(next);
+      router.push(destination);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : t('auth.unexpected'));

@@ -18,6 +18,7 @@ import {
   getPlatformSql,
   requirePlatformSql,
   toIsoString,
+  toNumber,
 } from './platform-db.server';
 
 type Row = Record<string, unknown>;
@@ -29,6 +30,8 @@ export interface MasterProductInput {
   category?: string | null;
   description?: string | null;
   imageUrl?: string | null;
+  priceCents?: number | null;
+  currency?: string | null;
   attributes?: Record<string, unknown>;
   active?: boolean;
 }
@@ -62,6 +65,8 @@ export function toMasterProduct(row: Row): MasterProduct {
     category: (row.category as string | null) ?? null,
     description: (row.description as string | null) ?? null,
     imageUrl: (row.image_url as string | null) ?? null,
+    priceCents: toNumber(row.price_cents),
+    currency: String(row.currency ?? 'PEN'),
     attributes:
       row.attributes && typeof row.attributes === 'object'
         ? (row.attributes as Record<string, unknown>)
@@ -154,6 +159,8 @@ export async function createMasterProduct(input: MasterProductInput): Promise<Ma
   const category = clean(input.category, 80);
   const description = clean(input.description, 4000);
   const imageUrl = clean(input.imageUrl, 500);
+  const priceCents = readPriceCents(input.priceCents);
+  const currency = readCurrency(input.currency);
   const attributes =
     input.attributes && typeof input.attributes === 'object' ? input.attributes : {};
 
@@ -162,9 +169,11 @@ export async function createMasterProduct(input: MasterProductInput): Promise<Ma
     try {
       const rows = await sql`
         INSERT INTO master_products (
-          slug, name, brand, category, description, image_url, attributes, active
+          slug, name, brand, category, description, image_url, price_cents, currency,
+          attributes, active
         ) VALUES (
           ${candidate}, ${name}, ${brand}, ${category}, ${description}, ${imageUrl},
+          ${priceCents}, ${currency},
           ${JSON.stringify(attributes)}::jsonb, ${input.active !== false}
         )
         RETURNING *
@@ -213,6 +222,8 @@ export async function updateMasterProduct(
   const description =
     patch.description === undefined ? current.description : clean(patch.description, 4000);
   const imageUrl = patch.imageUrl === undefined ? current.imageUrl : clean(patch.imageUrl, 500);
+  const priceCents = patch.priceCents === undefined ? current.priceCents : readPriceCents(patch.priceCents);
+  const currency = patch.currency === undefined ? current.currency : readCurrency(patch.currency);
   const attributes =
     patch.attributes === undefined ? current.attributes : patch.attributes;
 
@@ -224,6 +235,8 @@ export async function updateMasterProduct(
              category = ${category},
              description = ${description},
              image_url = ${imageUrl},
+             price_cents = ${priceCents},
+             currency = ${currency},
              attributes = ${JSON.stringify(attributes)}::jsonb,
              active = ${patch.active === undefined ? current.active : patch.active === true},
              archived_at = CASE WHEN ${patch.active === true} THEN NULL ELSE archived_at END,
@@ -295,6 +308,20 @@ export async function countPublishedSkusByStore(storeId: string): Promise<number
        AND v.is_active
   `;
   return (rows as Row[]).reduce((sum, row) => sum + Number(row.total ?? 0), 0);
+}
+
+function readPriceCents(value: unknown): number {
+  if (value === undefined || value === null || value === '') return 0;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    throw new CatalogError('invalid_master_product', 'El precio promedio debe ser un número mayor o igual a 0.');
+  }
+  return Math.round(parsed);
+}
+
+function readCurrency(value: unknown): string {
+  const raw = typeof value === 'string' ? value.trim().toUpperCase() : '';
+  return /^[A-Z]{3}$/.test(raw) ? raw : 'PEN';
 }
 
 function isUniqueViolation(error: unknown): boolean {

@@ -143,6 +143,6 @@ test('navegación: rutas internas, sin duplicados y con secciones de admin', () 
     }
   }
 
-  assert.ok(ADMIN_NAV_LINKS.some((link) => link.href === '/admin/analytics'));
-  assert.ok(ADMIN_NAV_LINKS.some((link) => link.href === '/admin/inventario'));
+  assert.ok(ADMIN_NAV_LINKS.some((link) => link.href === '/admin/ganancias'));
+  assert.ok(ADMIN_NAV_LINKS.some((link) => link.href === '/admin/catalogo'));
 });

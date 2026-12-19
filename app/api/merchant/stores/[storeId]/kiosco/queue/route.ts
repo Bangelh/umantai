@@ -7,6 +7,7 @@
 
 import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/auth.server';
+import { isPlatformAdminUser } from '@/lib/platform-admin.server';
 import { platformErrorResponse } from '@/lib/platform-api.server';
 import { getStoreKioskQueue } from '@/lib/store-kiosk.server';
 import { requireStoreAccess } from '@/lib/stores.server';
@@ -24,6 +25,13 @@ export async function GET(request: Request, context: RouteContext) {
     return NextResponse.json(
       { ok: false, error: 'Necesitas iniciar sesión.', code: 'not_authenticated' },
       { status: 401 },
+    );
+  }
+
+  if (await isPlatformAdminUser({ id: user.id, email: user.email })) {
+    return NextResponse.json(
+      { ok: false, code: 'admin_forbidden', error: 'El administrador de plataforma no usa el kiosco de tiendas.' },
+      { status: 403 },
     );
   }
 

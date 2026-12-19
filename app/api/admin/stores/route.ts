@@ -77,7 +77,7 @@ export async function GET(request: Request) {
               code: String(row.plan_code),
               name: String(row.plan_name),
               priceCents: toNumber(row.plan_price_cents),
-              currency: String(row.plan_currency ?? 'USD'),
+              currency: String(row.plan_currency ?? 'PEN'),
               status: (row.subscription_status as string | null) ?? null,
               paid: String(row.plan_code) !== 'free',
             }

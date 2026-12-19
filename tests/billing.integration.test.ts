@@ -149,8 +149,8 @@ test('toda tienda nueva recibe Free 25 explícito, sin método de pago', async (
     plans.map((plan) => [plan.code, plan.skuLimit, plan.priceCents]),
     [
       ['free', 25, 0],
-      ['starter', 50, 400],
-      ['growth', 100, 600],
+      ['starter', 50, 1500],
+      ['growth', 100, 2900],
     ],
   );
 });

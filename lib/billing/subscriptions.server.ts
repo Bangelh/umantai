@@ -47,7 +47,7 @@ function toPlan(row: Row): PlanView {
     code: String(row.plan_code ?? row.code),
     name: String(row.plan_name ?? row.name),
     priceCents: toNumber(row.price_cents),
-    currency: String(row.currency ?? 'USD'),
+    currency: String(row.currency ?? 'PEN'),
     billingInterval: String(row.billing_interval ?? 'month') === 'year' ? 'year' : 'month',
     skuLimit: toNumber(row.sku_limit),
     active: row.active !== false,
@@ -64,7 +64,7 @@ function toSubscription(row: Row): StoreSubscriptionView {
     planCode: String(row.plan_code),
     planName: String(row.plan_name),
     priceCents: toNumber(row.price_cents),
-    currency: String(row.currency ?? 'USD'),
+    currency: String(row.currency ?? 'PEN'),
     billingInterval: String(row.billing_interval ?? 'month') === 'year' ? 'year' : 'month',
     skuLimit: toNumber(row.sku_limit),
     status: String(row.status) as SubscriptionStatus,
@@ -963,4 +963,75 @@ export async function listAdminEventsForStore(
   limit = 100,
 ): Promise<SubscriptionEventView[]> {
   return listStoreSubscriptionEvents(storeId, limit);
+}
+
+export interface SubscriptionRevenueMonth {
+  month: string;
+  amountCents: number;
+  count: number;
+}
+
+export interface SubscriptionRevenueEvent {
+  id: string;
+  storeId: string;
+  storeName: string;
+  eventType: string;
+  planCode: string | null;
+  planName: string | null;
+  amountCents: number;
+  currency: string;
+  createdAt: string;
+}
+
+export interface SubscriptionRevenueOverview {
+  monthly: SubscriptionRevenueMonth[];
+  recent: SubscriptionRevenueEvent[];
+}
+
+/** Ingresos registrados por suscripciones (movimientos con monto > 0). */
+export async function getSubscriptionRevenueOverview(
+  sql: SqlClient = requirePlatformSql(),
+): Promise<SubscriptionRevenueOverview> {
+  const monthRows = await sql`
+    SELECT to_char(date_trunc('month', e.created_at AT TIME ZONE 'America/Lima'), 'YYYY-MM') AS ym,
+           COALESCE(SUM(e.amount_cents), 0)::bigint AS amount_cents,
+           COUNT(*)::int AS event_count
+      FROM subscription_events e
+     WHERE e.amount_cents IS NOT NULL AND e.amount_cents > 0
+     GROUP BY 1
+     ORDER BY 1 DESC
+     LIMIT 12
+  `;
+  const recentRows = await sql`
+    SELECT e.id, e.store_id, s.name AS store_name, e.event_type,
+           p.code AS plan_code, p.name AS plan_name,
+           e.amount_cents, e.currency, e.created_at
+      FROM subscription_events e
+      JOIN stores s ON s.id = e.store_id
+      LEFT JOIN plans p ON p.id = e.to_plan_id
+     WHERE e.amount_cents IS NOT NULL AND e.amount_cents > 0
+     ORDER BY e.created_at DESC, e.id DESC
+     LIMIT 25
+  `;
+
+  return {
+    monthly: (monthRows as Row[])
+      .map((row) => ({
+        month: String(row.ym),
+        amountCents: toNumber(row.amount_cents),
+        count: toNumber(row.event_count),
+      }))
+      .reverse(),
+    recent: (recentRows as Row[]).map((row) => ({
+      id: String(row.id),
+      storeId: String(row.store_id),
+      storeName: String(row.store_name),
+      eventType: String(row.event_type),
+      planCode: row.plan_code ? String(row.plan_code) : null,
+      planName: row.plan_name ? String(row.plan_name) : null,
+      amountCents: toNumber(row.amount_cents),
+      currency: String(row.currency ?? 'PEN'),
+      createdAt: toIsoString(row.created_at),
+    })),
+  };
 }
