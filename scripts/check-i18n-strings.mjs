@@ -90,6 +90,14 @@ const ALLOWED_FILES = new Map([
   ],
   ['app/(site)/admin/kiosco/page.tsx', 'Terminal de kiosco operado por personal en tienda: es.'],
   [
+    'app/(site)/negocio/[storeId]/kiosco/page.tsx',
+    'Kiosco de pedidos del dueño: interfaz de mostrador en español, igual que el kiosco general.',
+  ],
+  [
+    'app/(site)/negocio/[storeId]/kiosco/StoreKiosk.tsx',
+    'Kiosco de pedidos del dueño: interfaz de mostrador en español, igual que el kiosco general.',
+  ],
+  [
     'lib/legal.ts',
     'Contenido de los documentos legales: solo existe en español hasta que el negocio apruebe las versiones en inglés (misma razón que app/legal/*).',
   ],

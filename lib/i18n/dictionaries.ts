@@ -713,6 +713,7 @@ export const MESSAGES = {
     'merchant.pickupChecking': 'Validando…',
     'merchant.pickupDone': 'Pedido {number} entregado y stock actualizado.',
     'merchant.pickupFailed': 'No se pudo entregar el pedido.',
+    'merchant.kioskCta': 'Abrir kiosco de pedidos',
 
     'merchant.catalogSearch': 'Buscar en mi catálogo…',
     'merchant.filterCategory': 'Filtrar por categoría',
@@ -2410,6 +2411,7 @@ export const MESSAGES = {
     'merchant.pickupChecking': 'Checking…',
     'merchant.pickupDone': 'Order {number} delivered and stock updated.',
     'merchant.pickupFailed': 'The order could not be delivered.',
+    'merchant.kioskCta': 'Open orders kiosk',
 
     'merchant.catalogSearch': 'Search my catalog…',
     'merchant.filterCategory': 'Filter by category',
