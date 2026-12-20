@@ -23,7 +23,7 @@ import {
 export const LEGAL_DRAFT_NOTICE =
   'Borrador operativo pendiente de validación del negocio y revisión legal. No constituye asesoría jurídica.';
 
-export const LEGAL_LAST_UPDATED = '2026-10-19';
+export const LEGAL_LAST_UPDATED = '2026-12-20';
 
 export interface LegalSection {
   heading: string;
@@ -166,6 +166,7 @@ export const LEGAL_DOCUMENTS: Record<string, LegalDocument> = {
         paragraphs: [
           'Las cancelaciones y los reembolsos se rigen por la Política de Reembolso, que forma parte de estos términos.',
           'Umantai no ofrece reembolsos voluntarios generales, sin perjuicio de los derechos, garantías, cambios, devoluciones o remedios que correspondan al consumidor conforme a la legislación aplicable.',
+          'Cuando se aprueba un reembolso total, se procesa por el mismo medio de pago a través de Mercado Pago. El pedido pasa al estado Reembolsado, el código de retiro deja de servir y el stock vuelve a la tienda.',
           'Esta cláusula se mantiene como borrador sujeto a revisión legal antes del lanzamiento público.',
         ],
       },
@@ -200,7 +201,7 @@ export const LEGAL_DOCUMENTS: Record<string, LegalDocument> = {
       {
         heading: '1. Alcance y carácter de esta política',
         paragraphs: [
-          'Esta política aplica a compras realizadas en el sitio y en el kiosco de retiro de Umantai, en Perú.',
+          'Esta política aplica a compras realizadas en el sitio y en el kiosco de retiro de cada tienda, en Perú.',
           'Se publica como borrador operativo sujeto a revisión legal. No reemplaza ni limita los derechos, garantías, cambios, devoluciones o remedios que correspondan al consumidor conforme a la legislación aplicable, en particular el Código de Protección y Defensa del Consumidor.',
         ],
       },
@@ -210,6 +211,7 @@ export const LEGAL_DOCUMENTS: Record<string, LegalDocument> = {
           'Umantai no ofrece reembolsos voluntarios generales, sin perjuicio de los derechos, garantías, cambios, devoluciones o remedios que correspondan al consumidor conforme a la legislación aplicable.',
           'Es decir, no mantiene una política comercial de devolución del dinero por decisión unilateral del comprador, como un cambio de opinión, una vez confirmado el pedido.',
           'La ausencia de una política voluntaria general no afecta los derechos que la ley reconoce al consumidor ni los remedios que correspondan cuando el producto o el servicio no cumple lo ofrecido.',
+          'Cuando Umantai aprueba un reembolso por alguno de los supuestos de la sección 3, se procesa según lo indicado en la sección 6.',
         ],
       },
       {
@@ -238,8 +240,11 @@ export const LEGAL_DOCUMENTS: Record<string, LegalDocument> = {
       {
         heading: '6. Cómo se procesa',
         paragraphs: [
-          'Cuando corresponda un reembolso, se realiza por el mismo medio de pago utilizado, a través del proveedor de pagos. El tiempo en reflejarse depende del banco o billetera del comprador.',
-          'Si el pedido todavía no se retiró, el stock reservado se libera al aprobarse la cancelación.',
+          'Cuando corresponda un reembolso, se realiza por el mismo medio de pago utilizado, a través de Mercado Pago, que es el proveedor de pagos. El tiempo en reflejarse depende del banco o billetera del comprador.',
+          'El reembolso que se procesa es total. Al confirmarse, el pedido pasa al estado Reembolsado. Si el pedido todavía no se retiró, el código o PIN de retiro se anula y el stock reservado vuelve a la tienda. Si el pedido ya se retiró, las unidades reembolsadas se devuelven al inventario de la tienda.',
+          'Si el reembolso se hizo directamente en Mercado Pago, el cambio de estado del pedido y la devolución del stock se aplican cuando Mercado Pago confirma la operación al sitio. Si pasó un tiempo razonable y el pedido todavía no figura como Reembolsado, escríbenos con el número de pedido y la referencia de la operación.',
+          'Un reembolso parcial no cambia el estado del pedido ni devuelve el stock de forma automática. Si necesitas un reembolso parcial, escríbenos antes de hacerlo en Mercado Pago.',
+          'Si un pedido tiene más de un pago o el pago se hizo con otro medio, el reembolso se realiza por el mismo medio utilizado, cuando la operación lo permita.',
         ],
       },
       {
