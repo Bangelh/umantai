@@ -6,7 +6,7 @@ import { businessConfig } from '@/config/business';
  * Imagen Open Graph generada en build con `next/og` (viene con Next, 0 deps).
  * Se usa para compartir el sitio en redes/WhatsApp sin subir un asset binario.
  */
-export const alt = `${businessConfig.name} — alimentos y tecnología seleccionados`;
+export const alt = `${businessConfig.name} — productos y comercios cerca de ti`;
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -31,10 +31,10 @@ export default function OpenGraphImage() {
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div style={{ display: 'flex', fontSize: 76, fontWeight: 600, letterSpacing: -3, lineHeight: 1.05 }}>
-            Considered. Curated. Exceptional.
+            Productos y comercios cerca de ti
           </div>
           <div style={{ display: 'flex', fontSize: 30, color: '#b8b8c0' }}>
-            Alimentos y tecnología · Retiro en tienda · Lima, Perú
+            Precios en soles · Retiro en tienda · Lima, Perú
           </div>
         </div>
         <div style={{ display: 'flex', width: '100%', height: 6, background: '#ffffff', opacity: 0.9 }} />

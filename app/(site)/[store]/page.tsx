@@ -64,10 +64,10 @@ interface PageProps {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { store: storeSlug } = await params;
   const slugCheck = validateStoreSlug(storeSlug);
-  if (!slugCheck.ok) return { title: 'Tienda no encontrada' };
+  if (!slugCheck.ok) notFound();
 
   const storefront = await loadStorefront(slugCheck.slug);
-  if (!storefront) return { title: 'Tienda no encontrada' };
+  if (!storefront) notFound();
 
   const { store } = storefront;
   return {

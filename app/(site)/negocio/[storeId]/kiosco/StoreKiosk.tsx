@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -378,10 +379,12 @@ export function StoreKiosk({
                         rel="noreferrer"
                         className="mt-2 block overflow-hidden rounded-xl border border-border bg-background"
                       >
-                        {/* eslint-disable-next-line @next/next/no-img-element -- captura subida por el cliente */}
-                        <img
+                        <Image
                           src={order.paymentProofUrl}
                           alt={`Comprobante del pedido ${order.orderNumber}`}
+                          width={640}
+                          height={480}
+                          unoptimized
                           className="max-h-72 w-full object-contain"
                         />
                         <span className="block border-t border-border px-3 py-2 text-center text-sm font-medium text-brand">

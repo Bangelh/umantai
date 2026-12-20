@@ -39,8 +39,13 @@ let proofRoute: ProofRoute;
 
 const PASSWORD = 'uma-ntai-test-123456';
 
-// PNG de 8 bytes: basta para la firma y para comparar los bytes servidos.
-const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+// PNG real de 8×8: sharp lo convierte a WebP al subirlo como comprobante nuevo.
+const PNG_BYTES = new Uint8Array(
+  Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVQImWPgqjiBFTEMLQkADShSgdHoYMoAAAAASUVORK5CYII=',
+    'base64',
+  ),
+);
 
 interface TestUser {
   id: string;
@@ -59,6 +64,7 @@ const storeA = {} as TestStore;
 const storeB = {} as TestStore;
 
 let privateKey = '';
+let privateStoredBytes: Uint8Array = new Uint8Array();
 let privateOrderId = '';
 let legacyKey = '';
 let legacyOrderId = '';
@@ -98,6 +104,8 @@ before(async () => {
   });
   privateKey = privateAsset.key;
   assert.match(privateKey, /^private\/store_banner\//);
+  privateStoredBytes = (await storage.getMedia(privateKey))?.bytes ?? new Uint8Array();
+  assert.ok(privateStoredBytes.length > 0);
 
   // Comprobante legacy: público en su origen, pero referenciado por un pedido.
   legacyKey = `store_banner/${storeA.id}/${randomUUID()}.png`;
@@ -216,10 +224,10 @@ test('privado: /api/media responde 404 aunque se conozca la key', async () => {
 test('privado: la tienda dueña lo lee con 200 y los bytes exactos', async () => {
   const response = await proofGet(storeA.id, privateOrderId, ownerA);
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get('content-type'), 'image/png');
+  assert.equal(response.headers.get('content-type'), 'image/webp');
   assert.equal(response.headers.get('cache-control'), 'private, no-store');
   assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
-  assert.deepEqual(Array.from(new Uint8Array(await response.arrayBuffer())), Array.from(PNG_BYTES));
+  assert.deepEqual(Array.from(new Uint8Array(await response.arrayBuffer())), Array.from(privateStoredBytes));
 });
 
 test('privado: sin sesión es 401 y otra tienda es 403', async () => {

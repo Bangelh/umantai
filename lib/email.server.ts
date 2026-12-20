@@ -39,7 +39,7 @@ import { getPrefixedEnv } from './env';
 import { getPlatformSql } from './platform-db.server';
 import { isProductionRuntime } from './runtime-environment.server';
 
-export type EmailPurpose = 'verify_email' | 'reset_password' | 'store_created';
+export type EmailPurpose = 'verify_email' | 'reset_password' | 'store_created' | 'otp';
 
 export interface TransactionalEmail {
   to: string;
@@ -329,6 +329,48 @@ export function buildStoreCreatedEmail(
     // Sin token: el "vencimiento" solo controla cuánto vive la fila del outbox
     // de test. Una semana es suficiente para inspeccionarla.
     expiresInSeconds: 7 * 24 * 3_600,
+  };
+}
+
+export function buildOtpEmail(
+  to: string,
+  otp: string,
+  type: 'sign-in' | 'email-verification' | 'forget-password' | 'change-email',
+  expiresInSeconds = 600,
+): TransactionalEmail {
+  const minutes = Math.max(1, Math.round(expiresInSeconds / 60));
+  const reason =
+    type === 'sign-in'
+      ? 'Para iniciar sesión'
+      : type === 'forget-password'
+        ? 'Para restablecer tu contraseña'
+        : type === 'change-email'
+          ? 'Para cambiar tu correo'
+          : 'Para verificar tu correo';
+  const text = [
+    `Tu código de UMANTAI: ${otp}`,
+    '',
+    `${reason}, usa este código de un solo uso. Vence en ${minutes} minutos.`,
+    '',
+    'Si no solicitaste este código, ignora este mensaje.',
+  ].join('\n');
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://umantai.com').replace(/\/+$/, '');
+
+  return {
+    to,
+    subject: `Tu código de verificación · UMANTAI`,
+    text,
+    html: layout(
+      'Tu código de verificación',
+      `<p style="margin:0 0 12px;font-size:15px;color:#444444;">${escapeHtml(reason)}, usa este código de un solo uso:</p>
+       <p style="margin:0 0 12px;font-size:32px;letter-spacing:8px;font-weight:700;color:#111111;">${escapeHtml(otp)}</p>
+       <p style="margin:0 0 8px;font-size:15px;color:#444444;">Vence en ${minutes} minutos. Si no lo solicitaste, ignora este mensaje.</p>`,
+      'Ir a UMANTAI',
+      siteUrl,
+    ),
+    purpose: 'otp',
+    actionUrl: siteUrl,
+    expiresInSeconds,
   };
 }
 

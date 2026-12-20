@@ -589,10 +589,13 @@ function imageFile(bytes: Uint8Array, name = 'imagen.png'): File {
   return new File([bytes as unknown as BlobPart], name, { type: 'image/png' });
 }
 
-const PNG_BYTES = new Uint8Array([
-  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-  0x00, 0x00, 0x00, 0x00,
-]);
+// PNG real de 8×8: sharp lo valida y lo convierte a WebP al guardarlo.
+const PNG_BYTES = new Uint8Array(
+  Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVQImWPgqjiBFTEMLQkADShSgdHoYMoAAAAASUVORK5CYII=',
+    'base64',
+  ),
+);
 
 test('storage: guarda una imagen válida con key del servidor y la sirve', async () => {
   const media = await storage.putImage({
@@ -606,17 +609,18 @@ test('storage: guarda una imagen válida con key del servidor y la sirve', async
     })).id as string,
   });
 
-  assert.match(media.key, /^product_image\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.png$/);
-  assert.equal(media.mime, 'image/png');
+  assert.match(media.key, /^product_image\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.webp$/);
+  assert.equal(media.mime, 'image/webp');
   assert.ok(!media.key.includes('..'));
 
   const fetched = await storage.getMedia(media.key);
   assert.ok(fetched);
-  assert.equal(fetched?.mime, 'image/png');
-  assert.deepEqual(Array.from(fetched?.bytes ?? []), Array.from(PNG_BYTES));
+  assert.equal(fetched?.mime, 'image/webp');
+  assert.equal(Buffer.from(fetched?.bytes ?? []).subarray(0, 4).toString(), 'RIFF');
+  assert.equal(Buffer.from(fetched?.bytes ?? []).subarray(8, 12).toString(), 'WEBP');
 
   assert.equal(await storage.getMedia('../etc/passwd'), null);
-  assert.equal(await storage.getMedia(media.key.replace('.png', '.jpg')), null);
+  assert.equal(await storage.getMedia(media.key.replace('.webp', '.jpg')), null);
 });
 
 test('storage: rechaza MIME falso y archivo demasiado grande', async () => {

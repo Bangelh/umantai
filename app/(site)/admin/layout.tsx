@@ -9,6 +9,7 @@ import { AdminBackdrop } from './components/AdminBackdrop';
  */
 export const metadata: Metadata = {
   title: 'Platform Admin',
+  description: 'Panel privado de administración de la plataforma UMANTAI.',
   robots: { index: false, follow: false, nocache: true },
 };
 

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { expireStaleOrders, getIssuedPickupCode, getOrderByPublicToken } from "@/lib/commerce.server";
@@ -41,6 +42,12 @@ import type { MessageKey } from "@/lib/i18n/dictionaries";
 // El tono del badge ya NO se define acá: vive en `lib/order-status-copy.ts` y lo
 // pinta `components/orders/OrderStatusBadge.tsx`, compartido con el panel del
 // merchant. Así un cambio de criterio no deja dos pantallas contradiciéndose.
+
+export const metadata: Metadata = {
+  title: 'Tu pedido',
+  description: 'Consulta el estado, el pago y el código de retiro de tu pedido en UMANTAI.',
+  robots: { index: false, follow: false },
+};
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

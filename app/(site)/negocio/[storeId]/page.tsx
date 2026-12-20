@@ -14,6 +14,7 @@
 import { currentPath } from '@/lib/current-path.server';
 import { loginHref, prefixIfRediseno } from '@/lib/rediseno-paths';
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import {
@@ -66,7 +67,11 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getTranslator();
-  return { title: t('merchant.dashboard'), robots: { index: false, follow: false } };
+  return {
+    title: t('merchant.dashboard'),
+    description: 'Panel privado de tu tienda: pedidos, catálogo, inventario y configuración.',
+    robots: { index: false, follow: false },
+  };
 }
 
 interface PageProps {
@@ -223,10 +228,11 @@ export default async function MerchantStorePage({ params }: PageProps) {
       >
         <div className="flex min-w-0 items-start gap-3">
           {store.logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- imagen subida por el comercio
-            <img
+            <Image
               src={store.logoUrl}
               alt={`Logo de ${store.name}`}
+              width={56}
+              height={56}
               className="h-14 w-14 shrink-0 rounded-2xl border border-border object-cover"
             />
           ) : (

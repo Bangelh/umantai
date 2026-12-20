@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, ShoppingBag, ShoppingCart } from "lucide-react";
+import { Home, MessageCircle, ShoppingBag, ShoppingCart } from "lucide-react";
 import { useCartStore } from "@/lib/cartStore";
 import { useHydrated } from "@/lib/useHydrated";
 import { useI18n } from "@/components/i18n/I18nProvider";
@@ -19,6 +19,7 @@ export function MobileBottomNav() {
   const tabs = [
     { href: "/", label: t('nav.home'), icon: Home },
     { href: "/#buscar", label: t('nav.shop'), icon: ShoppingBag },
+    { href: "/contacto", label: t('nav.contact'), icon: MessageCircle },
     { href: "/cart", label: t('nav.cart'), icon: ShoppingCart },
   ];
 
@@ -35,7 +36,8 @@ export function MobileBottomNav() {
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
-    return pathname.startsWith(href);
+    if (href === "/#buscar") return false;
+    return pathname === href || pathname.startsWith(`${href}/`);
   };
 
   const getCount = (href: string) => (href === "/cart" ? cartCount : 0);

@@ -109,8 +109,8 @@ export function AuthForm({ next, initialMode = 'login', fullReload = false }: Pr
       const endpoint = mode === 'login' ? '/api/auth/sign-in/email' : '/api/auth/sign-up/email';
       const body =
         mode === 'login'
-          ? { email: normalizedEmail, password }
-          : { email: normalizedEmail, password, name: trimmedName };
+          ? { email: normalizedEmail, password, rememberMe: false }
+          : { email: normalizedEmail, password, name: trimmedName, rememberMe: false };
 
       const response = await fetch(endpoint, {
         method: 'POST',

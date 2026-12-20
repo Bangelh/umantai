@@ -12,6 +12,7 @@ import './kiosk.css';
  */
 export const metadata: Metadata = {
   title: 'Kiosco de retiro',
+  description: 'Pantalla operativa para confirmar entregas con código de retiro.',
   robots: { index: false, follow: false, nocache: true },
 };
 

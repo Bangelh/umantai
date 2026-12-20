@@ -31,6 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getTranslator();
   return {
     title: t('account.kicker'),
+    description: 'Consulta tu perfil, tus pedidos y los accesos a tus tiendas en UMANTAI.',
     robots: { index: false, follow: false },
   };
 }

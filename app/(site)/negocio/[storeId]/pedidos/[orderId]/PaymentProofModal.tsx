@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 
@@ -53,10 +54,12 @@ export function PaymentProofModal({
         className="relative mt-3 block w-full overflow-hidden rounded-xl border border-border bg-background"
         aria-label={openLabel}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element -- captura subida por el cliente */}
-        <img
+        <Image
           src={url}
           alt={label}
+          width={800}
+          height={600}
+          unoptimized
           className="max-h-80 w-full object-contain"
         />
         <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-3 text-left text-sm font-medium text-white">
@@ -94,10 +97,12 @@ export function PaymentProofModal({
             className="max-h-[85vh] max-w-[92vw] overflow-auto"
             onClick={(event) => event.stopPropagation()}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element -- captura subida por el cliente */}
-            <img
+            <Image
               src={url}
               alt={label}
+              width={1200}
+              height={900}
+              unoptimized
               onClick={() => setZoomed((value) => !value)}
               className={`rounded-lg bg-white object-contain transition-transform ${
                 zoomed ? 'max-w-none scale-150 cursor-zoom-out' : 'max-h-[85vh] cursor-zoom-in'

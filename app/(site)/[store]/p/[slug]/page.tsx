@@ -38,12 +38,11 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { store, slug } = await params;
-  const { t } = await getTranslator();
   const slugCheck = validateStoreSlug(store);
-  if (!slugCheck.ok) return { title: t('product.notFound'), robots: { index: false, follow: false } };
+  if (!slugCheck.ok) notFound();
 
   const detail = await loadProductDetail(slugCheck.slug, slug);
-  if (!detail) return { title: t('product.notFound'), robots: { index: false, follow: false } };
+  if (!detail) notFound();
 
   return {
     title: `${detail.product.name} · ${detail.store.name}`,

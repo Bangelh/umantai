@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Image from 'next/image';
 import { Package } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -396,8 +397,13 @@ export default function MasterCatalogPage() {
           <li key={product.id} className="py-3">
             <div className="flex items-start gap-3">
             {product.imageUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element -- imagen del catálogo maestro
-              <img src={product.imageUrl} alt="" className="h-12 w-12 rounded-lg border border-border object-cover" />
+              <Image
+                src={product.imageUrl}
+                alt=""
+                width={48}
+                height={48}
+                className="h-12 w-12 rounded-lg border border-border object-cover"
+              />
             ) : (
               <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-border bg-surface-raised text-sm font-semibold text-tertiary">
                 {product.name.slice(0, 1).toUpperCase()}

@@ -23,6 +23,8 @@
 
 import { randomUUID } from 'node:crypto';
 
+import sharp from 'sharp';
+
 import { CatalogError } from './catalog';
 import {
   PRIVATE_MEDIA_PREFIX,
@@ -241,8 +243,8 @@ export async function putImage(input: PutImageInput): Promise<StoredMedia> {
     );
   }
 
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const format = detectImageFormat(bytes);
+  const originalBytes = new Uint8Array(await file.arrayBuffer());
+  const format = detectImageFormat(originalBytes);
   if (!format) {
     throw new CatalogError(
       'media_invalid_mime',
@@ -250,6 +252,25 @@ export async function putImage(input: PutImageInput): Promise<StoredMedia> {
       415,
     );
   }
+
+  // Normaliza todo a WebP y limita el lado mayor a 1600 px: las fotos de
+  // celular llegan de 3–5 MB y no necesitan ese tamaño en la vitrina.
+  let bytes: Uint8Array;
+  try {
+    const optimized = await sharp(Buffer.from(originalBytes))
+      .rotate()
+      .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 84, effort: 4 })
+      .toBuffer();
+    bytes = new Uint8Array(optimized);
+  } catch {
+    throw new CatalogError(
+      'media_processing_failed',
+      'No se pudo procesar la imagen. Prueba con otro archivo JPG, PNG o WebP.',
+      415,
+    );
+  }
+  const storedFormat = { mime: 'image/webp' as const, extension: 'webp' as const };
 
   const owner =
     input.scope === 'master_image'
@@ -265,10 +286,10 @@ export async function putImage(input: PutImageInput): Promise<StoredMedia> {
   // base y se leen sólo por la ruta autenticada del pedido.
   const isPrivate = input.visibility === 'private';
   const driver: MediaDriver = isPrivate ? 'db' : mediaDriver();
-  const key = `${isPrivate ? PRIVATE_MEDIA_PREFIX : ''}${input.scope}/${owner}/${randomUUID()}.${format.extension}`;
+  const key = `${isPrivate ? PRIVATE_MEDIA_PREFIX : ''}${input.scope}/${owner}/${randomUUID()}.${storedFormat.extension}`;
 
   if (driver === 'r2') {
-    await r2Request('PUT', key, bytes, format.mime);
+    await r2Request('PUT', key, bytes, storedFormat.mime);
   }
 
   const sql = requirePlatformSql();
@@ -277,7 +298,7 @@ export async function putImage(input: PutImageInput): Promise<StoredMedia> {
       scope, object_key, mime, size_bytes, data, storage_driver,
       store_id, store_product_id, master_product_id, created_by_user_id
     ) VALUES (
-      ${input.scope}, ${key}, ${format.mime}, ${bytes.byteLength},
+      ${input.scope}, ${key}, ${storedFormat.mime}, ${bytes.byteLength},
       ${driver === 'db' ? Buffer.from(bytes) : null}, ${driver},
       ${input.storeId ?? null}::uuid, ${input.storeProductId ?? null}::uuid,
       ${input.masterProductId ?? null}::uuid, ${input.userId}

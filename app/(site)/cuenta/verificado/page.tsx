@@ -18,7 +18,11 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getTranslator();
-  return { title: t('verify.title'), robots: { index: false, follow: false } };
+  return {
+    title: t('verify.title'),
+    description: 'Resultado de la verificación de tu correo en UMANTAI.',
+    robots: { index: false, follow: false },
+  };
 }
 
 interface PageProps {

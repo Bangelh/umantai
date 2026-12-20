@@ -21,7 +21,11 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getTranslator();
-  return { title: t('merchant.myStores'), robots: { index: false, follow: false } };
+  return {
+    title: t('merchant.myStores'),
+    description: 'Administra tus tiendas, pedidos y catálogo en el panel de comerciantes de UMANTAI.',
+    robots: { index: false, follow: false },
+  };
 }
 
 export default async function MerchantHomePage() {

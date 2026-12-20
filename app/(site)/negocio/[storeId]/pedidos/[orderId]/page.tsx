@@ -38,7 +38,11 @@ interface PageProps {
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getTranslator();
-  return { title: t('merchant.orders'), robots: { index: false, follow: false } };
+  return {
+    title: t('merchant.orders'),
+    description: 'Detalle privado de un pedido de tu tienda en UMANTAI.',
+    robots: { index: false, follow: false },
+  };
 }
 
 export default async function MerchantOrderDetailPage({ params }: PageProps) {

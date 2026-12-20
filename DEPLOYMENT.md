@@ -64,7 +64,7 @@ Sin las variables de Upstash el límite de tasa corre en memoria: es correcto co
 Dos juegos de migraciones, en este orden:
 
 ```bash
-# 1. Tablas de la plataforma (db/migrations/001…031, idempotentes)
+# 1. Tablas de la plataforma (db/migrations/001…034, idempotentes)
 node --import tsx scripts/apply-migrations.ts
 
 # 2. Tablas de Payload, aisladas en el esquema `payload`
@@ -79,12 +79,14 @@ npm run seed:inventory
 - **Payload vive en su propio esquema (`payload`), no en `public`.** Su colección `users` (login del CMS) chocaría con `users` de Better Auth (`db/migrations/012_auth.sql`). El adaptador se configura con `schemaName: 'payload'` en `payload.config.ts`, y las migraciones de `migrations/` califican cada tabla (`"payload"."products"`, etc.).
 - La migración inicial de Payload crea el esquema si no existe, así que se puede aplicar sobre una base vacía.
 - `030_store_payouts.sql` crea `store_payouts`, `store_payout_items` y `record_store_payout()`; `031_store_payout_requests.sql` crea `store_payout_requests`. Ambas ya están aplicadas en producción.
-- En producción se aplican con la cadena directa y `--allow-production` (o con `.tools/apply-sql.mjs`): `node --import tsx scripts/apply-migrations.ts 031 --allow-production`.
+- En producción se aplican con la cadena directa y `--allow-production` (o con `.tools/apply-sql.mjs`): `node --import tsx scripts/apply-migrations.ts 034 --allow-production`.
+- `034_payment_webhook_event_queue.sql` agrega `event_id`, `event_type`, `processing_status`, `processed_at` y `processing_error` a `payment_webhook_events`, con índice único por `event_id`.
 
 ## 4.1 Mercado Pago (pagos y suscripciones)
 
 - Cuenta de **Mercado Pago Perú** de UMANTAI. El token de producción (`APP_USR-…`) y el secreto de webhooks viven solo en Vercel (Production y Preview).
-- **Webhook:** `https://umantai.com/api/payments/webhook`. En el panel de Mercado Pago (Tu aplicación → Webhooks) se registra esa URL y los eventos `payment`, `subscription_preapproval` y `subscription_authorized_payment`. El secreto de firma debe ser el mismo que `MERCADOPAGO_WEBHOOK_SECRET`; sin firma válida el webhook responde 401.
+- **Webhook:** `https://umantai.com/api/payments/webhook`. En el panel de Mercado Pago (Tu aplicación → Webhooks) se registra esa URL y los eventos `payment`, `subscription_preapproval` y `subscription_authorized_payment`. El secreto de firma es obligatorio y debe ser el mismo que `MERCADOPAGO_WEBHOOK_SECRET`; sin secreto, sin firma o con `ts` fuera de 5 minutos el webhook responde 401.
+- **Respuesta rápida:** el webhook valida firma, registra el aviso en `payment_webhook_events` y responde 200. El procesamiento (consultar Mercado Pago y confirmar el pedido o suscripción) corre después con `after()`. Un mismo `event_id` se procesa una sola vez; si falla queda con `processing_status='failed'` y `processing_error` para diagnóstico.
 - **Pago de pedidos:** Checkout Pro. El monto sale del pedido guardado; el pedido se confirma solo cuando el webhook consulta el pago en la API y lo ve `approved`.
 - **Suscripciones:** `preapproval` en soles (`BILLING_USD_TO_PEN` convierte el precio del plan). La tienda autoriza el débito mensual en Mercado Pago; no se guardan tarjetas.
 - **Dinero de ventas en línea:** entra a la cuenta de Mercado Pago de UMANTAI. Los depósitos a tiendas son manuales (Yape, Plin o transferencia) y se registran en `/admin/pagos`; la tienda ve su saldo y puede pedir el depósito en `/negocio/<storeId>`.
@@ -158,7 +160,7 @@ curl -sI https://www.umantai.com    # 308 → https://umantai.com/
 | `PAYLOAD_SECRET` ausente en producción | El build falla a propósito | Cargarlo en Production (32 bytes aleatorios) |
 | Imágenes en `media_assets` (`MEDIA_DRIVER=db`) | Consume almacenamiento de Neon | Pasar a `r2` cuando crezca |
 | Deploy por push a `main` | Un merge publica producción sin pasar por `vercel --prod` | Revisar el estado `Vercel` del commit antes de mergear (§10) |
-| `MERCADOPAGO_WEBHOOK_SECRET` incorrecto | Mercado Pago recibe 401 y no se confirman pagos | Copiar el secreto de la aplicación en Vercel y probar un pago de prueba |
+| `MERCADOPAGO_WEBHOOK_SECRET` ausente o incorrecto | Mercado Pago recibe 401 y no se confirman pagos | Copiar el secreto de la aplicación en Vercel y probar un pago de prueba |
 | Token de prueba en producción | Pagos reales no aparecen | Usar `APP_USR-…` y `MERCADOPAGO_SANDBOX=false` en Production |
 | Saldos de tiendas sin pagar | Deuda acumulada sin control | Revisar `/admin/pagos` y las solicitudes de depósito; registrar cada pago con su referencia |
 

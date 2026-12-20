@@ -1,7 +1,14 @@
+import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 
 import { getPlatformAdminSession } from '@/lib/platform-admin.server';
+
+export const metadata: Metadata = {
+  title: 'Diagnóstico',
+  description: 'Ruta privada de diagnóstico del entorno de UMANTAI.',
+  robots: { index: false, follow: false, nocache: true },
+};
 
 /**
  * /debug queda fuera del sitio público.

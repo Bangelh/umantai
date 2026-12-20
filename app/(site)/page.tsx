@@ -5,8 +5,8 @@
  * esperar al GPS ni a una segunda petición). El cliente `DiscoveryHome` toma el
  * control para geolocalización, radio y búsqueda incremental.
  *
- * No hay cards gigantes ni fotos de producto: la experiencia principal es una
- * lista densa, pensada para móvil.
+ * No hay cards gigantes: la experiencia principal es una lista densa con
+ * miniaturas ligeras, pensada para móvil y conexiones lentas.
  */
 
 import type { Metadata } from 'next';
@@ -101,6 +101,13 @@ async function loadInitial(): Promise<DiscoveryResponse> {
 export default async function HomePage() {
   const [{ t }, initial] = await Promise.all([getTranslator(), loadInitial()]);
   const businessWhatsAppUrl = whatsappUrl(t('home.businessWhatsAppMessage'));
+  const summary =
+    initial.metadata.total > 0 || initial.stores.length > 0
+      ? t('home.catalogSummary', {
+          products: initial.metadata.total,
+          stores: initial.stores.length,
+        })
+      : '';
 
   return (
     <main className="min-h-screen">
@@ -111,6 +118,9 @@ export default async function HomePage() {
         copy={{
           title: t('home.title'),
           subtitle: t('home.subtitle'),
+          ctaProducts: t('home.ctaProducts'),
+          ctaStores: t('home.ctaStores'),
+          summary,
         }}
       />
 

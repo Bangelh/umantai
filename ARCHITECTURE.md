@@ -492,7 +492,7 @@ erDiagram
 | RN-18 | Los importes del pedido son un snapshot inmutable. |
 | RN-19 | Todo pedido conserva historial de estados con actor y fecha. |
 | RN-20 | El acceso público al pedido es por `public_token`, nunca por el UUID interno. |
-| RN-21 | El webhook de Mercado Pago exige firma `x-signature` válida cuando hay secreto configurado y siempre vuelve a consultar el recurso en la API antes de confirmar. |
+| RN-21 | El webhook de Mercado Pago exige `MERCADOPAGO_WEBHOOK_SECRET` y firma `x-signature` válida (con `ts` vigente dentro de 5 minutos), registra el `event_id` en `payment_webhook_events`, responde rápido y procesa después; siempre vuelve a consultar el recurso en la API antes de confirmar. |
 | RN-22 | El monto del pago en línea y del preapproval se calcula en el servidor desde el pedido o el plan; nunca se confía en el navegador. |
 | RN-23 | El saldo pendiente de una tienda es la suma de sus pedidos pagados en línea en modo real, no cancelados, reembolsados o vencidos, y todavía no cubiertos por un pago registrado. |
 | RN-24 | Un pedido no se puede liquidar dos veces: `store_payout_items.order_id` es único y el registro es atómico. |

@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Package, Search } from 'lucide-react';
 import { toast } from 'sonner';
@@ -761,8 +762,14 @@ export function MerchantCatalog({
                   {imageFile && <span className="text-xs text-secondary">{imageFile.name}</span>}
                 </div>
                 {imagePreview && (
-                  // eslint-disable-next-line @next/next/no-img-element -- vista previa local
-                  <img src={imagePreview} alt="" className="mt-2 h-24 w-24 rounded-lg border border-border object-cover" />
+                  <Image
+                    src={imagePreview}
+                    alt=""
+                    width={96}
+                    height={96}
+                    unoptimized
+                    className="mt-2 h-24 w-24 rounded-lg border border-border object-cover"
+                  />
                 )}
                 <p className="mt-1 text-[11px] text-muted">{t('merchant.productPhotoHint')}</p>
                 <input
@@ -904,10 +911,11 @@ export function MerchantCatalog({
                   {/* Foto con el botón a la vista, siempre debajo de la imagen. */}
                   <div className="w-[76px] shrink-0 sm:w-[88px]">
                     {product.imageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- imagen del comercio
-                      <img
+                      <Image
                         src={product.imageUrl}
                         alt=""
+                        width={88}
+                        height={88}
                         className="h-[76px] w-full rounded-xl border border-border object-cover sm:h-[88px]"
                       />
                     ) : (

@@ -745,14 +745,30 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
                     stock: product.inStock ? t('search.available') : t('search.outOfStock'),
                   })}
                 >
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-body-lg font-medium leading-tight text-primary">
-                      {product.name}
+                  <span className="flex min-w-0 flex-1 items-center gap-3">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-surface-raised text-base font-semibold text-tertiary">
+                      {product.imageUrl ? (
+                        <Image
+                          src={product.imageUrl}
+                          alt=""
+                          width={48}
+                          height={48}
+                          sizes="48px"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        product.name.slice(0, 1).toUpperCase()
+                      )}
                     </span>
-                    <span className="mt-0.5 block truncate text-sm text-tertiary">
-                      {product.storeName}
-                      {product.distanceKm !== null && ` · ${formatDistanceKm(product.distanceKm, locale)}`}
-                      {product.brand && ` · ${product.brand}`}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-body-lg font-medium leading-tight text-primary">
+                        {product.name}
+                      </span>
+                      <span className="mt-0.5 block truncate text-sm text-tertiary">
+                        {product.storeName}
+                        {product.distanceKm !== null && ` · ${formatDistanceKm(product.distanceKm, locale)}`}
+                        {product.brand && ` · ${product.brand}`}
+                      </span>
                     </span>
                   </span>
                   <span className="shrink-0 text-right">
@@ -803,7 +819,7 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
 
       {/* Tiendas: carrusel automático. La lista de productos ya es larga; una
           grilla de tiendas debajo duplicaba el scroll vertical. */}
-      <section aria-label={t('search.storesSection')} className="mt-12">
+      <section id="tiendas" aria-label={t('search.storesSection')} className="mt-12 scroll-mt-24">
         <div className="flex flex-col gap-2 border-b border-border pb-3 sm:flex-row sm:items-end sm:justify-between">
           <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">
             {t('search.storesAll')}

@@ -27,9 +27,11 @@
  */
 
 import { betterAuth } from 'better-auth';
+import { emailOTP, haveIBeenPwned } from 'better-auth/plugins';
 import { Pool } from 'pg';
 import { getDatabaseUrl } from './db';
 import {
+  buildOtpEmail,
   buildResetPasswordEmail,
   buildVerifyEmail,
   sendTransactionalEmail,
@@ -247,6 +249,27 @@ export function getAuthServer(): BetterAuthInstance {
         await sendTransactionalEmail(buildVerifyEmail(String(user.email), url));
       },
     },
+
+    plugins: [
+      // Bloquea contraseñas que aparecen en filtraciones públicas (k-anonimato:
+      // solo se envía el prefijo del hash SHA-1 a Have I Been Pwned).
+      haveIBeenPwned({
+        customPasswordCompromisedMessage:
+          'Esa contraseña apareció en filtraciones públicas. Elige una diferente.',
+      }),
+      // Códigos OTP: 6 dígitos, vencen en 10 minutos, se guardan con hash y
+      // admiten como máximo 5 intentos fallidos. Sirven para verificación,
+      // recuperación e ingreso sin contraseña (endpoints /api/auth/email-otp/*).
+      emailOTP({
+        otpLength: 6,
+        expiresIn: 600,
+        allowedAttempts: 5,
+        storeOTP: 'hashed',
+        sendVerificationOTP: async ({ email, otp, type }) => {
+          await sendTransactionalEmail(buildOtpEmail(email, otp, type, 600));
+        },
+      }),
+    ],
 
     advanced: {
       // Cookie `Secure` en cualquier despliegue https (staging incluido).

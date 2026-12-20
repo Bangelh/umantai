@@ -101,6 +101,7 @@ test('firma de webhook válida, inválida y con headers faltantes', () => {
   const dataId = '123456789';
   const requestId = 'req-abc';
   const ts = '1700000000';
+  const now = 1700000000 * 1000;
   const manifest = `id:${dataId};request-id:${requestId};ts:${ts};`;
   const v1 = createHmac('sha256', secret).update(manifest).digest('hex');
 
@@ -110,6 +111,7 @@ test('firma de webhook válida, inválida y con headers faltantes', () => {
       xRequestId: requestId,
       dataId,
       secret,
+      now,
     }),
     { ok: true },
   );
@@ -120,6 +122,7 @@ test('firma de webhook válida, inválida y con headers faltantes', () => {
       xRequestId: requestId,
       dataId,
       secret: 'otro-secreto',
+      now,
     }),
     { ok: false, reason: 'invalid_signature' },
   );
@@ -135,6 +138,60 @@ test('firma de webhook válida, inválida y con headers faltantes', () => {
   );
 });
 
+test('firma de webhook rechaza timestamps viejos, futuros o inválidos', () => {
+  const secret = 'secreto';
+  const dataId = '123456789';
+  const requestId = 'req-abc';
+  const nowSeconds = 1_700_000_000;
+  const sign = (ts: string) => {
+    const v1 = createHmac('sha256', secret)
+      .update(`id:${dataId};request-id:${requestId};ts:${ts};`)
+      .digest('hex');
+    return `ts=${ts},v1=${v1}`;
+  };
+
+  assert.deepEqual(
+    verifyWebhookSignature({
+      xSignature: sign(String(nowSeconds - 300)),
+      xRequestId: requestId,
+      dataId,
+      secret,
+      now: nowSeconds * 1000,
+    }),
+    { ok: true },
+  );
+  assert.deepEqual(
+    verifyWebhookSignature({
+      xSignature: sign(String(nowSeconds - 301)),
+      xRequestId: requestId,
+      dataId,
+      secret,
+      now: nowSeconds * 1000,
+    }),
+    { ok: false, reason: 'stale_timestamp' },
+  );
+  assert.deepEqual(
+    verifyWebhookSignature({
+      xSignature: sign(String(nowSeconds + 301)),
+      xRequestId: requestId,
+      dataId,
+      secret,
+      now: nowSeconds * 1000,
+    }),
+    { ok: false, reason: 'stale_timestamp' },
+  );
+  assert.deepEqual(
+    verifyWebhookSignature({
+      xSignature: sign('no-es-un-numero'),
+      xRequestId: requestId,
+      dataId,
+      secret,
+      now: nowSeconds * 1000,
+    }),
+    { ok: false, reason: 'invalid_timestamp' },
+  );
+});
+
 test('la firma usa data.id en minúsculas cuando es alfanumérico', () => {
   const secret = 'secreto';
   const dataId = 'AbC123';
@@ -142,7 +199,13 @@ test('la firma usa data.id en minúsculas cuando es alfanumérico', () => {
   const manifest = `id:abc123;ts:${ts};`;
   const v1 = createHmac('sha256', secret).update(manifest).digest('hex');
   assert.deepEqual(
-    verifyWebhookSignature({ xSignature: `ts=${ts},v1=${v1}`, xRequestId: null, dataId, secret }),
+    verifyWebhookSignature({
+      xSignature: `ts=${ts},v1=${v1}`,
+      xRequestId: null,
+      dataId,
+      secret,
+      now: 1700000000 * 1000,
+    }),
     { ok: true },
   );
 });
@@ -150,27 +213,27 @@ test('la firma usa data.id en minúsculas cuando es alfanumérico', () => {
 test('extrae el evento del formato nuevo y del IPN viejo', () => {
   const modern = extractWebhookEvent({
     searchParams: new URLSearchParams(),
-    body: { type: 'payment', data: { id: '987654' } },
+    body: { id: 778899, type: 'payment', data: { id: '987654' } },
   });
-  assert.deepEqual(modern, { type: 'payment', dataId: '987654' });
+  assert.deepEqual(modern, { type: 'payment', dataId: '987654', eventId: '778899' });
 
   const legacy = extractWebhookEvent({
     searchParams: new URLSearchParams('topic=preapproval&id=abc-123'),
     body: null,
   });
-  assert.deepEqual(legacy, { type: 'preapproval', dataId: 'abc-123' });
+  assert.deepEqual(legacy, { type: 'preapproval', dataId: 'abc-123', eventId: null });
 
   const authorized = extractWebhookEvent({
     searchParams: new URLSearchParams(),
     body: { type: 'subscription_authorized_payment', data: { id: '555' } },
   });
-  assert.deepEqual(authorized, { type: 'authorized_payment', dataId: '555' });
+  assert.deepEqual(authorized, { type: 'authorized_payment', dataId: '555', eventId: null });
 
   const ignorado = extractWebhookEvent({
     searchParams: new URLSearchParams(),
     body: { type: 'merchant_order', data: { id: '1' } },
   });
-  assert.deepEqual(ignorado, { type: 'unknown', dataId: '1' });
+  assert.deepEqual(ignorado, { type: 'unknown', dataId: '1', eventId: null });
 });
 
 test('referencias de cobro de suscripción: ida y vuelta y rechazo de basura', () => {

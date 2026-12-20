@@ -17,7 +17,11 @@ import { getTranslator } from '@/lib/i18n/server';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getTranslator();
-  return { title: t('error.notFoundTitle'), robots: { index: false, follow: false } };
+  return {
+    title: t('error.notFoundTitle'),
+    description: t('error.notFoundBody'),
+    robots: { index: false, follow: false },
+  };
 }
 
 export default async function NotFound() {
@@ -43,9 +47,14 @@ export default async function NotFound() {
         <p className="mx-auto mt-2 max-w-prose text-sm leading-relaxed text-secondary">
           {t('error.notFoundBody')}
         </p>
-        <Link href={homeHref} className="btn-primary mt-5 text-sm">
-          {t('error.notFoundBack')}
-        </Link>
+        <div className="mt-5 flex flex-wrap justify-center gap-3">
+          <Link href={homeHref} className="btn-primary text-sm">
+            {t('error.notFoundBack')}
+          </Link>
+          <Link href="/contacto" className="btn-secondary text-sm">
+            {t('nav.contact')}
+          </Link>
+        </div>
       </div>
     </main>
   );

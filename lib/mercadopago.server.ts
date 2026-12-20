@@ -405,6 +405,8 @@ export type WebhookEventType = 'payment' | 'preapproval' | 'authorized_payment' 
 export interface WebhookEvent {
   type: WebhookEventType;
   dataId: string | null;
+  /** Id de la notificación (`body.id`) para deduplicar reintentos. */
+  eventId: string | null;
 }
 
 function normalizeWebhookType(raw: string | null): WebhookEventType {
@@ -444,23 +446,40 @@ export function extractWebhookEvent(input: {
     asNonEmptyString(body?.id ? String(body.id) : null) ??
     input.searchParams.get('data.id') ??
     input.searchParams.get('id');
+  const eventId = asNonEmptyString(body?.id !== undefined && body?.id !== null ? String(body.id) : null);
 
   return {
     type: normalizeWebhookType(rawType),
     dataId: rawId ? rawId.trim() : null,
+    eventId,
   };
 }
+
+export const WEBHOOK_SIGNATURE_TOLERANCE_SECONDS = 300;
 
 export interface WebhookSignatureInput {
   xSignature: string | null;
   xRequestId: string | null;
   dataId: string | null;
   secret: string;
+  /** Momento de referencia en ms (por defecto Date.now). Para pruebas. */
+  now?: number;
+  /** Tolerancia máxima de antigüedad/futuro del `ts` en segundos. */
+  toleranceSeconds?: number;
 }
 
 export type WebhookSignatureResult =
   | { ok: true }
-  | { ok: false; reason: 'missing_secret' | 'missing_headers' | 'malformed_signature' | 'invalid_signature' };
+  | {
+      ok: false;
+      reason:
+        | 'missing_secret'
+        | 'missing_headers'
+        | 'malformed_signature'
+        | 'invalid_timestamp'
+        | 'stale_timestamp'
+        | 'invalid_signature';
+    };
 
 /**
  * Verifica `x-signature` según la documentación de Mercado Pago:
@@ -483,6 +502,18 @@ export function verifyWebhookSignature(input: WebhookSignatureInput): WebhookSig
   const ts = parts.get('ts');
   const v1 = parts.get('v1');
   if (!ts || !v1) return { ok: false, reason: 'malformed_signature' };
+
+  const rawTimestamp = Number(ts);
+  if (!Number.isFinite(rawTimestamp) || rawTimestamp <= 0) {
+    return { ok: false, reason: 'invalid_timestamp' };
+  }
+  // Mercado Pago envía segundos; si llegara en milisegundos, se normaliza.
+  const timestampSeconds = rawTimestamp > 1e11 ? rawTimestamp / 1000 : rawTimestamp;
+  const nowSeconds = Math.floor((input.now ?? Date.now()) / 1000);
+  const tolerance = input.toleranceSeconds ?? WEBHOOK_SIGNATURE_TOLERANCE_SECONDS;
+  if (Math.abs(nowSeconds - timestampSeconds) > tolerance) {
+    return { ok: false, reason: 'stale_timestamp' };
+  }
 
   const manifest = [
     `id:${input.dataId.toLowerCase()};`,

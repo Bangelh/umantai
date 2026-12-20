@@ -5,6 +5,8 @@
  * build. Better Auth emite la cookie de sesión HttpOnly en la respuesta.
  */
 
+import { createHash } from 'node:crypto';
+
 import { getAuthServer } from '@/lib/auth.server';
 import { isE2ERequest } from '@/lib/e2e-access.server';
 import { rateLimitGate } from '@/lib/rate-limit-http.server';
@@ -40,22 +42,54 @@ async function handleGet(request: Request) {
   return getAuthServer().handler(request);
 }
 
-function scopeForPath(path: string, request: Request): { scope: string; limit: number } {
+function scopeForPath(path: string, request: Request): { scope: string; limit: number; account: boolean } {
   const caps = limits(request);
   if (path.includes('/sign-in/') || path.includes('/sign-up/')) {
-    return { scope: 'auth-credentials', limit: caps.credentials };
+    return { scope: 'auth-credentials', limit: caps.credentials, account: true };
   }
-  if (path.includes('/request-password-reset') || path.includes('/reset-password')) {
-    return { scope: 'auth-recovery', limit: caps.recovery };
+  if (
+    path.includes('/request-password-reset') ||
+    path.includes('/reset-password') ||
+    path.includes('/email-otp/')
+  ) {
+    return { scope: 'auth-recovery', limit: caps.recovery, account: true };
   }
-  return { scope: 'auth', limit: caps.general };
+  return { scope: 'auth', limit: caps.general, account: false };
+}
+
+async function emailFromRequest(request: Request): Promise<string | null> {
+  const contentType = request.headers.get('content-type') ?? '';
+  if (!contentType.toLowerCase().includes('application/json')) return null;
+  try {
+    const body = (await request.clone().json()) as { email?: unknown };
+    if (typeof body?.email !== 'string') return null;
+    const email = body.email.trim().toLowerCase();
+    return email.length >= 3 && email.length <= 320 ? email : null;
+  } catch {
+    return null;
+  }
 }
 
 async function handlePost(request: Request) {
   const path = new URL(request.url).pathname;
-  const { scope, limit } = scopeForPath(path, request);
+  const { scope, limit, account } = scopeForPath(path, request);
   const gate = await rateLimitGate(request, scope, { limit, windowMs: 60_000 });
   if (gate) return gate;
+
+  // Segundo cupo por cuenta: frena ataques distribuidos desde muchas IPs al
+  // mismo correo. Se guarda solo un hash del correo, nunca la dirección.
+  if (account) {
+    const email = await emailFromRequest(request);
+    if (email) {
+      const emailHash = createHash('sha256').update(email).digest('hex').slice(0, 16);
+      const accountGate = await rateLimitGate(request, `${scope}-account`, {
+        limit,
+        windowMs: 60_000,
+        key: `${scope}-account:${emailHash}`,
+      });
+      if (accountGate) return accountGate;
+    }
+  }
 
   const response = await getAuthServer().handler(request);
   if (response.status >= 400) {
