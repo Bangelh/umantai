@@ -58,7 +58,7 @@ import { isMercadoPagoConfigured } from '@/lib/mercadopago.server';
  *     lockerCode?: string,
  *     customerNote?: string,
  *     shippingAddress?: ShippingAddress,   // requerido si fulfillmentType = 'delivery'
- *     shippingTotal?: number,
+ *     // shippingTotal NO se acepta del cliente: se calcula en el servidor.
  *     items: [{ productSlug: string, quantity: number, variant?: { color?, storage? } }]
  *   }
  *
@@ -89,7 +89,6 @@ interface OrderRequestBody {
   lockerCode?: unknown;
   customerNote?: unknown;
   shippingAddress?: unknown;
-  shippingTotal?: unknown;
   items?: unknown;
   /** Tienda de la vitrina. Ausente = catálogo legacy (fase 1). */
   storeSlug?: unknown;
@@ -116,6 +115,18 @@ interface RawOrderLine {
 
 function badRequest(message: string) {
   return NextResponse.json({ error: message }, { status: 400 });
+}
+
+/**
+ * Costo de envío resuelto SIEMPRE en el servidor. El navegador no puede fijarlo
+ * (`body.shippingTotal` se ignora). Solo el delivery puede tener costo; la
+ * tarifa plana sale de `SHIPPING_FLAT_FEE_PEN` (vacío o 0 = envío gratis).
+ */
+function resolveShippingTotal(fulfillmentType: string): number {
+  if (fulfillmentType !== 'delivery') return 0;
+  const raw = Number(process.env.SHIPPING_FLAT_FEE_PEN);
+  if (!Number.isFinite(raw) || raw <= 0) return 0;
+  return Math.round(raw * 100) / 100;
 }
 
 function asTrimmedString(value: unknown): string | null {
@@ -386,10 +397,7 @@ async function handleCreateOrder(request: NextRequest) {
 
   const idempotencyKey = asTrimmedString(body.idempotencyKey);
   const channel = isOrderChannel(body.channel) ? body.channel : 'web';
-  const shippingTotal =
-    typeof body.shippingTotal === 'number' && Number.isFinite(body.shippingTotal)
-      ? body.shippingTotal
-      : 0;
+  const shippingTotal = resolveShippingTotal(fulfillmentType);
 
   // ── Expiración perezosa ANTES de reservar ──────────────────────────────────
   // El reaper ya no corre cada minuto (Vercel Hobby sólo admite un cron diario),

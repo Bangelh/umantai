@@ -39,11 +39,12 @@ export async function PATCH(
     }
 
     return NextResponse.json({ success: true, data: result.rows[0] });
-  } catch (error: any) {
-    if (error.code === '23505') {
+  } catch (error: unknown) {
+    if ((error as { code?: string })?.code === '23505') {
       return NextResponse.json({ success: false, error: 'Brand name already exists' }, { status: 409 });
     }
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    console.error('PATCH /api/brands/[id] error:', error);
+    return NextResponse.json({ success: false, error: 'Failed to update brand' }, { status: 500 });
   }
 }
 
@@ -74,7 +75,8 @@ export async function DELETE(
     }
 
     return NextResponse.json({ success: true, message: 'Brand deleted' });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error) {
+    console.error('DELETE /api/brands/[id] error:', error);
+    return NextResponse.json({ success: false, error: 'Failed to delete brand' }, { status: 500 });
   }
 }

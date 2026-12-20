@@ -41,9 +41,9 @@ export async function GET(request: NextRequest) {
     // Build tree
     const tree = buildCategoryTree(flatCategories);
     return NextResponse.json({ success: true, data: tree });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error fetching categories:', error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: 'Failed to load categories' }, { status: 500 });
   }
 }
 
@@ -82,9 +82,12 @@ export async function POST(request: NextRequest) {
     `;
 
     return NextResponse.json({ success: true, data: result.rows[0] });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error creating category:', error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    if ((error as { code?: string })?.code === '23505') {
+      return NextResponse.json({ success: false, error: 'Category already exists' }, { status: 409 });
+    }
+    return NextResponse.json({ success: false, error: 'Failed to create category' }, { status: 500 });
   }
 }
 

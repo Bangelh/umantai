@@ -19,8 +19,9 @@ export async function GET(request: Request) {
       ORDER BY name
     `;
     return NextResponse.json({ success: true, data: result.rows });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error) {
+    console.error('GET /api/brands error:', error);
+    return NextResponse.json({ success: false, error: 'Failed to load brands' }, { status: 500 });
   }
 }
 
@@ -50,10 +51,11 @@ export async function POST(request: NextRequest) {
     `;
 
     return NextResponse.json({ success: true, data: result.rows[0] });
-  } catch (error: any) {
-    if (error.code === '23505') { // unique violation
+  } catch (error: unknown) {
+    if ((error as { code?: string })?.code === '23505') { // unique violation
       return NextResponse.json({ success: false, error: 'Brand already exists' }, { status: 409 });
     }
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    console.error('POST /api/brands error:', error);
+    return NextResponse.json({ success: false, error: 'Failed to create brand' }, { status: 500 });
   }
 }

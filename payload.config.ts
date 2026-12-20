@@ -42,6 +42,69 @@ if (!payloadSecret) {
 
 const resolvedPayloadSecret = payloadSecret || 'umantai-dev-only-insecure-payload-secret';
 
+/**
+ * Orígenes confiables del CMS (mismo criterio que `lib/auth.server.ts`).
+ * En producción solo la URL pública; fuera de producción se suman localhost y
+ * los previews de Vercel para que el admin funcione ahí.
+ */
+const payloadServerUrl = (() => {
+  const explicit = (
+    process.env.NEXT_PUBLIC_SERVER_URL ??
+    process.env.NEXT_PUBLIC_SITE_URL ??
+    ''
+  ).trim().replace(/\/+$/, '');
+  if (explicit) return explicit;
+  return process.env.NODE_ENV === 'development' ? 'http://localhost:3000' : 'https://umantai.com';
+})();
+
+const payloadCsrfOrigins = (() => {
+  const origins = new Set<string>([payloadServerUrl]);
+  if (!isProductionRuntime) {
+    origins.add('http://localhost:3000');
+    origins.add('http://127.0.0.1:3000');
+    for (const value of [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL]) {
+      const host = (value ?? '').trim().replace(/^https?:\/\//, '').replace(/\/+$/, '');
+      if (host) origins.add(`https://${host}`);
+    }
+  }
+  return [...origins];
+})();
+
+// ── Roles del CMS ────────────────────────────────────────────────────────────
+// `admin`: gestiona contenido y usuarios. `editor`: solo contenido (brands,
+// categories, products, product-overrides y notes). El rol vive en
+// `payload.users.role` (migración 20261220_000000_users_role).
+type CmsRole = 'admin' | 'editor';
+
+function cmsRoleOf(user: unknown): CmsRole | null {
+  if (!user || typeof user !== 'object') return null;
+  const role = (user as { role?: unknown }).role;
+  return role === 'admin' || role === 'editor' ? role : null;
+}
+
+function isCmsAdmin({ req }: { req: { user?: unknown } }): boolean {
+  return cmsRoleOf(req.user) === 'admin';
+}
+
+function canManageContent({ req }: { req: { user?: unknown } }): boolean {
+  return cmsRoleOf(req.user) !== null;
+}
+
+function cmsUserReadAccess({ req }: { req: { user?: unknown } }) {
+  const user = req.user as { id?: number; role?: unknown } | null | undefined;
+  if (!user) return false;
+  if (cmsRoleOf(user) === 'admin') return true;
+  return { id: { equals: user.id ?? -1 } };
+}
+
+function cmsUserUpdateAccess({ req }: { req: { user?: unknown } }) {
+  const user = req.user as { id?: number; role?: unknown } | null | undefined;
+  if (!user) return false;
+  if (cmsRoleOf(user) === 'admin') return true;
+  if (cmsRoleOf(user) === 'editor') return { id: { equals: user.id ?? -1 } };
+  return false;
+}
+
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
@@ -58,13 +121,57 @@ export default buildConfig({
     admin: '/cms',
     api: '/api/payload',
   },
+  // Lista CSRF explícita: sin esto Payload acepta cualquier Origin para la
+  // cookie de sesión del CMS. Solo se confía en los orígenes propios.
+  serverURL: payloadServerUrl,
+  csrf: payloadCsrfOrigins,
   collections: [
-    // Built-in Users collection is added automatically for auth.
+    // Usuarios del CMS: se define para agregar el rol y restringir escrituras.
+    // El acceso al panel /cms sigue exigiendo sesión de Payload.
+    {
+      slug: 'users',
+      auth: true,
+      admin: {
+        useAsTitle: 'email',
+      },
+      access: {
+        read: cmsUserReadAccess,
+        create: isCmsAdmin,
+        update: cmsUserUpdateAccess,
+        delete: isCmsAdmin,
+      },
+      fields: [
+        {
+          name: 'role',
+          type: 'select',
+          required: true,
+          defaultValue: 'editor',
+          saveToJWT: true,
+          options: [
+            { label: 'Administrador', value: 'admin' },
+            { label: 'Editor', value: 'editor' },
+          ],
+          // Solo un admin puede cambiar roles (un editor no puede ascenderse).
+          access: {
+            update: isCmsAdmin,
+          },
+          admin: {
+            description: 'admin: contenido y usuarios. editor: solo contenido del catálogo.',
+          },
+        },
+      ],
+    },
     // Example collection - Notes (to complement the existing /admin/notes feature)
     {
       slug: 'notes',
       admin: {
         useAsTitle: 'title',
+      },
+      access: {
+        read: canManageContent,
+        create: canManageContent,
+        update: canManageContent,
+        delete: canManageContent,
       },
       fields: [
         {
@@ -93,9 +200,9 @@ export default buildConfig({
       },
       access: {
         read: () => true,
-        create: ({ req }) => !!req.user,
-        update: ({ req }) => !!req.user,
-        delete: ({ req }) => !!req.user,
+        create: canManageContent,
+        update: canManageContent,
+        delete: canManageContent,
       },
       fields: [
         {
@@ -116,9 +223,9 @@ export default buildConfig({
       },
       access: {
         read: () => true,
-        create: ({ req }) => !!req.user,
-        update: ({ req }) => !!req.user,
-        delete: ({ req }) => !!req.user,
+        create: canManageContent,
+        update: canManageContent,
+        delete: canManageContent,
       },
       hooks: {
         beforeChange: [
@@ -184,9 +291,9 @@ export default buildConfig({
       },
       access: {
         read: () => true,
-        create: ({ req }) => !!req.user,
-        update: ({ req }) => !!req.user,
-        delete: ({ req }) => !!req.user,
+        create: canManageContent,
+        update: canManageContent,
+        delete: canManageContent,
       },
       fields: [
         {
@@ -315,9 +422,9 @@ export default buildConfig({
       },
       access: {
         read: () => true,
-        create: ({ req }) => !!req.user,
-        update: ({ req }) => !!req.user,
-        delete: ({ req }) => !!req.user,
+        create: canManageContent,
+        update: canManageContent,
+        delete: canManageContent,
       },
       fields: [
         {

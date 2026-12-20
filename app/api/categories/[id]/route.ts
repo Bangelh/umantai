@@ -24,7 +24,7 @@ export async function PATCH(
     const { name, parent_id } = body;
 
     const updates: string[] = [];
-    const values: any[] = [];
+    const values: (string | number | null)[] = [];
 
     if (name !== undefined) {
       updates.push(`name = $${values.length + 1}`);
@@ -57,9 +57,12 @@ export async function PATCH(
     }
 
     return NextResponse.json({ success: true, data: result.rows[0] });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error updating category:', error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    if ((error as { code?: string })?.code === '23505') {
+      return NextResponse.json({ success: false, error: 'Category name already exists' }, { status: 409 });
+    }
+    return NextResponse.json({ success: false, error: 'Failed to update category' }, { status: 500 });
   }
 }
 
@@ -102,8 +105,8 @@ export async function DELETE(
     }
 
     return NextResponse.json({ success: true, message: 'Category deleted' });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error deleting category:', error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: 'Failed to delete category' }, { status: 500 });
   }
 }
