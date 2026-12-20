@@ -61,37 +61,12 @@ const ALLOWED_FILES = new Map([
     'Imagen Open Graph generada en el servidor: texto fijo de marketing, no interfaz navegable.',
   ],
   [
-    'app/(site)/admin/kiosco/components/DeviceKeyGate.tsx',
-    'Terminal de kiosco operado por personal en tienda: interfaz de un solo idioma (es).',
-  ],
-  [
-    'app/(site)/admin/kiosco/components/KioskPinPad.tsx',
-    'Terminal de kiosco operado por personal en tienda: interfaz de un solo idioma (es).',
-  ],
-  [
-    'app/(site)/admin/kiosco/components/PinEntryPanel.tsx',
-    'Terminal de kiosco operado por personal en tienda: interfaz de un solo idioma (es).',
-  ],
-  [
-    'app/(site)/admin/kiosco/components/PickupResultOverlay.tsx',
-    'Terminal de kiosco operado por personal en tienda: interfaz de un solo idioma (es).',
-  ],
-  [
-    'app/(site)/admin/kiosco/components/PreparationList.tsx',
-    'Terminal de kiosco operado por personal en tienda: interfaz de un solo idioma (es).',
-  ],
-  [
-    'app/(site)/admin/kiosco/components/ReadyOrdersList.tsx',
-    'Terminal de kiosco operado por personal en tienda: interfaz de un solo idioma (es).',
-  ],
-  ['app/(site)/admin/kiosco/page.tsx', 'Terminal de kiosco operado por personal en tienda: es.'],
-  [
     'app/(site)/negocio/[storeId]/kiosco/page.tsx',
-    'Kiosco de pedidos del dueño: interfaz de mostrador en español, igual que el kiosco general.',
+    'Kiosco de pedidos del dueño: interfaz de mostrador en español.',
   ],
   [
     'app/(site)/negocio/[storeId]/kiosco/StoreKiosk.tsx',
-    'Kiosco de pedidos del dueño: interfaz de mostrador en español, igual que el kiosco general.',
+    'Kiosco de pedidos del dueño: interfaz de mostrador en español.',
   ],
   [
     'lib/legal.ts',
@@ -103,7 +78,7 @@ const ALLOWED_FILES = new Map([
   ],
   [
     'lib/notifications.server.ts',
-    'Avisos al comprador y al kiosco (correo y pantalla operativa): español, igual que app/admin/kiosco/*.',
+    'Avisos al comprador y al kiosco (correo y pantalla operativa): español, igual que el kiosco de la tienda.',
   ],
 ]);
 

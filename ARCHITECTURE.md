@@ -687,7 +687,7 @@ sequenceDiagram
 | Cuenta | `/api/account/orders`, `/api/account/profile`, `/api/account/sessions`, `/api/account/verification/resend` |
 | Comerciante | `/api/merchant/stores/[storeId]/{products,inventory,orders,media,billing,payouts}`, `POST /api/merchant/stores/[storeId]/payouts/request` |
 | Plataforma | `/api/admin/{stores,orders,inventory,master-products,plans,promotions,complaints,analytics,billing,payouts}`, `DELETE /api/admin/payouts/[payoutId]`, `DELETE /api/admin/payouts/requests/[requestId]` |
-| Kiosco | `/api/kiosk/{pickup,queue,ready}` |
+| Kiosco de la tienda | `GET /api/merchant/stores/[storeId]/kiosco/queue`, `POST /api/merchant/stores/[storeId]/kiosco/pickup` |
 | Operación | `/api/cron/{daily,expire-reservations,billing}`, `/api/health`, `/api/debug/env` |
 | Contenido | `/api/payload/*` (Payload) y `/cms` |
 | Público | `/api/contact`, `/api/complaints`, `/api/geo/{ubigeo,geocode,reverse}` |

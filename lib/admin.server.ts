@@ -10,8 +10,8 @@
  *  notas estaban ABIERTAS: cualquiera podía cambiar precios, vaciar stock, crear
  *  tablas o leer datos de todos los usuarios.
  *
- *  Este es el mismo patrón pragmático que ya usa el kiosco (`lib/kiosk.server.ts`)
- *  mientras llega la V2 con Better Auth + roles: una clave compartida
+ *  Este es un patrón pragmático mientras llega la V2 con Better Auth + roles:
+ *  una clave compartida
  *  (`ADMIN_API_SECRET`) verificada en el SERVIDOR, que el navegador manda por el
  *  header `x-admin-token`. No está en el bundle porque el token lo teclea el
  *  administrador y se guarda en su navegador, no en el código.
@@ -21,7 +21,7 @@
  *  real (trabajo de la V2).
  *
  *  SI FALTA LA VARIABLE, LA API QUEDA CERRADA, NO ABIERTA: falla cerrado (503),
- *  igual que el kiosco. Nunca "si no hay clave, dejo pasar".
+ *  Nunca "si no hay clave, dejo pasar".
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
