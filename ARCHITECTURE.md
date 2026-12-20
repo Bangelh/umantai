@@ -458,8 +458,8 @@ erDiagram
 - **Actor:** comprador.
 - **Precondición:** pedido `pending_payment` con método `mercadopago` y pasarela configurada.
 - **Flujo:** el carrito crea el pedido → `POST /api/orders/[token]/checkout` devuelve la URL de Checkout Pro → el comprador paga → Mercado Pago envía el webhook → el sistema consulta el pago y, si está `approved`, confirma el pedido y avisa a la tienda.
-- **Alternos:** pago rechazado o pendiente → el pedido sigue esperando; reserva vencida → se libera el stock y se pide reintentar; webhook inválido → 401.
-- **RQF:** 23; **RN-10, RN-21, RN-22**.
+- **Alternos:** pago rechazado o pendiente → el pedido sigue esperando; reserva vencida → se libera el stock y se pide reintentar; webhook inválido → 401; reembolso total en Mercado Pago → el webhook `refunded`/`charged_back` marca el pedido `refunded`, revoca PIN y devuelve el stock.
+- **RQF:** 23; **RN-10, RN-21, RN-22, RN-27**.
 
 ### UC-16 · Suscribir la tienda a un plan con Mercado Pago
 - **Actor:** comerciante y Mercado Pago.
@@ -505,6 +505,7 @@ erDiagram
 | RN-24 | Un pedido no se puede liquidar dos veces: `store_payout_items.order_id` es único y el registro es atómico. |
 | RN-25 | Cada tienda tiene como máximo una solicitud de depósito abierta; registrar un pago la marca `fulfilled` y el admin puede `dismissed`. |
 | RN-26 | Una suscripción de pago se activa cuando Mercado Pago autoriza el `preapproval`; un cobro aprobado renueva el período y un fallo o pausa queda registrado. |
+| RN-27 | Un reembolso total notificado por Mercado Pago (`refunded` o `charged_back`) marca el pedido `refunded` y devuelve el stock en una sola transacción (`refund_order`, migración 036): revoca PIN vigentes, libera la reserva si no hubo retiro o repone las unidades vendidas con un movimiento `return`. Los reintentos son idempotentes; un reembolso parcial no cambia el pedido. |
 
 ---
 
@@ -553,9 +554,15 @@ stateDiagram-v2
   preparing --> cancelled: anulación
   ready_for_pickup --> picked_up: PIN validado
   ready_for_pickup --> out_for_delivery: reparto
+  ready_for_pickup --> refunded: reembolso
+  confirmed --> refunded: reembolso
+  preparing --> refunded: reembolso
   out_for_delivery --> delivered: entregado
+  out_for_delivery --> refunded: reembolso
   picked_up --> completed
+  picked_up --> refunded: reembolso
   delivered --> completed
+  delivered --> refunded: reembolso
   completed --> refunded: devolución
   cancelled --> [*]
   expired --> [*]
@@ -676,7 +683,7 @@ sequenceDiagram
 | Catálogo público | `GET /api/products/[slug]`, `/api/categories`, `/api/brands`, `/api/search`, `/api/catalog/availability` |
 | Tiendas | `GET /api/stores/[slug]/payment`, `GET /api/stores` |
 | Pedidos | `POST/GET /api/orders`, `POST /api/orders/[token]/proof`, `POST /api/orders/[token]/checkout` |
-| Pagos | `POST /api/payments/webhook` (Mercado Pago: pagos y suscripciones) |
+| Pagos | `POST /api/payments/webhook` (Mercado Pago: pagos, reembolsos y suscripciones) |
 | Cuenta | `/api/account/orders`, `/api/account/profile`, `/api/account/sessions`, `/api/account/verification/resend` |
 | Comerciante | `/api/merchant/stores/[storeId]/{products,inventory,orders,media,billing,payouts}`, `POST /api/merchant/stores/[storeId]/payouts/request` |
 | Plataforma | `/api/admin/{stores,orders,inventory,master-products,plans,promotions,complaints,analytics,billing,payouts}`, `DELETE /api/admin/payouts/[payoutId]`, `DELETE /api/admin/payouts/requests/[requestId]` |
@@ -697,7 +704,7 @@ Convenciones: JSON, errores `{ error, code }`, 400 validación, 401/403 auth,
 - **Dominio:** `umantai.com` con CNAME a Vercel y proxy DNS desactivado.
 - **Deploy:** la GitHub App de Vercel construye cada push (`dev` preview,
   `main` producción); `npx vercel --prod --archive=tgz` republica un commit a mano.
-- **Migraciones:** `db/migrations/001…035` con `scripts/apply-migrations.ts` para
+- **Migraciones:** `db/migrations/001…036` con `scripts/apply-migrations.ts` para
   plataforma y `payload migrate` para el CMS, siempre con la cadena **directa**.
 - **Mercado Pago:** webhook `/api/payments/webhook` (eventos `payment`,
   `subscription_preapproval`, `subscription_authorized_payment`) con

@@ -165,7 +165,7 @@ curl -sI https://www.umantai.com    # 308 → https://umantai.com/
 | Imágenes en `media_assets` (`MEDIA_DRIVER=db`) | Consume almacenamiento de Neon | Pasar a `r2` cuando crezca |
 | Deploy por push a `main` | Un merge publica producción sin pasar por `vercel --prod` | Revisar el estado `Vercel` del commit antes de mergear (§10) |
 | `MERCADOPAGO_WEBHOOK_SECRET` ausente o incorrecto | Mercado Pago recibe 401 y no se confirman pagos | Copiar el secreto de la aplicación en Vercel y probar un pago de prueba |
-| Reembolsos desde Mercado Pago | El pedido sigue `confirmed` y el stock no vuelve solo | Reembolsar en Mercado Pago y, si hace falta liberar stock, cancelar el pedido en el panel de la tienda |
+| Reembolsos desde Mercado Pago | Si el webhook no llega o falla, el pedido sigue pagado y el stock no vuelve | El webhook `payment` con estado `refunded` o `charged_back` marca `refunded` y devuelve el stock solo (`refund_order`, migración 036). Revisar `payment_webhook_events` y reenviar el aviso desde Mercado Pago si hace falta. Solo aplica a reembolso total. |
 | Token de prueba en producción | Pagos reales no aparecen | Usar `APP_USR-…` y `MERCADOPAGO_SANDBOX=false` en Production |
 | Saldos de tiendas sin pagar | Deuda acumulada sin control | Revisar `/admin/pagos` y las solicitudes de depósito; registrar cada pago con su referencia |
 

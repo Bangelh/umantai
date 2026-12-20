@@ -555,6 +555,50 @@ export async function cancelOrder(
   return toOrder(orderRow);
 }
 
+export interface RefundOrderOptions {
+  reason?: string;
+  actor?: string;
+  /** Snapshot del reembolso (origen, id de MP, monto…). Se guarda en `metadata.refund`. */
+  refund?: Record<string, unknown>;
+}
+
+/**
+ * Reembolsa un pedido pagado: revoca PIN vigentes, devuelve el stock (libera la
+ * reserva viva o repone las unidades ya vendidas) y lo marca `refunded`.
+ *
+ * Toda la operación vive en `refund_order()` (migración 036): es atómica e
+ * idempotente. Devuelve `null` si el pedido no existe.
+ */
+export async function refundOrder(
+  orderId: string,
+  options: RefundOrderOptions = {},
+): Promise<Order | null> {
+  const sql = requireSql();
+  const rows = (await sql`
+    SELECT * FROM refund_order(
+      ${orderId}::uuid,
+      ${options.reason ?? 'refunded'},
+      ${options.actor ?? 'system'},
+      ${JSON.stringify(options.refund ?? {})}::jsonb
+    )
+  `) as unknown as OrderRow[];
+  const row = rows[0];
+  return row ? toOrder(row) : null;
+}
+
+/** Igual que `refundOrder`, localizando el pedido por su `order_number` (webhook). */
+export async function refundOrderByNumber(
+  orderNumber: string,
+  options: RefundOrderOptions = {},
+): Promise<Order | null> {
+  const sql = requireSql();
+  const rows = (await sql`
+    SELECT id FROM orders WHERE order_number = ${orderNumber} LIMIT 1
+  `) as unknown as Array<{ id: string }>;
+  if (!rows[0]) return null;
+  return refundOrder(String(rows[0].id), options);
+}
+
 // =============================================================================
 //  3.c LIMPIEZA QA DE PEDIDOS (solo Preview — ver lib/qa-order-cleanup.server.ts)
 //

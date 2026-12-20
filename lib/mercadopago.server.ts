@@ -369,6 +369,8 @@ export interface MercadoPagoPaymentSnapshot {
   statusDetail: string | null;
   externalReference: string | null;
   transactionAmount: number | null;
+  /** Monto ya devuelto en Mercado Pago (0 o `null` si no hubo devolución). */
+  transactionAmountRefunded: number | null;
   currencyId: string | null;
   paymentMethodId: string | null;
   paymentTypeId: string | null;
@@ -383,12 +385,14 @@ export async function fetchMercadoPagoPayment(paymentId: string): Promise<Mercad
   );
   const metadata = asRecord(json.metadata);
   const amount = Number(json.transaction_amount);
+  const refunded = Number(json.transaction_amount_refunded);
   return {
     id: String(json.id ?? paymentId),
     status: asNonEmptyString(json.status),
     statusDetail: asNonEmptyString(json.status_detail),
     externalReference: asNonEmptyString(json.external_reference),
     transactionAmount: Number.isFinite(amount) ? amount : null,
+    transactionAmountRefunded: Number.isFinite(refunded) ? refunded : null,
     currencyId: asNonEmptyString(json.currency_id),
     paymentMethodId: asNonEmptyString(json.payment_method_id),
     paymentTypeId: asNonEmptyString(json.payment_type_id),

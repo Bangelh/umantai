@@ -28,7 +28,7 @@
   --um-brand: #2b58c8;
 
   /* Estados: los mismos tonos de la leyenda del mapa. */
-  --um-success: #2e7d4f;
+  --um-success: #1f5f3a;
   --um-warning: #8a5a12;
   --um-destructive: #b23a2e;
   --um-info: #2b58c8;
@@ -74,11 +74,6 @@
 .rd-content :where(.surface-card) {
   border-color: var(--um-border);
   background: var(--um-surface);
-}
-
-/* Enlaces de texto con el azul de ruta, salvo en botones. */
-.rd-content :where(a):hover {
-  color: var(--um-brand);
 }
 
 /* Etiquetas de estado sobre foto (pill) mantienen su contraste. */

@@ -80,9 +80,9 @@ export type PickupCodeStatus = (typeof PICKUP_CODE_STATUSES)[number];
 export const ORDER_STATUS_TRANSITIONS = {
   pending_payment: ['confirmed', 'cancelled', 'expired'],
   confirmed: ['preparing', 'cancelled', 'refunded'],
-  preparing: ['ready_for_pickup', 'out_for_delivery', 'cancelled'],
-  ready_for_pickup: ['picked_up', 'cancelled'],
-  out_for_delivery: ['delivered', 'cancelled'],
+  preparing: ['ready_for_pickup', 'out_for_delivery', 'cancelled', 'refunded'],
+  ready_for_pickup: ['picked_up', 'cancelled', 'refunded'],
+  out_for_delivery: ['delivered', 'cancelled', 'refunded'],
   picked_up: ['completed', 'refunded'],
   delivered: ['completed', 'refunded'],
   completed: ['refunded'],

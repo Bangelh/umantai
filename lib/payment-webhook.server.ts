@@ -19,7 +19,7 @@ import {
   markSubscriptionPaymentFailed,
   renewProviderSubscription,
 } from './billing/subscriptions.server';
-import { isCommerceDbConfigured } from './commerce.server';
+import { isCommerceDbConfigured, refundOrderByNumber } from './commerce.server';
 import {
   extractWebhookEvent,
   fetchMercadoPagoAuthorizedPayment,
@@ -327,6 +327,45 @@ async function processPayment(dataId: string): Promise<string> {
     }
 
     return `ignored:${payment.status ?? 'unknown'}`;
+  }
+
+  // Reembolso hecho en Mercado Pago (total): el pedido se marca `refunded` y
+  // el stock vuelve automáticamente. Un reintento es idempotente.
+  const fullyRefunded =
+    payment.status === 'refunded' ||
+    payment.status === 'charged_back' ||
+    (payment.status === 'approved' &&
+      payment.transactionAmountRefunded !== null &&
+      payment.transactionAmountRefunded > 0 &&
+      payment.transactionAmount !== null &&
+      payment.transactionAmountRefunded >= payment.transactionAmount - 0.009);
+
+  if (fullyRefunded) {
+    if (!reference) {
+      console.warn('[mp-webhook] reembolso sin external_reference', { paymentId: payment.id });
+      return 'ignored:missing_reference';
+    }
+    const refunded = await refundOrderByNumber(reference, {
+      reason: `mercadopago_${payment.status ?? 'refunded'}`,
+      actor: 'mercadopago:webhook',
+      refund: {
+        source: 'mercadopago',
+        paymentId: payment.id,
+        status: payment.status,
+        statusDetail: payment.statusDetail,
+        amount: payment.transactionAmountRefunded ?? null,
+        transactionAmount: payment.transactionAmount,
+        recordedAt: new Date().toISOString(),
+      },
+    });
+    if (!refunded) {
+      console.warn('[mp-webhook] pedido no encontrado para el reembolso', {
+        paymentId: payment.id,
+        externalReference: reference,
+      });
+      return 'ignored:order_not_found';
+    }
+    return 'handled:order_refund';
   }
 
   // Pago de un pedido: solo `approved` confirma.

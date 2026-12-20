@@ -349,6 +349,139 @@ test('pago rechazado: no confirma el pedido ni toca el stock', async () => {
 });
 
 // =============================================================================
+//  REEMBOLSO (migración 036): estado refunded + devolución de stock
+// =============================================================================
+
+test('reembolso antes del retiro: marca refunded y libera la reserva', async () => {
+  const order = await seedAndCreateOrder('refund-reserved');
+  const slug = order.items[0].productSlug;
+  const paymentId = `95${Date.now()}`;
+
+  fetchHandler = (url) => {
+    if (url.includes(`/v1/payments/${paymentId}`)) {
+      return jsonResponse(paymentSnapshot(order, paymentId));
+    }
+    return jsonResponse({ message: 'unexpected fetch' }, 500);
+  };
+  const approved = await callWebhook(
+    signedWebhookRequest({
+      dataId: paymentId,
+      notificationId: `approved-refund-reserved-${randomUUID()}`,
+    }),
+  );
+  await runTasks(approved.tasks);
+
+  const reserved = await commerce.getInventoryItem(slug, '', 'MAIN');
+  assert.equal(reserved?.quantityReserved, 2);
+  assert.equal(reserved?.quantityAvailable, 3);
+
+  fetchHandler = (url) => {
+    if (url.includes(`/v1/payments/${paymentId}`)) {
+      return jsonResponse(
+        paymentSnapshot(order, paymentId, {
+          status: 'refunded',
+          status_detail: 'refunded',
+          transaction_amount_refunded: order.total,
+        }),
+      );
+    }
+    return jsonResponse({ message: 'unexpected fetch' }, 500);
+  };
+  const refund = await callWebhook(
+    signedWebhookRequest({
+      dataId: paymentId,
+      notificationId: `refund-reserved-${randomUUID()}`,
+    }),
+  );
+  assert.equal(refund.response.status, 200);
+  await runTasks(refund.tasks);
+
+  const refunded = await commerce.getOrderWithItems(order.id);
+  assert.equal(refunded?.status, 'refunded');
+  assert.equal(refunded?.paymentStatus, 'refunded');
+  const stock = await commerce.getInventoryItem(slug, '', 'MAIN');
+  assert.equal(stock?.quantityReserved, 0);
+  assert.equal(stock?.quantityOnHand, 5);
+  assert.equal(stock?.quantityAvailable, 5);
+});
+
+test('reembolso después del retiro: devuelve al inventario las unidades vendidas', async () => {
+  const order = await seedAndCreateOrder('refund-picked-up');
+  const slug = order.items[0].productSlug;
+  const paymentId = `96${Date.now()}`;
+
+  fetchHandler = (url) => {
+    if (url.includes(`/v1/payments/${paymentId}`)) {
+      return jsonResponse(paymentSnapshot(order, paymentId));
+    }
+    return jsonResponse({ message: 'unexpected fetch' }, 500);
+  };
+  const approved = await callWebhook(
+    signedWebhookRequest({
+      dataId: paymentId,
+      notificationId: `approved-refund-picked-${randomUUID()}`,
+    }),
+  );
+  await runTasks(approved.tasks);
+
+  const code = await commerce.markReadyForPickup(order.id, {
+    lockerCode: 'MAIN',
+    actor: 'test',
+  });
+  const redeemed = await commerce.redeemPickupCode({
+    code: code.code,
+    redeemedBy: 'kiosk:integration',
+    deviceId: 'it-device',
+    ip: '127.0.0.1',
+  });
+  assert.equal(redeemed.ok, true);
+  assert.equal((await commerce.getOrderWithItems(order.id))?.status, 'picked_up');
+  assert.equal((await commerce.getInventoryItem(slug, '', 'MAIN'))?.quantityOnHand, 3);
+
+  fetchHandler = (url) => {
+    if (url.includes(`/v1/payments/${paymentId}`)) {
+      return jsonResponse(
+        paymentSnapshot(order, paymentId, {
+          status: 'refunded',
+          status_detail: 'refunded',
+          transaction_amount_refunded: order.total,
+        }),
+      );
+    }
+    return jsonResponse({ message: 'unexpected fetch' }, 500);
+  };
+  const refundNotification = `refund-picked-${randomUUID()}`;
+  const refund = await callWebhook(
+    signedWebhookRequest({ dataId: paymentId, notificationId: refundNotification }),
+  );
+  assert.equal(refund.response.status, 200);
+  await runTasks(refund.tasks);
+
+  const refunded = await commerce.getOrderWithItems(order.id);
+  assert.equal(refunded?.status, 'refunded');
+  assert.equal(refunded?.paymentStatus, 'refunded');
+  const meta = refunded?.metadata.refund as { source?: string; paymentId?: string } | undefined;
+  assert.equal(meta?.source, 'mercadopago');
+  assert.equal(meta?.paymentId, paymentId);
+
+  const stock = await commerce.getInventoryItem(slug, '', 'MAIN');
+  assert.equal(stock?.quantityOnHand, 5);
+  assert.equal(stock?.quantityReserved, 0);
+  assert.equal(stock?.quantityAvailable, 5);
+
+  const rows = await eventRows(refundNotification);
+  assert.equal(rows[0].result, 'handled:order_refund');
+
+  // Reintento con otro event_id: idempotente, no devuelve stock dos veces.
+  const retryNotification = `refund-picked-retry-${randomUUID()}`;
+  const retry = await callWebhook(
+    signedWebhookRequest({ dataId: paymentId, notificationId: retryNotification }),
+  );
+  await runTasks(retry.tasks);
+  assert.equal((await commerce.getInventoryItem(slug, '', 'MAIN'))?.quantityOnHand, 5);
+});
+
+// =============================================================================
 //  EVENTO REPETIDO
 // =============================================================================
 
