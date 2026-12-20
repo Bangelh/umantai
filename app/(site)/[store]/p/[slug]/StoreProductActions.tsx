@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useCartStore, type CartConflict } from '@/lib/cartStore';
+import { cartPathFor } from '@/lib/cart-path';
 import type { Product } from '@/lib/products';
 import {
   variantKeyFromOptionValues,
@@ -367,7 +368,7 @@ export function StoreProductActions({ product }: Props) {
             {disabled ? outLabel : t('product.addToCart')}
           </button>
           <Link
-            href="/cart"
+            href={cartPathFor(locale)}
             className="inline-flex h-14 items-center justify-center rounded-xl border border-border-strong px-5 text-body font-medium hover:bg-surface-raised"
           >
             {t('product.viewCart')}

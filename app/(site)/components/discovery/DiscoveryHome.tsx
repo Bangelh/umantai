@@ -51,6 +51,7 @@ import { nearestLocationLabel } from '@/lib/locations';
 import { normalizeSearchText } from '@/lib/catalog';
 import { splitHighlight } from '@/lib/search-suggest';
 import { useCartStore, type CartConflict } from '@/lib/cartStore';
+import { cartPathFor } from '@/lib/cart-path';
 import type { Product } from '@/lib/products';
 import { flyToCart } from '@/lib/fly-to-cart';
 import { useI18n } from '@/components/i18n/I18nProvider';
@@ -1073,7 +1074,7 @@ export function DiscoveryHome({ initial, businessWhatsAppUrl }: Props) {
                   </button>
                 )}
                 <Link
-                  href="/cart"
+                  href={cartPathFor(locale)}
                   className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border-strong px-4 text-body font-medium hover:bg-surface-raised"
                 >
                   {t('product.viewCart')}

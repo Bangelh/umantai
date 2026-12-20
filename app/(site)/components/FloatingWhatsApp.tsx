@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { usePathname } from "next/navigation";
+import { isCartPath } from "@/lib/cart-path";
 
 /**
  * Botón flotante de WhatsApp.
@@ -53,7 +54,7 @@ export function FloatingWhatsApp({
   // alineados a la derecha y el botón flotante tapaba el Total (visto en un
   // celular de 390 px). La acción principal de esas pantallas es pagar, no
   // abrir un chat.
-  if (pathname === '/cart' || pathname?.startsWith('/pedido')) return null;
+  if (isCartPath(pathname) || pathname?.startsWith('/pedido')) return null;
 
   // Formularios de contacto y reclamos: el globo se montaba encima del campo de
   // mensaje. En su lugar, la acción de WhatsApp ya está en el propio formulario.

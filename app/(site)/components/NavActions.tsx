@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCartStore } from "@/lib/cartStore";
+import { cartPathFor } from "@/lib/cart-path";
 import { useHydrated } from "@/lib/useHydrated";
 import { useI18n } from "@/components/i18n/I18nProvider";
 
@@ -20,7 +21,7 @@ export function NavActions() {
   // Ambos stores se persisten en localStorage: sus contadores no se pueden pintar
   // hasta después del montaje (ver `lib/useHydrated.ts`).
   const hydrated = useHydrated();
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const pathname = usePathname();
   const cartCount = useCartStore((state) => state.getTotalItems());
 
@@ -34,7 +35,7 @@ export function NavActions() {
           real. La pantalla operativa vive en /admin/kiosco. */}
       <Link
         id="cart-target"
-        href="/cart"
+        href={cartPathFor(locale)}
         className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-4 py-1.5 text-sm font-medium text-background transition-transform hover:opacity-90 data-[bump=true]:scale-110"
         aria-label={
           hydrated && cartCount > 0

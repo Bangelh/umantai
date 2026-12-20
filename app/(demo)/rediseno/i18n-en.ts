@@ -1,6 +1,5 @@
 export const EN: Record<string, string> = {
   // Estructura compartida
-  'Rediseño · El Mapa del Barrio': 'Redesign · The Neighborhood Map',
   'Datos simulados, sin base de datos.': 'Simulated data, no database.',
   'Ver el recorrido guiado →': 'See the guided tour →',
   'UMANTAI, ir al barrio': 'UMANTAI, go to the neighborhood',

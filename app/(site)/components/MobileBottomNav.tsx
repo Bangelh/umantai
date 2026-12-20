@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, MessageCircle, ShoppingBag, ShoppingCart } from "lucide-react";
 import { useCartStore } from "@/lib/cartStore";
+import { cartPathFor, isCartPath } from "@/lib/cart-path";
 import { useHydrated } from "@/lib/useHydrated";
 import { useI18n } from "@/components/i18n/I18nProvider";
 
@@ -11,7 +12,8 @@ export function MobileBottomNav() {
   const pathname = usePathname();
   // Stores persistidos en localStorage: los contadores esperan al montaje.
   const hydrated = useHydrated();
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
+  const cartHref = cartPathFor(locale);
   const cartCount = useCartStore((s) => s.getTotalItems());
 
   // Sin pestaña de kiosco: la terminal de retiro es una pantalla operativa
@@ -20,7 +22,7 @@ export function MobileBottomNav() {
     { href: "/", label: t('nav.home'), icon: Home },
     { href: "/#buscar", label: t('nav.shop'), icon: ShoppingBag },
     { href: "/contacto", label: t('nav.contact'), icon: MessageCircle },
-    { href: "/cart", label: t('nav.cart'), icon: ShoppingCart },
+    { href: cartHref, label: t('nav.cart'), icon: ShoppingCart },
   ];
 
   // Hide bottom nav for admin (desktop tools) and the pickup kiosk, including
@@ -37,10 +39,11 @@ export function MobileBottomNav() {
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
     if (href === "/#buscar") return false;
+    if (isCartPath(href)) return isCartPath(pathname);
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
-  const getCount = (href: string) => (href === "/cart" ? cartCount : 0);
+  const getCount = (href: string) => (isCartPath(href) ? cartCount : 0);
 
   return (
     <nav

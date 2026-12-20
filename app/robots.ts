@@ -30,6 +30,7 @@ export default function robots(): MetadataRoute.Robots {
           '/kiosk',
           '/pedido/',
           '/cart',
+          '/carrito',
           '/list',
           '/cuenta',
           '/negocio',

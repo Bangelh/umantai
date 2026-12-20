@@ -476,37 +476,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* --------------------------------- ribbon --------------------------------- */
-
-.rd-ribbon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 6px 16px;
-  background: var(--ink);
-  color: #f6f0dd;
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
-}
-
-.rd-ribbon span:first-child {
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.rd-ribbon-note {
-  opacity: 0.7;
-}
-
-.rd-ribbon a {
-  margin-left: auto;
-  color: #ffe9d8;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 /* -------------------------------- header ---------------------------------- */
 
 .rd-header {
@@ -1823,21 +1792,6 @@
   .rd-header-cta {
     min-height: 34px;
     padding: 6px 11px;
-  }
-
-  .rd-ribbon {
-    gap: 8px;
-    justify-content: flex-start;
-    white-space: normal;
-  }
-
-  .rd-ribbon-note {
-    display: none;
-  }
-
-  .rd-ribbon a {
-    margin-left: auto;
-    font-size: 9.5px;
   }
 
   .rd-maphero {

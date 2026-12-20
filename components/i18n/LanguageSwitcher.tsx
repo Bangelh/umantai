@@ -1,8 +1,9 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { LOCALE_COOKIE, LOCALES, resolveLocale, type Locale } from '@/lib/i18n/config';
+import { cartPathFor } from '@/lib/cart-path';
 import { useI18n } from './I18nProvider';
 
 /**
@@ -12,13 +13,19 @@ import { useI18n } from './I18nProvider';
 export function LanguageSwitcher() {
   const { locale, t } = useI18n();
   const router = useRouter();
+  const pathname = usePathname();
   const [pending, startTransition] = useTransition();
 
   const change = (value: string) => {
     const next: Locale = resolveLocale(value);
     const maxAge = 60 * 60 * 24 * 365;
     document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=${maxAge}; samesite=lax`;
-    startTransition(() => router.refresh());
+    // El carrito cambia de URL con el idioma: /carrito (es) ↔ /cart (en).
+    const onCart = pathname === '/cart' || pathname === '/carrito';
+    startTransition(() => {
+      if (onCart && pathname !== cartPathFor(next)) router.replace(cartPathFor(next));
+      else router.refresh();
+    });
   };
 
   return (

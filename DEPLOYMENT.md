@@ -51,6 +51,7 @@ Se cargan en **Project → Settings → Environment Variables** (Production). Nu
 | Correo | `RESEND_API_KEY` |
 | Pagos y suscripciones (Mercado Pago) | `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET` (firma de webhooks); opcionales `MERCADOPAGO_BACK_URL_BASE=https://umantai.com` y `MERCADOPAGO_SANDBOX=false` |
 | Planes | `BILLING_PROVIDER=mercadopago` (o `manual` en staging) y `BILLING_USD_TO_PEN=3.8` |
+| Envío | `SHIPPING_FLAT_FEE_PEN=0` (tarifa plana de delivery; `0` o vacío = gratis; el servidor ignora el monto que manda el cliente) |
 | Imágenes | `MEDIA_DRIVER=db` (los binarios van a `media_assets`; pasar a `r2` si crece) |
 | WhatsApp | `NEXT_PUBLIC_WHATSAPP_SUPPORT_PHONE`, `NEXT_PUBLIC_WHATSAPP_SALES_PHONE` y sus mensajes |
 | Rate limiting (opcional) | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` |
@@ -64,7 +65,7 @@ Sin las variables de Upstash el límite de tasa corre en memoria: es correcto co
 Dos juegos de migraciones, en este orden:
 
 ```bash
-# 1. Tablas de la plataforma (db/migrations/001…034, idempotentes)
+# 1. Tablas de la plataforma (db/migrations/001…035, idempotentes)
 node --import tsx scripts/apply-migrations.ts
 
 # 2. Tablas de Payload, aisladas en el esquema `payload`
@@ -81,6 +82,7 @@ npm run seed:inventory
 - `030_store_payouts.sql` crea `store_payouts`, `store_payout_items` y `record_store_payout()`; `031_store_payout_requests.sql` crea `store_payout_requests`. Ambas ya están aplicadas en producción.
 - En producción se aplican con la cadena directa y `--allow-production` (o con `.tools/apply-sql.mjs`): `node --import tsx scripts/apply-migrations.ts 034 --allow-production`.
 - `034_payment_webhook_event_queue.sql` agrega `event_id`, `event_type`, `processing_status`, `processed_at` y `processing_error` a `payment_webhook_events`, con índice único por `event_id`.
+- `035_catalog_brands_categories.sql` crea `brands`, `categories` y `product_overrides` (idempotente), las tablas que usan `/api/brands` y `/api/categories`. Ya está aplicada en producción.
 
 ## 4.1 Mercado Pago (pagos y suscripciones)
 
@@ -144,6 +146,8 @@ curl -sI https://www.umantai.com    # 308 → https://umantai.com/
 - La app del sitio vive en `app/(site)` y el CMS en `app/(payload)`, cada uno con su layout raíz: Payload renderiza su propio `<html>` y no puede compartir el layout de la tienda.
 - La API REST de Payload está en `/api/payload/*`; `routes.api` en `payload.config.ts` debe coincidir con ese montaje.
 - El import map (`app/(payload)/cms/importMap.js`) se regenera con `npx payload generate:importmap` cuando se agregan componentes al admin.
+- Usuarios del CMS: rol `admin` gestiona contenido, usuarios y roles; rol `editor` solo gestiona contenido. Los usuarios nuevos quedan como `editor` por defecto y solo un `admin` puede crear o borrar usuarios. La migración `migrations/20261220_000000_users_role.ts` agrega la columna `payload.users.role`.
+- `payload.config.ts` fija `serverURL` y `csrf` a la URL pública en producción; fuera de producción acepta `localhost` para las pruebas. La API vive en `/api/payload/*`.
 - El primer usuario del CMS se crea en `/cms/create-first-user`; `PAYLOAD_SECRET` firma su sesión.
 
 ## 8. Cron
@@ -161,6 +165,7 @@ curl -sI https://www.umantai.com    # 308 → https://umantai.com/
 | Imágenes en `media_assets` (`MEDIA_DRIVER=db`) | Consume almacenamiento de Neon | Pasar a `r2` cuando crezca |
 | Deploy por push a `main` | Un merge publica producción sin pasar por `vercel --prod` | Revisar el estado `Vercel` del commit antes de mergear (§10) |
 | `MERCADOPAGO_WEBHOOK_SECRET` ausente o incorrecto | Mercado Pago recibe 401 y no se confirman pagos | Copiar el secreto de la aplicación en Vercel y probar un pago de prueba |
+| Reembolsos desde Mercado Pago | El pedido sigue `confirmed` y el stock no vuelve solo | Reembolsar en Mercado Pago y, si hace falta liberar stock, cancelar el pedido en el panel de la tienda |
 | Token de prueba en producción | Pagos reales no aparecen | Usar `APP_USR-…` y `MERCADOPAGO_SANDBOX=false` en Production |
 | Saldos de tiendas sin pagar | Deuda acumulada sin control | Revisar `/admin/pagos` y las solicitudes de depósito; registrar cada pago con su referencia |
 

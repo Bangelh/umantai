@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 
 import { businessConfig } from '@/config/business';
 import { HELP_NAV_LINKS, LEGAL_NAV_LINKS, SHOP_NAV_LINKS } from '@/lib/navigation';
+import { cartPathFor } from '@/lib/cart-path';
 import { getTranslator } from '@/lib/i18n/server';
 import { Preferences } from '@/components/preferences/Preferences';
 
@@ -12,7 +13,10 @@ import { Preferences } from '@/components/preferences/Preferences';
  * `print:hidden` evita que aparezca en la lista de compras impresa.
  */
 export async function SiteFooter() {
-  const { t } = await getTranslator();
+  const { locale, t } = await getTranslator();
+  const shopLinks = SHOP_NAV_LINKS.map((link) =>
+    link.href === '/cart' ? { ...link, href: cartPathFor(locale) } : link,
+  );
   const cookieStore = await cookies();
   const storedTheme = cookieStore.get('umantai_theme')?.value;
   const initialTheme =
@@ -37,7 +41,7 @@ export async function SiteFooter() {
           <nav aria-label={t('footer.shop')}>
             <h2 className="text-xs uppercase tracking-wide text-tertiary">{t('footer.shop')}</h2>
             <ul className="mt-3 space-y-2 text-sm">
-              {SHOP_NAV_LINKS.map((link) => (
+              {shopLinks.map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}

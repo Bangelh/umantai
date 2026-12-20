@@ -56,6 +56,7 @@ const MIGRATIONS = [
   '032_master_catalog_price.sql',
   '033_plans_in_pen.sql',
   '034_payment_webhook_event_queue.sql',
+  '035_catalog_brands_categories.sql',
 ] as const;
 
 export interface EmbeddedTestDatabase {

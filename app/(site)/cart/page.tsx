@@ -17,6 +17,7 @@ import {
 } from "@/lib/checkout";
 import { centsToUnits, formatMoneyUnits } from "@/lib/format";
 import { flyToCart } from "@/lib/fly-to-cart";
+import { cartPathFor } from "@/lib/cart-path";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { toast } from "sonner";
 import { Clock, Loader2 } from "lucide-react";
@@ -764,7 +765,7 @@ export default function CartPage() {
                     </span>
                     {!loggedIn && (
                       <Link
-                        href="/ingresar?next=/cart"
+                        href={`/ingresar?next=${encodeURIComponent(cartPathFor(locale))}`}
                         className="mt-1 inline-block text-xs font-medium text-primary underline underline-offset-2"
                       >
                         {t("cart.signIn")}

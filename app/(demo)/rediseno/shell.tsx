@@ -72,9 +72,11 @@ export function AppShell({
   contentElement?: 'main' | 'div';
 }) {
   const pathname = usePathname();
-  const { t } = useLang();
+  const { t, lang } = useLang();
+  const cartHref = lang === 'en' ? '/rediseno/cart' : '/rediseno/carrito';
 
   const inArea = (base: string) => pathname === base || pathname.startsWith(`${base}/`);
+  const inCart = inArea('/rediseno/carrito') || inArea('/rediseno/cart');
 
   const navLinks = [
     {
@@ -92,11 +94,6 @@ export function AppShell({
 
   return (
     <div className="rd-root" data-theme="light">
-      <div className="rd-ribbon">
-        <span>{t('Rediseño · El Mapa del Barrio')}</span>
-        <span className="rd-ribbon-note">{t('Catálogo real · Lima, Perú')}</span>
-      </div>
-
       <header className="rd-header">
         <div className="rd-header-inner">
           <Link href="/rediseno" className="rd-logo" aria-label={t('UMANTAI, ir al barrio')}>
@@ -136,7 +133,7 @@ export function AppShell({
 
           <div className="rd-header-actions">
             <LangToggle />
-            <Link href="/rediseno/carrito" id="cart-target" className="rd-cartbtn" aria-label={t('Carrito')}>
+            <Link href={cartHref} id="cart-target" className="rd-cartbtn" aria-label={t('Carrito')}>
               <ShoppingBag size={18} aria-hidden="true" />
               <span>{t('Carrito')}</span>
             </Link>
@@ -169,7 +166,7 @@ export function AppShell({
             <p className="rd-footer-title">{t('Comprar')}</p>
             <Link href="/rediseno">{t('El barrio')}</Link>
             <Link href="/rediseno/buscar">{t('Buscar productos')}</Link>
-            <Link href="/rediseno/carrito">{t('Carrito')}</Link>
+            <Link href={cartHref}>{t('Carrito')}</Link>
             <Link href="/rediseno/cuenta">{t('Mi cuenta')}</Link>
           </div>
           <div>
@@ -205,7 +202,7 @@ export function AppShell({
           <Search size={19} aria-hidden="true" />
           <span>{t('Buscar')}</span>
         </Link>
-        <Link href="/rediseno/carrito" className={inArea('/rediseno/carrito') ? 'is-active' : ''}>
+        <Link href={cartHref} className={inCart ? 'is-active' : ''}>
           <ShoppingBag size={19} aria-hidden="true" />
           <span>{t('Carrito')}</span>
         </Link>

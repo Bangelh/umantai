@@ -12,7 +12,7 @@ en **[ARCHITECTURE.md](./ARCHITECTURE.md)**. El runbook de despliegue está en
 - **Next.js 16** (App Router) + **TypeScript**
 - **PostgreSQL 17** en **Neon** (driver `pg` + driver HTTP de Neon en runtime)
 - **Better Auth** para sesiones y contraseñas
-- **Payload 3** para el contenido editorial, aislado en el esquema `payload` y servido en `/cms`
+- **Payload 3** para el contenido editorial, aislado en el esquema `payload` y servido en `/cms`, con roles `admin` (contenido + usuarios) y `editor` (solo contenido)
 - **Tailwind CSS 4**
 - **Mercado Pago Perú** para pagos de pedidos (Checkout Pro) y suscripciones (`preapproval`)
 - **Vercel Hobby** para producción (sin suspensión por inactividad)
@@ -55,6 +55,10 @@ pasarela está configurada, además de pago manual con Yape, Plin, transferencia
 efectivo y comprobante. El pago en línea se confirma solo con el webhook firmado
 de Mercado Pago.
 
+El carrito tiene dos URLs según el idioma: **`/carrito`** en español y **`/cart`**
+en inglés (en el rediseño: `/rediseno/carrito` y `/rediseno/cart`). Las dos rutas
+muestran la misma pantalla y el selector de idioma cambia la URL.
+
 El dinero de las ventas en línea entra a la cuenta de Mercado Pago de UMANTAI.
 El panel `/admin/pagos` muestra el saldo pendiente por tienda, las solicitudes de
 depósito y los pagos hechos (Yape, Plin o transferencia). El dueño ve su saldo
@@ -78,6 +82,12 @@ npm run seed:inventory
 
 La migración `031_store_payout_requests.sql` crea las solicitudes de depósito de
 las tiendas; se aplica con `node --import tsx scripts/apply-migrations.ts 031`.
+La migración `035_catalog_brands_categories.sql` crea las tablas `brands`,
+`categories` y `product_overrides` que usan `/api/brands` y `/api/categories`;
+se aplica con `node --import tsx scripts/apply-migrations.ts 035`.
+
+Las migraciones de Payload agregan el rol de usuario del CMS (`admin` o `editor`)
+en el esquema `payload`.
 
 ## Verificación
 

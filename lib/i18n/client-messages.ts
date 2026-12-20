@@ -57,7 +57,7 @@ function specForPath(pathname: string): MessageSpec | null {
     };
   }
 
-  if (path === '/cart') {
+  if (path === '/cart' || path === '/carrito') {
     return { namespaces: [...CHROME, 'cart'], keys: ['product.added'] };
   }
 

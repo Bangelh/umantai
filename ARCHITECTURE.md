@@ -3,8 +3,8 @@
 | Campo | Valor |
 | --- | --- |
 | Producto | UMANTAI — marketplace local con retiro en tienda |
-| Versión del documento | 1.1 |
-| Fecha | 2026-12-16 |
+| Versión del documento | 1.2 |
+| Fecha | 2026-12-20 |
 | Estado | Vigente (producción en `https://umantai.com`) |
 | Documentos relacionados | `README.md`, `DEPLOYMENT.md`, `UI-UX-LAWS.md` |
 
@@ -99,6 +99,11 @@ cercano a cero y un despliegue reproducible.
   dígitos válido 7 días; el kiosco lo canjea una sola vez.
 - **Multi-tenant por tienda**: `store_members` con roles `owner`/`admin`; el
   `platform_admin` administra la plataforma, no la operación diaria.
+- **CMS con roles**: `payload.users.role` es `admin` (contenido, usuarios y
+  roles) o `editor` (solo contenido). Los usuarios nuevos nacen como `editor`.
+- **Carrito bilingüe con URL propia**: `/carrito` en español y `/cart` en inglés
+  (en el rediseño: `/rediseno/carrito` y `/rediseno/cart`). Las dos rutas sirven
+  la misma pantalla y el selector de idioma cambia la URL.
 - **Infraestructura mínima**: Vercel Hobby (funciones + CDN) y Neon (Postgres),
   ambos en `us-east-1`/`iad1`. Cron diario para reservas vencidas.
 
@@ -147,7 +152,8 @@ cercano a cero y un despliegue reproducible.
 | Operador (`admin`) | Empleado de tienda | Catálogo, stock, pedidos; no miembros |
 | Operador de kiosco | Valida retiros | PIN y cola de pedidos |
 | Platform Admin | Equipo UMANTAI | Tiendas, planes, reclamos, pagos a tiendas, QA, diagnóstico |
-| Editor de contenido | Gestiona el CMS | Payload `/cms` |
+| Editor de contenido (`editor`) | Gestiona contenido en el CMS | Payload `/cms`; no gestiona usuarios |
+| Admin de contenido (`admin`) | Gestiona contenido y usuarios del CMS | Payload `/cms`; crea, borra y cambia roles |
 | Mercado Pago | Pasarela de pagos y suscripciones | API de pagos/preapproval y webhook firmado |
 
 ---
@@ -162,6 +168,7 @@ flowchart LR
   comerciante["Comerciante"] --> web
   admin["Platform Admin"] --> web
   editor["Editor de contenido"] --> cms["CMS /cms"]
+  admincms["Admin de contenido"] --> cms
   web --> db[("PostgreSQL<br/>Neon")]
   cms --> db
   web --> mp["Mercado Pago<br/>Checkout Pro + preapproval"]
@@ -252,7 +259,7 @@ e2e/                 # Playwright
 | --- | --- |
 | Identidad | `users`, `sessions`, `auth_accounts`, `verifications`, `platform_admins` |
 | Tiendas | `stores`, `store_members`, `reserved_store_slugs`, `store_subscriptions`, `plans`, `subscription_events` |
-| Catálogo | `master_products`, `store_products`, `product_variants`, `categories` |
+| Catálogo | `master_products`, `store_products`, `product_variants`, `categories`, `brands`, `product_overrides` |
 | Inventario | `inventory`, `inventory_movements`, `store_sku_usage` |
 | Pedidos | `orders`, `order_items`, `order_status_history`, `order_status_transitions`, `pickup_codes`, `pickup_attempts` |
 | Pagos y liquidaciones | `payment_webhook_events`, comprobante en `orders.metadata`, `store_payouts`, `store_payout_items`, `store_payout_requests` |
@@ -261,7 +268,7 @@ e2e/                 # Playwright
 | Geolocalización | `ubigeo_departments`, `ubigeo_provinces`, `ubigeo_districts` |
 | Comunicación | `contact_messages`, `consumer_complaints`, `email_outbox` |
 | Medios | `media_assets` |
-| Contenido | Esquema `payload.*` (Payload 3) |
+| Contenido | Esquema `payload.*` (Payload 3), incluido `payload.users.role` (`admin`/`editor`) |
 
 ### 8.2 Relación principal
 
@@ -677,6 +684,7 @@ sequenceDiagram
 | Operación | `/api/cron/{daily,expire-reservations,billing}`, `/api/health`, `/api/debug/env` |
 | Contenido | `/api/payload/*` (Payload) y `/cms` |
 | Público | `/api/contact`, `/api/complaints`, `/api/geo/{ubigeo,geocode,reverse}` |
+| Páginas del carrito | `/carrito` (español) y `/cart` (inglés); bajo el rediseño, `/rediseno/carrito` y `/rediseno/cart` |
 
 Convenciones: JSON, errores `{ error, code }`, 400 validación, 401/403 auth,
 404 inexistente, 409 conflicto de estado/stock, 503 dependencia no configurada.
@@ -689,7 +697,7 @@ Convenciones: JSON, errores `{ error, code }`, 400 validación, 401/403 auth,
 - **Dominio:** `umantai.com` con CNAME a Vercel y proxy DNS desactivado.
 - **Deploy:** la GitHub App de Vercel construye cada push (`dev` preview,
   `main` producción); `npx vercel --prod --archive=tgz` republica un commit a mano.
-- **Migraciones:** `db/migrations/001…031` con `scripts/apply-migrations.ts` para
+- **Migraciones:** `db/migrations/001…035` con `scripts/apply-migrations.ts` para
   plataforma y `payload migrate` para el CMS, siempre con la cadena **directa**.
 - **Mercado Pago:** webhook `/api/payments/webhook` (eventos `payment`,
   `subscription_preapproval`, `subscription_authorized_payment`) con
@@ -713,8 +721,11 @@ Detalle completo en `DEPLOYMENT.md`.
 | Control | Implementación |
 | --- | --- |
 | Autenticación | Better Auth (email + contraseña, verificación configurable) |
-| Autorización | `platform_admins`, `store_members` y guards por endpoint |
-| CSRF | `proxy.ts` valida origen en `/api/*` (exime webhooks/cron/payload) |
+| Autorización | `platform_admins`, `store_members` y guards por endpoint; en Payload, accesos por rol `admin`/`editor` |
+| CSRF | `proxy.ts` valida origen en `/api/*` (exime webhooks/cron/payload); Payload valida su propia lista `csrf` con `serverURL` explícito |
+| Importes del cliente | `shippingTotal` se ignora: el servidor calcula el envío con `SHIPPING_FLAT_FEE_PEN` y solo para `delivery` |
+| Errores de base | Los mensajes crudos de PostgreSQL se registran en servidor; al cliente se devuelve un mensaje genérico |
+| Sanitización | HTML enriquecido con DOMPurify actualizado (`^3.5.1`) |
 | XSS | React + CSP con nonce por request |
 | Clickjacking | `X-Frame-Options: DENY` |
 | Transporte | HSTS, HTTPS de Vercel |
@@ -769,7 +780,7 @@ Detalle completo en `DEPLOYMENT.md`.
 | Deuda de lint histórica | CI estricto solo en archivos nuevos | Lint incremental; saldar por módulos |
 | Dependencia de Mercado Pago | Sin webhook no se confirman pagos en línea | Webhook firmado, reintentos y consulta del pago en la API; el pago manual sigue disponible |
 | Liquidación manual a tiendas | Saldos sin pagar u olvidos | Solicitud de depósito desde la tienda y panel `/admin/pagos` con historial y deshacer |
-| Primer admin del CMS vacío | Cualquiera podría reclamarlo | Crear la cuenta inmediatamente tras publicar |
+| Credenciales del CMS | Un acceso filtrado permite editar contenido | Roles `admin`/`editor`, `PAYLOAD_SECRET` robusto y contraseña fuerte; rotar si se comparte |
 | Sin alertas externas | Fallos detectados tarde | Añadir monitoreo cuando haya tráfico |
 
 ---

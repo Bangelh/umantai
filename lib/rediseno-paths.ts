@@ -11,6 +11,7 @@ export const REDISENO_PREFIX = '/rediseno';
 /** Nombres del rediseño que no coinciden con la ruta real. */
 const ALIASES: Record<string, string> = {
   '/rediseno/carrito': '/cart',
+  '/rediseno/cart': '/cart',
   // El kiosco real es la terminal de la operaria (`/admin/kiosco`), no la
   // maqueta vieja de `/kiosk`.
   '/rediseno/kiosco': '/admin/kiosco',
