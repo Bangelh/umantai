@@ -1,0 +1,19 @@
+/**
+ * Ajustes de contraste del panel del CMS (Payload).
+ *
+ * El botón del grupo de colecciones (`Collections`) usa
+ * `--theme-elevation-400`: en tema claro queda gris 154 sobre blanco
+ * (2,81:1; WCAG pide 4,5:1 para texto normal). Se sube a elevation-600
+ * (5,74:1 en claro) y se conserva el color de hover/foco original.
+ *
+ * Este archivo no usa `@layer`: las reglas sin capa ganan a las de
+ * `payload-default`, que es donde Payload define `.nav-group__toggle`.
+ */
+.nav-group__toggle {
+  color: var(--theme-elevation-600);
+}
+
+.nav-group__toggle:hover,
+.nav-group__toggle:focus-visible {
+  color: var(--theme-elevation-1000);
+}
