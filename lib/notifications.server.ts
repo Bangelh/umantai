@@ -46,6 +46,11 @@ import { Resend } from 'resend';
 import { getPrefixedEnv } from './env';
 import { getInventoryItem, getOrderItemSkus, getOrderWithItems } from './commerce.server';
 import { getPlatformSql } from './platform-db.server';
+import {
+  notifyBuyerOrderReadySafely,
+  notifyStoreLowStockSafely,
+  type LowStockWhatsAppLine,
+} from './whatsapp.server';
 import type { OrderWithItems, PickupCode } from './commerce';
 
 /**
@@ -616,8 +621,6 @@ function buildLowStockEmail(lines: LowStockLine[]): PickupReadyEmail {
  */
 export async function notifyLowStockAfterSale(orderId: string): Promise<LowStockAlertResult> {
   try {
-    if (!isStoreNotificationConfigured()) return { status: 'not_configured', count: 0 };
-
     const skus = await getOrderItemSkus(orderId);
     const low: LowStockLine[] = [];
 
@@ -635,35 +638,53 @@ export async function notifyLowStockAfterSale(orderId: string): Promise<LowStock
 
     if (low.length === 0) return { status: 'none_low', count: 0 };
 
-    const store = await resolveStoreRecipient(orderId);
-    if (!store?.email) return { status: 'failed', count: low.length, reason: 'store_email_missing' };
-
-    const email = buildLowStockEmail(low);
-
-    const { error } = await withTimeout(
-      getResendClient().emails.send(
-        {
-          from: getNotificationSender(),
-          to: [store.email],
-          subject: email.subject,
-          html: email.html,
-          text: email.text,
-          tags: [{ name: 'evento', value: 'stock_bajo' }],
-        },
-        { idempotencyKey: `low-stock-${orderId}` },
-      ),
-      SEND_TIMEOUT_MS,
-    );
-
-    if (error) {
-      console.error('[notificaciones] Resend rechazó la alerta de stock bajo', {
-        orderId,
-        message: error.message,
-      });
-      return { status: 'failed', count: low.length, reason: error.message };
+    // Correo a la tienda (si Resend está configurado).
+    let emailSent = false;
+    let emailReason: string | undefined;
+    if (isStoreNotificationConfigured()) {
+      const store = await resolveStoreRecipient(orderId);
+      if (!store?.email) {
+        emailReason = 'store_email_missing';
+      } else {
+        const email = buildLowStockEmail(low);
+        const { error } = await withTimeout(
+          getResendClient().emails.send(
+            {
+              from: getNotificationSender(),
+              to: [store.email],
+              subject: email.subject,
+              html: email.html,
+              text: email.text,
+              tags: [{ name: 'evento', value: 'stock_bajo' }],
+            },
+            { idempotencyKey: `low-stock-${orderId}` },
+          ),
+          SEND_TIMEOUT_MS,
+        );
+        if (error) {
+          console.error('[notificaciones] Resend rechazó la alerta de stock bajo', {
+            orderId,
+            message: error.message,
+          });
+          emailReason = error.message;
+        } else {
+          emailSent = true;
+        }
+      }
     }
 
-    return { status: 'sent', count: low.length };
+    // WhatsApp a la tienda (independiente del correo).
+    const whatsapp = await notifyStoreLowStockSafely(
+      orderId,
+      low as LowStockWhatsAppLine[],
+    ).catch(() => 'failed' as const);
+
+    if (emailSent || whatsapp === 'sent') return { status: 'sent', count: low.length };
+    return {
+      status: 'failed',
+      count: low.length,
+      reason: emailReason ?? (whatsapp === 'not_configured' ? 'not_configured' : whatsapp),
+    };
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     console.error('[notificaciones] no se pudo enviar la alerta de stock bajo', { orderId, reason });
@@ -909,7 +930,10 @@ export async function notifyPickupReadySafely(
     const recipient = getCustomerRecipient(order);
     if (!recipient) {
       console.error('[notificaciones] el pedido no tiene un correo de contacto válido', { orderId });
-      return { status: 'invalid_recipient' };
+      const whatsapp = await notifyBuyerOrderReadySafely(orderId, pickupCode.code).catch(
+        () => 'failed' as const,
+      );
+      return whatsapp === 'sent' ? { status: 'sent' } : { status: 'invalid_recipient' };
     }
 
     const email = buildPickupReadyEmail(order, pickupCode);
@@ -931,13 +955,20 @@ export async function notifyPickupReadySafely(
       SEND_TIMEOUT_MS,
     );
 
+    // WhatsApp al comprador (independiente del correo): lleva el mismo PIN.
+    const whatsapp = await notifyBuyerOrderReadySafely(orderId, pickupCode.code).catch(
+      () => 'failed' as const,
+    );
+
     if (error) {
       console.error('[notificaciones] Resend rechazó el aviso', {
         orderId,
         statusCode: error.statusCode,
         message: error.message,
       });
-      return { status: 'failed', reason: error.message };
+      return whatsapp === 'sent'
+        ? { status: 'sent' }
+        : { status: 'failed', reason: error.message };
     }
 
     return { status: 'sent', messageId: data?.id };

@@ -77,6 +77,7 @@ export default function CartPage() {
 
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
   const [docNumber, setDocNumber] = useState("");
   const [phase, setPhase] = useState<CheckoutPhase>("cart");
   const [prefilled, setPrefilled] = useState(false);
@@ -121,6 +122,7 @@ export default function CartPage() {
               email?: string;
               name?: string;
               fullName?: string | null;
+              phone?: string | null;
               docNumber?: string | null;
             } | null;
           }
@@ -134,6 +136,7 @@ export default function CartPage() {
         setPrefilled(true);
       }
       setFullName((current) => current || profile.fullName || profile.name || "");
+      setPhone((current) => current || profile.phone || "");
       setDocNumber((current) => current || profile.docNumber || "");
     })();
   }, []);
@@ -317,6 +320,7 @@ export default function CartPage() {
         body: JSON.stringify({
           idempotencyKey,
           contactEmail,
+          contactPhone: phone.trim() || undefined,
           fullName: fullName.trim() || undefined,
           docType: docNumber.trim() ? "DNI" : undefined,
           docNumber: docNumber.trim() || undefined,
@@ -562,6 +566,25 @@ export default function CartPage() {
             />
             <span id="cart-email-help" className="mt-1 block text-sm text-tertiary">
               {t("cart.emailHelp")}
+            </span>
+          </div>
+          <div className="block sm:col-span-2">
+            <label htmlFor="cart-phone" className="mb-1 block text-body font-medium text-primary">
+              {t("cart.phone")}
+            </label>
+            <input
+              id="cart-phone"
+              type="tel"
+              inputMode="tel"
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              placeholder={t("cart.phonePlaceholder")}
+              autoComplete="tel"
+              aria-describedby="cart-phone-help"
+              className="h-12 w-full rounded-xl border border-border-strong bg-background px-3 text-body text-primary placeholder:text-muted focus:border-primary focus:outline-2 focus:outline-offset-1 focus:outline-[var(--um-brand)]"
+            />
+            <span id="cart-phone-help" className="mt-1 block text-sm text-tertiary">
+              {t("cart.phoneHelp")}
             </span>
           </div>
           <label htmlFor="cart-name" className="block">

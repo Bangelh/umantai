@@ -336,6 +336,132 @@ export async function notifyBuyerOrderDeliveredSafely(
   }
 }
 
+/**
+ * Avisa al COMPRADOR que su pedido ya está listo para recoger, con su PIN.
+ * NUNCA lanza. El destinatario es `orders.contact_phone`.
+ */
+export async function notifyBuyerOrderReadySafely(
+  orderId: string,
+  pickupCode: string,
+): Promise<StoreWhatsAppStatus> {
+  const token = readEnv('WHATSAPP_ACCESS_TOKEN');
+  const phoneNumberId = readEnv('WHATSAPP_PHONE_NUMBER_ID');
+  if (!token || !phoneNumberId) return 'not_configured';
+
+  try {
+    const sql = requirePlatformSql();
+    const rows = await sql`
+      SELECT s.name AS store_name, o.contact_phone, o.order_number, o.metadata
+        FROM orders o
+        JOIN stores s ON s.id = o.store_id
+       WHERE o.id = ${orderId}::uuid
+       LIMIT 1
+    `;
+
+    const row = rows[0] as Record<string, unknown> | undefined;
+    if (!row) return 'order_not_found';
+
+    const to = normalizeWhatsAppPhone(row.contact_phone as string | null);
+    if (!to) return 'no_phone';
+
+    const metadata =
+      row.metadata && typeof row.metadata === 'object' && !Array.isArray(row.metadata)
+        ? (row.metadata as Record<string, unknown>)
+        : {};
+    const buyer = metadata.buyer;
+    const buyerName =
+      buyer && typeof buyer === 'object' && !Array.isArray(buyer) &&
+      typeof (buyer as Record<string, unknown>).fullName === 'string'
+        ? String((buyer as Record<string, unknown>).fullName).trim()
+        : '';
+
+    const storeName = String(row.store_name ?? 'la tienda');
+    const orderNumber = String(row.order_number);
+
+    const message = [
+      buyerName ? `Hola ${buyerName},` : 'Hola,',
+      `tu pedido ${orderNumber} de ${storeName} ya está listo para recoger.`,
+      `Tu PIN de retiro es: ${pickupCode}`,
+      'Dicta el PIN en el mostrador de la tienda.',
+    ].join('\n');
+
+    const templateName = readEnv('WHATSAPP_TEMPLATE_READY');
+
+    return await sendText(
+      to,
+      message,
+      orderId,
+      templateName
+        ? { name: templateName, params: [buyerName || 'cliente', orderNumber, storeName, pickupCode] }
+        : undefined,
+    );
+  } catch (error) {
+    console.error('[whatsapp] no se pudo avisar al comprador de que el pedido está listo', {
+      orderId,
+      reason: error instanceof Error ? error.message : String(error),
+    });
+    return 'failed';
+  }
+}
+
+/** Línea de stock bajo que se reporta a la tienda. */
+export interface LowStockWhatsAppLine {
+  productName: string;
+  variantKey: string;
+  quantityAvailable: number;
+  reorderPoint: number;
+}
+
+/**
+ * Avisa a la TIENDA por WhatsApp que uno o más productos quedaron con stock bajo.
+ * NUNCA lanza. El destinatario es `stores.contact_phone`.
+ */
+export async function notifyStoreLowStockSafely(
+  orderId: string,
+  lines: LowStockWhatsAppLine[],
+): Promise<StoreWhatsAppStatus> {
+  const token = readEnv('WHATSAPP_ACCESS_TOKEN');
+  const phoneNumberId = readEnv('WHATSAPP_PHONE_NUMBER_ID');
+  if (!token || !phoneNumberId) return 'not_configured';
+  if (lines.length === 0) return 'order_not_found';
+
+  try {
+    const sql = requirePlatformSql();
+    const rows = await sql`
+      SELECT s.id AS store_id, s.name AS store_name, s.contact_phone
+        FROM orders o
+        JOIN stores s ON s.id = o.store_id
+       WHERE o.id = ${orderId}::uuid
+       LIMIT 1
+    `;
+
+    const row = rows[0] as Record<string, unknown> | undefined;
+    if (!row) return 'order_not_found';
+
+    const to = normalizeWhatsAppPhone(row.contact_phone as string | null);
+    if (!to) return 'no_phone';
+
+    const items = lines.map(
+      (line) =>
+        `- ${line.productName}${line.variantKey ? ` (${line.variantKey})` : ''}: quedan ${line.quantityAvailable} (reorden en ${line.reorderPoint})`,
+    );
+
+    const message = [
+      `Stock bajo · ${String(row.store_name ?? 'tu tienda')}`,
+      ...items,
+      `Registra un ingreso de mercadería: ${appBaseUrl()}/rediseno/negocio/${String(row.store_id)}`,
+    ].join('\n');
+
+    return await sendText(to, message, orderId);
+  } catch (error) {
+    console.error('[whatsapp] no se pudo avisar de stock bajo a la tienda', {
+      orderId,
+      reason: error instanceof Error ? error.message : String(error),
+    });
+    return 'failed';
+  }
+}
+
 /** Avisa a la tienda que el cliente subió la captura del pago. NUNCA lanza. */
 export async function notifyStorePaymentProofSafely(
   orderId: string,
