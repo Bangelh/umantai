@@ -28,7 +28,9 @@ export function OrderOnlinePayment({ publicToken, returned }: Props) {
   useEffect(() => {
     if (!confirming) return;
     const interval = window.setInterval(() => router.refresh(), 3000);
-    const stop = window.setTimeout(() => window.clearInterval(interval), 60_000);
+    // Hasta 5 minutos: el webhook suele confirmar en segundos, pero la página
+    // se actualiza sola sin obligar al comprador a recargar.
+    const stop = window.setTimeout(() => window.clearInterval(interval), 300_000);
     return () => {
       window.clearInterval(interval);
       window.clearTimeout(stop);

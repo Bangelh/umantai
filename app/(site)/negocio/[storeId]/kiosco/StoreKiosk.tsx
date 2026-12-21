@@ -68,7 +68,10 @@ function formatTime(iso: string | null): string {
   }).format(date);
 }
 
-function paymentMethodLabel(method: string | null): string {
+function paymentMethodLabel(method: string | null, paymentStatus: string | null): string {
+  if (paymentStatus === 'paid') {
+    return method === 'cash' ? 'Pagado en efectivo' : 'Pagado en línea';
+  }
   switch (method) {
     case 'cash':
       return 'Efectivo al retirar';
@@ -78,6 +81,8 @@ function paymentMethodLabel(method: string | null): string {
       return 'Plin';
     case 'bank':
       return 'Transferencia';
+    case 'mercadopago':
+      return 'Mercado Pago';
     default:
       return 'Pago por revisar';
   }
@@ -357,7 +362,7 @@ export function StoreKiosk({
                     </span>
                   </div>
                   <p className="mt-1 text-sm text-secondary">
-                    {buyerLabel(order)} · {paymentMethodLabel(order.paymentMethod)}
+                    {buyerLabel(order)} · {paymentMethodLabel(order.paymentMethod, order.paymentStatus)}
                   </p>
                   {order.itemSummary && (
                     <p className="mt-1 text-sm text-tertiary">{order.itemSummary}</p>
@@ -444,7 +449,7 @@ export function StoreKiosk({
                   </span>
                 </div>
                 <p className="mt-1 text-sm text-secondary">
-                  {buyerLabel(order)} · {paymentMethodLabel(order.paymentMethod)}
+                  {buyerLabel(order)} · {paymentMethodLabel(order.paymentMethod, order.paymentStatus)}
                 </p>
                 {order.itemSummary && (
                   <p className="mt-1 text-sm text-tertiary">{order.itemSummary}</p>

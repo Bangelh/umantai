@@ -70,7 +70,9 @@ function isExempt(pathname: string): boolean {
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const requestId = crypto.randomUUID();
+  // Se conserva el `x-request-id` entrante: Mercado Pago firma sus webhooks con
+  // ese header y reemplazarlo hacía fallar la verificación de firma.
+  const requestId = request.headers.get('x-request-id') || crypto.randomUUID();
   const nonce = createNonce();
   const csp = buildContentSecurityPolicy({
     nonce,

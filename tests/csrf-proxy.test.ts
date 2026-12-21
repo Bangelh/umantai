@@ -87,6 +87,17 @@ test('los métodos seguros no se bloquean por origen', () => {
   assert.equal(response.status, 200);
 });
 
+test('conserva el x-request-id entrante (firma de webhooks de Mercado Pago)', () => {
+  const response = proxy(
+    request('/api/payments/webhook', {
+      method: 'POST',
+      headers: { 'x-request-id': 'mp-request-id-123' },
+    }),
+  );
+
+  assert.equal(response.headers.get('x-request-id'), 'mp-request-id-123');
+});
+
 test('un Origin malformado no se interpreta como mismo origen', () => {
   const response = proxy(
     request('/api/orders', {
