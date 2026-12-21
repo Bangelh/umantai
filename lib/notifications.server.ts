@@ -621,11 +621,15 @@ function buildLowStockEmail(lines: LowStockLine[]): PickupReadyEmail {
  */
 export async function notifyLowStockAfterSale(orderId: string): Promise<LowStockAlertResult> {
   try {
+    const store = await resolveStoreRecipient(orderId);
+    if (!store) return { status: 'failed', count: 0, reason: 'store_not_found' };
+
     const skus = await getOrderItemSkus(orderId);
     const low: LowStockLine[] = [];
 
+    // El inventario es por tienda: se consulta con el `store_id` del pedido.
     for (const sku of skus) {
-      const item = await getInventoryItem(sku.productSlug, sku.variantKey);
+      const item = await getInventoryItem(sku.productSlug, sku.variantKey, 'MAIN', store.storeId);
       if (item && item.reorderPoint > 0 && item.quantityAvailable <= item.reorderPoint) {
         low.push({
           productName: sku.productName,
@@ -642,8 +646,7 @@ export async function notifyLowStockAfterSale(orderId: string): Promise<LowStock
     let emailSent = false;
     let emailReason: string | undefined;
     if (isStoreNotificationConfigured()) {
-      const store = await resolveStoreRecipient(orderId);
-      if (!store?.email) {
+      if (!store.email) {
         emailReason = 'store_email_missing';
       } else {
         const email = buildLowStockEmail(low);
