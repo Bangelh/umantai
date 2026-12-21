@@ -9,7 +9,7 @@ import { HeaderNav } from "./components/HeaderNav";
 import { RouteChrome } from "./components/RouteChrome";
 import { MobileBottomNav } from "./components/MobileBottomNav";
 import { RedisenoFrame } from "@/components/rediseno/RedisenoFrame";
-import { currentPath } from "@/lib/current-path.server";
+import { currentPath, currentPathOrNull } from "@/lib/current-path.server";
 import { SiteFooter } from "./components/SiteFooter";
 import { AuthLink } from "@/components/brand/AuthLink";
 import { BrandLogo } from "@/components/brand/BrandLogo";
@@ -120,6 +120,10 @@ export default async function RootLayout({
   // encabezado y pie del sitio (`proxy.ts` reescribe la ruta). La terminal de
   // retiro se queda sin marco: se usa en una tablet de mostrador.
   const pathname = (await currentPath('/')).replace(/\/+$/, '') || '/';
+  const rawMessagePath = await currentPathOrNull();
+  const messagePath = rawMessagePath
+    ? rawMessagePath.replace(/\/+$/, '') || '/'
+    : undefined;
   const inRediseno = pathname === '/rediseno' || pathname.startsWith('/rediseno/');
   // La terminal de retiro no lleva marco público ni barra móvil, tampoco cuando
   // se entra por su alias del rediseño.
@@ -145,7 +149,7 @@ export default async function RootLayout({
           {t('skip.link')}
         </a>
 
-        <I18nProvider locale={locale} messages={getMessages(locale, pathname)}>
+        <I18nProvider locale={locale} messages={getMessages(locale, messagePath)}>
           {mapTheme ? (
             <RedisenoFrame>{children}</RedisenoFrame>
           ) : isKiosk ? (

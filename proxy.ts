@@ -137,15 +137,9 @@ export function proxy(request: NextRequest) {
  */
 export const config = {
   matcher: [
-    {
-      source: '/((?!_next/static|_next/image|favicon.ico).*)',
-      missing: [
-        { type: 'header', key: 'next-router-prefetch' },
-        { type: 'header', key: 'purpose', value: 'prefetch' },
-      ],
-    },
-    {
-      source: '/rediseno/:path*',
-    },
+    // Los prefetch también pasan: el template usa `x-pathname` para elegir el
+    // diccionario; sin esa cabecera el carrito llegaba sin sus claves `cart.*`.
+    '/((?!_next/static|_next/image|favicon.ico).*)',
+    '/rediseno/:path*',
   ],
 };

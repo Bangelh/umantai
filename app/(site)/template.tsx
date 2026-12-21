@@ -1,5 +1,5 @@
 import { I18nProvider } from '@/components/i18n/I18nProvider';
-import { currentPath } from '@/lib/current-path.server';
+import { currentPathOrNull } from '@/lib/current-path.server';
 import { getLocale, getMessages } from '@/lib/i18n/server';
 
 /**
@@ -13,7 +13,10 @@ import { getLocale, getMessages } from '@/lib/i18n/server';
  */
 export default async function SiteTemplate({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
-  const pathname = (await currentPath('/')).replace(/\/+$/, '') || '/';
+  const rawPath = await currentPathOrNull();
+  // Sin ruta conocida se envía el diccionario completo: recortar con la ruta
+  // equivocada deja claves sin traducir (p. ej. `cart.*` al navegar al carrito).
+  const pathname = rawPath ? rawPath.replace(/\/+$/, '') || '/' : undefined;
 
   return (
     <I18nProvider locale={locale} messages={getMessages(locale, pathname)}>
