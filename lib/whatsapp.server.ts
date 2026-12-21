@@ -449,7 +449,7 @@ export async function notifyStoreLowStockSafely(
     const message = [
       `Stock bajo · ${String(row.store_name ?? 'tu tienda')}`,
       ...items,
-      `Registra un ingreso de mercadería: ${appBaseUrl()}/rediseno/negocio/${String(row.store_id)}`,
+      `Registra un ingreso de mercadería: ${appBaseUrl()}/rediseno/negocio/${String(row.store_id)}#inventario`,
     ].join('\n');
 
     return await sendText(to, message, orderId);
