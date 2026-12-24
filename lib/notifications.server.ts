@@ -757,6 +757,99 @@ export async function notifyNewOrderSafely(
 }
 
 /**
+ * Avisa a la TIENDA que un pedido fue reembolsado (total) y quedó cancelado.
+ * NUNCA lanza: el reembolso ya ocurrió y el aviso es solo operativo.
+ */
+export async function notifyStoreOrderRefundedSafely(
+  orderId: string,
+): Promise<CustomerNotificationResult> {
+  try {
+    if (!isStoreNotificationConfigured()) return { status: 'not_configured' };
+
+    const order = await getOrderWithItems(orderId);
+    if (!order) return { status: 'order_not_found' };
+
+    const store = await resolveStoreRecipient(orderId);
+    if (!store?.email) {
+      console.warn('[notificaciones] la tienda no tiene correo de aviso configurado', {
+        orderId,
+      });
+      return { status: 'invalid_recipient' };
+    }
+
+    const buyerName = readBuyerName(order) ?? 'tu cliente';
+    const total = formatMoney(order.total, order.currency);
+    const panelUrl = `${appBaseUrl()}/negocio/${store.storeId}/pedidos/${order.id}`;
+    const subject = `Pedido ${order.orderNumber} reembolsado y cancelado`;
+
+    const text = [
+      `Pedido ${order.orderNumber} reembolsado y cancelado`,
+      '',
+      `Tienda: ${store.storeName}`,
+      `Cliente: ${buyerName}`,
+      `Total reembolsado: ${total}`,
+      '',
+      'El pedido quedó en estado Reembolsado. El PIN de retiro ya no sirve y el stock volvió a tu tienda.',
+      'No lo prepares ni lo entregues.',
+      '',
+      `Detalle del pedido: ${panelUrl}`,
+    ].join('\n');
+
+    const html = `<!DOCTYPE html>
+<html lang="es">
+  <body style="margin:0;padding:24px;background:#f4f4f5;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;">
+    <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;padding:28px;">
+      <p style="margin:0;font-size:14px;letter-spacing:2px;color:#b91c1c;">UMANTAI · PEDIDO REEMBOLSADO</p>
+      <h1 style="margin:8px 0 12px;font-size:24px;color:#111111;">Pedido ${escapeHtml(order.orderNumber)} cancelado</h1>
+      <p style="margin:0 0 16px;font-size:16px;color:#444444;">
+        Se procesó un reembolso total de <strong>${escapeHtml(total)}</strong> para ${escapeHtml(buyerName)}.
+        El pedido quedó en estado Reembolsado y el stock volvió a tu tienda.
+      </p>
+      <p style="margin:0 0 24px;font-size:16px;color:#444444;">
+        <strong>No lo prepares ni lo entregues.</strong> El PIN de retiro ya no sirve.
+      </p>
+      <p style="margin:0 0 24px;">
+        <a href="${escapeHtml(panelUrl)}" style="display:inline-block;background:#111111;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:600;font-size:15px;">
+          Ver detalle del pedido
+        </a>
+      </p>
+    </div>
+  </body>
+</html>`;
+
+    const { data, error } = await withTimeout(
+      getResendClient().emails.send(
+        {
+          from: getNotificationSender(),
+          to: [store.email],
+          subject,
+          html,
+          text,
+          tags: [{ name: 'evento', value: 'pedido_reembolsado' }],
+        },
+        // Clave estable por pedido: un reintento del webhook no duplica el aviso.
+        { idempotencyKey: `order-refunded-${order.id}` },
+      ),
+      SEND_TIMEOUT_MS,
+    );
+
+    if (error) {
+      console.error('[notificaciones] Resend rechazó el aviso de reembolso a la tienda', {
+        orderId,
+        message: error.message,
+      });
+      return { status: 'failed', reason: error.message };
+    }
+
+    return { status: 'sent', messageId: data?.id };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    console.error('[notificaciones] no se pudo avisar del reembolso a la tienda', { orderId, reason });
+    return { status: 'failed', reason };
+  }
+}
+
+/**
  * Avisa a la tienda que el comprador subió (o reemplazó) la captura del pago.
  * NUNCA lanza: la captura ya está guardada y el pedido sigue pendiente.
  */

@@ -226,6 +226,63 @@ export async function notifyStoreNewOrderSafely(
 }
 
 /**
+ * Avisa a la tienda que un pedido fue reembolsado (total) y quedó cancelado.
+ * NUNCA lanza: el reembolso ya ocurrió y el aviso es solo operativo.
+ */
+export async function notifyStoreOrderRefundedSafely(
+  orderId: string,
+): Promise<StoreWhatsAppStatus> {
+  const token = readEnv('WHATSAPP_ACCESS_TOKEN');
+  const phoneNumberId = readEnv('WHATSAPP_PHONE_NUMBER_ID');
+  if (!token || !phoneNumberId) return 'not_configured';
+
+  try {
+    const sql = requirePlatformSql();
+    const rows = await sql`
+      SELECT s.id AS store_id, s.name AS store_name, s.contact_phone,
+             o.order_number, o.total, o.currency, o.status, o.payment_status
+        FROM orders o
+        JOIN stores s ON s.id = o.store_id
+       WHERE o.id = ${orderId}::uuid
+       LIMIT 1
+    `;
+
+    const row = rows[0] as Record<string, unknown> | undefined;
+    if (!row) return 'order_not_found';
+
+    const to = normalizeWhatsAppPhone(row.contact_phone as string | null);
+    if (!to) return 'no_phone';
+
+    const total = new Intl.NumberFormat('es-PE', {
+      style: 'currency',
+      currency: String(row.currency ?? 'PEN'),
+    }).format(Number(row.total));
+
+    const message = [
+      `Pedido reembolsado y cancelado · ${String(row.order_number)} · ${String(row.store_name ?? 'tu tienda')}`,
+      `Total reembolsado: ${total}. El pedido quedó Reembolsado y el stock volvió a tu tienda.`,
+      'No lo prepares ni lo entregues.',
+      `Revisa el detalle: ${appBaseUrl()}/negocio/${String(row.store_id)}/pedidos/${orderId}`,
+    ].join('\n');
+
+    const templateName = readEnv('WHATSAPP_TEMPLATE_REFUNDED');
+
+    return await sendText(
+      to,
+      message,
+      orderId,
+      templateName ? { name: templateName, params: [String(row.order_number), total] } : undefined,
+    );
+  } catch (error) {
+    console.error('[whatsapp] no se pudo avisar del reembolso a la tienda', {
+      orderId,
+      reason: error instanceof Error ? error.message : String(error),
+    });
+    return 'failed';
+  }
+}
+
+/**
  * Avisa al WhatsApp del Platform Admin que una tienda espera aprobación.
  *
  * El destinatario es único y sale del entorno (`PLATFORM_ADMIN_WHATSAPP_PHONE`),

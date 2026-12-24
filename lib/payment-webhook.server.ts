@@ -35,7 +35,11 @@ import {
 } from './mercadopago.server';
 import { applyApprovedPayment } from './payment-confirmation.server';
 import { requirePlatformSql } from './platform-db.server';
-import { notifyStoreNewOrderSafely } from './whatsapp.server';
+import { notifyStoreOrderRefundedSafely as notifyStoreOrderRefundedEmailSafely } from './notifications.server';
+import {
+  notifyStoreNewOrderSafely,
+  notifyStoreOrderRefundedSafely,
+} from './whatsapp.server';
 
 export interface HandleWebhookOptions {
   /** Encola trabajo después de responder. La ruta pasa `after` de Next. */
@@ -365,6 +369,12 @@ async function processPayment(dataId: string): Promise<string> {
       });
       return 'ignored:order_not_found';
     }
+    // Aviso a la tienda (correo + WhatsApp): el pedido ya no debe prepararse.
+    // Best-effort: un fallo de aviso no revierte el reembolso ya aplicado.
+    await Promise.allSettled([
+      notifyStoreOrderRefundedSafely(refunded.id),
+      notifyStoreOrderRefundedEmailSafely(refunded.id),
+    ]);
     return 'handled:order_refund';
   }
 

@@ -166,7 +166,9 @@ export const LEGAL_DOCUMENTS: Record<string, LegalDocument> = {
         paragraphs: [
           'Las cancelaciones y los reembolsos se rigen por la Política de Reembolso, que forma parte de estos términos.',
           'Umantai no ofrece reembolsos voluntarios generales, sin perjuicio de los derechos, garantías, cambios, devoluciones o remedios que correspondan al consumidor conforme a la legislación aplicable.',
-          'Cuando se aprueba un reembolso total, se procesa por el mismo medio de pago a través de Mercado Pago. El pedido pasa al estado Reembolsado, el código de retiro deja de servir y el stock vuelve a la tienda.',
+          'No se atienden reembolsos voluntarios por cambio de opinión cuando el pedido ya está en preparación, listo para retirar o ya fue retirado. Esta regla no limita los reclamos por producto defectuoso, incompleto o distinto, por falta de entrega o por cobro indebido.',
+          'Cuando se aprueba un reembolso total, se procesa por el mismo medio de pago a través de Mercado Pago. El pedido pasa al estado Reembolsado, el código de retiro deja de servir y el stock vuelve a la tienda. La tienda recibe un aviso por correo y WhatsApp de que el pedido quedó cancelado.',
+          'Si el reembolso total se realiza directamente en Mercado Pago, el sistema lo procesa igual: el pedido pasa a Reembolsado aunque ya estuviera en preparación, y la tienda recibe el aviso para no prepararlo ni entregarlo.',
           'Esta cláusula se mantiene como borrador sujeto a revisión legal antes del lanzamiento público.',
         ],
       },
@@ -210,6 +212,8 @@ export const LEGAL_DOCUMENTS: Record<string, LegalDocument> = {
         paragraphs: [
           'Umantai no ofrece reembolsos voluntarios generales, sin perjuicio de los derechos, garantías, cambios, devoluciones o remedios que correspondan al consumidor conforme a la legislación aplicable.',
           'Es decir, no mantiene una política comercial de devolución del dinero por decisión unilateral del comprador, como un cambio de opinión, una vez confirmado el pedido.',
+          'No se atienden reembolsos voluntarios por cambio de opinión cuando el pedido ya está en preparación, listo para retirar o ya fue retirado. La tienda puede rechazar esa solicitud porque el pedido ya entró a la etapa de preparación.',
+          'Esta regla no aplica a los supuestos de la sección 3 (producto defectuoso, incompleto o distinto; pedido no entregado por falta de stock; cobro duplicado o sin pedido). En esos casos se aplica el remedio que corresponda conforme a ley, aunque el pedido esté en preparación.',
           'La ausencia de una política voluntaria general no afecta los derechos que la ley reconoce al consumidor ni los remedios que correspondan cuando el producto o el servicio no cumple lo ofrecido.',
           'Cuando Umantai aprueba un reembolso por alguno de los supuestos de la sección 3, se procesa según lo indicado en la sección 6.',
         ],
@@ -243,6 +247,7 @@ export const LEGAL_DOCUMENTS: Record<string, LegalDocument> = {
           'Cuando corresponda un reembolso, se realiza por el mismo medio de pago utilizado, a través de Mercado Pago, que es el proveedor de pagos. El tiempo en reflejarse depende del banco o billetera del comprador.',
           'El reembolso que se procesa es total. Al confirmarse, el pedido pasa al estado Reembolsado. Si el pedido todavía no se retiró, el código o PIN de retiro se anula y el stock reservado vuelve a la tienda. Si el pedido ya se retiró, las unidades reembolsadas se devuelven al inventario de la tienda.',
           'Si el reembolso se hizo directamente en Mercado Pago, el cambio de estado del pedido y la devolución del stock se aplican cuando Mercado Pago confirma la operación al sitio. Si pasó un tiempo razonable y el pedido todavía no figura como Reembolsado, escríbenos con el número de pedido y la referencia de la operación.',
+          'Al procesarse un reembolso total, la tienda recibe un aviso por correo y por WhatsApp de que el pedido quedó cancelado y no debe prepararse ni entregarse. Si el pedido ya estaba en preparación, el reembolso hecho en Mercado Pago se procesa igual y el stock vuelve a la tienda.',
           'Un reembolso parcial no cambia el estado del pedido ni devuelve el stock de forma automática. Si necesitas un reembolso parcial, escríbenos antes de hacerlo en Mercado Pago.',
           'Si un pedido tiene más de un pago o el pago se hizo con otro medio, el reembolso se realiza por el mismo medio utilizado, cuando la operación lo permita.',
         ],
