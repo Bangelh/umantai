@@ -3,9 +3,19 @@
 Marketplace local: buscador de productos por cercanía, vitrina pública por tienda,
 pedidos con retiro en tienda y panel de gestión para comerciantes.
 
+**Estado:** en producción en https://umantai.com. Probados con dinero
+real un pedido con Yape (S/ 5.00) y su reembolso total, y una suscripción de plan
+con débito automático (S/ 15.00) cobrada, reembolsada y cancelada. El rediseño
+vive en `/rediseno` (mismas pantallas reales con el marco del mapa del barrio).
+Antes de abrir al público faltan los datos legales en `config/business.ts`,
+WhatsApp Business con tarjeta y plantillas, y Vercel Pro.
+
 La arquitectura, los requisitos (RQF/RQNF), los casos de uso y los diagramas están
-en **[ARCHITECTURE.md](./ARCHITECTURE.md)**. El runbook de despliegue está en
-**[DEPLOYMENT.md](./DEPLOYMENT.md)**.
+en **[ARCHITECTURE.md](./ARCHITECTURE.md)** (y `ARCHITECTURE.pdf`). El runbook de
+despliegue está en **[DEPLOYMENT.md](./DEPLOYMENT.md)**. Para presentar el producto
+a Omar: **[docs/UMANTAI-PARA-OMAR.md](./docs/UMANTAI-PARA-OMAR.md)** (PDF al lado),
+**[docs/UMANTAI-ESTADO-Y-PRUEBAS.md](./docs/UMANTAI-ESTADO-Y-PRUEBAS.md)** (PDF al
+lado) y la guía interna **[PRESENTACION-OMAR.md](./PRESENTACION-OMAR.md)**.
 
 ## Stack
 

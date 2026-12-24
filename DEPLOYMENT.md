@@ -53,7 +53,7 @@ Se cargan en **Project → Settings → Environment Variables** (Production). Nu
 | Planes | `BILLING_PROVIDER=mercadopago` (o `manual` en staging) y `BILLING_USD_TO_PEN=3.8` |
 | Envío | `SHIPPING_FLAT_FEE_PEN=0` (tarifa plana de delivery; `0` o vacío = gratis; el servidor ignora el monto que manda el cliente) |
 | Imágenes | `MEDIA_DRIVER=db` (los binarios van a `media_assets`; pasar a `r2` si crece) |
-| WhatsApp | `NEXT_PUBLIC_WHATSAPP_SUPPORT_PHONE`, `NEXT_PUBLIC_WHATSAPP_SALES_PHONE` y sus mensajes |
+| WhatsApp | `NEXT_PUBLIC_WHATSAPP_SUPPORT_PHONE`, `NEXT_PUBLIC_WHATSAPP_SALES_PHONE` y sus mensajes; `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` y plantillas opcionales `WHATSAPP_TEMPLATE_NEW_ORDER`, `_READY`, `_DELIVERED`, `_REFUNDED` |
 | Rate limiting (opcional) | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` |
 
 `APP_ENV=production` es lo que habilita indexación, cookies seguras y verificación de correo. Sin él, el sitio se comporta como staging.
@@ -93,6 +93,8 @@ npm run seed:inventory
 - **Suscripciones:** `preapproval` en soles (`BILLING_USD_TO_PEN` convierte el precio del plan). La tienda autoriza el débito mensual en Mercado Pago; no se guardan tarjetas.
 - **Dinero de ventas en línea:** entra a la cuenta de Mercado Pago de UMANTAI. Los depósitos a tiendas son manuales (Yape, Plin o transferencia) y se registran en `/admin/pagos`; la tienda ve su saldo y puede pedir el depósito en `/negocio/<storeId>`.
 - **Verificación tras un cambio:** sin firma el webhook responde `401`; en el carrito aparece Mercado Pago si el token está configurado; `/admin/pagos` responde 200 con sesión de plataforma.
+- **Probado con dinero real:** pedido S/ 5.00 con Yape y reembolso total (stock devuelto, aviso a tienda por correo y WhatsApp); suscripción Starter S/ 15.00 con débito automático, activación por webhook, reembolso y cancelación. Ver `PRUEBAS-MANUALES.md`.
+- **Pendiente de WhatsApp:** para que los avisos lleguen fuera de la ventana de 24 h, la cuenta de WhatsApp Business necesita tarjeta y plantillas aprobadas por Meta.
 
 ## 5. Publicar
 

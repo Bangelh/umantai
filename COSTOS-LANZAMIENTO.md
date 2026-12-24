@@ -2,7 +2,7 @@
 
 Lista de lo que cuesta hoy, lo que empezará a cobrarse cuando el sitio venda de
 verdad y lo que hay que contratar antes de abrirlo. Precios en USD sin IGV,
-revisados el 22/12/2026 en las páginas oficiales de cada proveedor. El tipo de
+revisados en las páginas oficiales de cada proveedor. El tipo de
 cambio usado es S/ 3.80 por USD (el mismo de `BILLING_USD_TO_PEN`).
 
 ## Resumen
@@ -59,12 +59,12 @@ Para avisos automáticos a números reales hace falta:
    El costo depende del operador; Meta no cobra por el número.
 2. **Método de pago en Meta Business** (tarjeta). Sin tarjeta, Meta corta el
    envío al pasar el límite gratuito.
-3. **Plantillas aprobadas** por Meta para cada aviso. Meta no deja iniciar una
+3. **Plantillas aprobadas** por Meta    para cada aviso. Meta no deja iniciar una
    conversación con texto libre: fuera de las 24 h desde que el destinatario
    escribe, solo pasan plantillas aprobadas. Hoy el código ya soporta plantillas
-   para pedido nuevo, pedido listo y entregado
-   (`WHATSAPP_TEMPLATE_NEW_ORDER`, `_READY`, `_DELIVERED`). Faltan plantillas
-   para **stock bajo**, **comprobante recibido** y **tienda nueva pendiente**.
+   para pedido nuevo, pedido listo, entregado y reembolsado
+   (`WHATSAPP_TEMPLATE_NEW_ORDER`, `_READY`, `_DELIVERED`, `_REFUNDED`). Faltan
+   plantillas para **stock bajo**, **comprobante recibido** y **tienda nueva pendiente**.
 
 **Tarifa de Meta para Perú (desde el 01/10/2026, por mensaje entregado):**
 
@@ -153,13 +153,18 @@ Los mensajes de utilidad se cobran aunque estén dentro de la ventana de 24 h.
 6. [ ] Completar los datos legales en `config/business.ts` (razón social, RUC,
        dirección, correo legal, teléfono, redes y jurisdicción).
 
+> Verificado con dinero real: compra con Yape y reembolso total, y
+> suscripción de plan cobrada, reembolsada y cancelada (ver `PRUEBAS-MANUALES.md`).
+> La infraestructura sigue en planes gratuitos (Vercel Hobby, Neon Free, Resend
+> Free); el paso a Pro es el punto 1 de esta lista.
+
 ## Fuentes
 
 - Vercel: https://vercel.com/pricing · https://vercel.com/docs/limits/fair-use-guidelines
 - Neon: https://neon.com/docs/introduction/plans · https://neon.com/pricing
 - Resend: https://resend.com/pricing
 - WhatsApp (Meta): https://developers.facebook.com/docs/whatsapp/pricing ·
-  tarifas de Perú revisadas en fuentes de diciembre de 2026
+  tarifas de Perú revisadas en fuentes públicas
   (https://rexenda.com/whatsapp/pricing/peru · https://conit.pe/blog/whatsapp-business-api-peru-precio)
 - Mercado Pago Perú: https://www.mercadopago.com.pe/herramientas-para-vender/check-out ·
   https://conit.pe/herramientas/calculadora-mercado-pago

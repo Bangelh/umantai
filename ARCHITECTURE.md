@@ -3,10 +3,9 @@
 | Campo | Valor |
 | --- | --- |
 | Producto | UMANTAI — marketplace local con retiro en tienda |
-| Versión del documento | 1.2 |
-| Fecha | 2026-12-20 |
+| Versión del documento | 1.3 |
 | Estado | Vigente (producción en `https://umantai.com`) |
-| Documentos relacionados | `README.md`, `DEPLOYMENT.md`, `UI-UX-LAWS.md` |
+| Documentos relacionados | `README.md`, `DEPLOYMENT.md`, `UI-UX-LAWS.md`, `COSTOS-LANZAMIENTO.md` |
 
 ---
 
@@ -27,6 +26,18 @@ lógica de negocio vive en `lib/` (TypeScript puro y testeable) y las rutas de
 `app/api` solo orquestan: validan entrada, llaman a la capa de dominio y traducen
 errores a HTTP. **Payload 3** corre en el mismo proyecto, aislado en el esquema
 `payload`, y sirve el panel `/cms`.
+
+Además del sitio actual en `/`, existe un **rediseño** en `/rediseno` (portada
+con mapa del barrio y marco propio). No es una maqueta: reutiliza las mismas
+pantallas y datos reales mediante reescritura de rutas en `proxy.ts`, de modo que
+`/rediseno/<ruta>` sirve la pantalla real de `/<ruta>` sin duplicar lógica.
+
+**Verificado con dinero real:** pedido de S/ 5.00 pagado con Yape
+(webhook `handled:order_payment`), su reembolso total (`handled:order_refund`,
+stock devuelto y aviso a la tienda por correo y WhatsApp) y una suscripción al
+plan Starter de S/ 15.00/mes con débito automático (`handled:preapproval_authorized`,
+`handled:authorized_payment`, `handled:subscription_renewal`), luego reembolsada
+y cancelada (`handled:preapproval_cancelled`). Detalle en `PRUEBAS-MANUALES.md`.
 
 ---
 
@@ -104,6 +115,15 @@ cercano a cero y un despliegue reproducible.
 - **Carrito bilingüe con URL propia**: `/carrito` en español y `/cart` en inglés
   (en el rediseño: `/rediseno/carrito` y `/rediseno/cart`). Las dos rutas sirven
   la misma pantalla y el selector de idioma cambia la URL.
+- **Rediseño en `/rediseno`**: portada propia (El Mapa del Barrio) y marco de
+  navegación nuevos; las demás pantallas (vitrina, producto, carrito, checkout,
+  reclamos, login, paneles de tienda y admin, kiosco) son las pantallas reales
+  servidas bajo `/rediseno/...` por reescritura en `proxy.ts`. El idioma del
+  rediseño (ES/EN) se guarda en el navegador.
+- **Avisos de reembolso a la tienda**: al confirmarse un reembolso total por el
+  webhook, se avisa a la tienda por correo (Resend) y por WhatsApp (con
+  plantilla opcional `WHATSAPP_TEMPLATE_REFUNDED`); ambos avisos son best-effort
+  y nunca bloquean el reembolso.
 - **Infraestructura mínima**: Vercel Hobby (funciones + CDN) y Neon (Postgres),
   ambos en `us-east-1`/`iad1`. Cron diario para reservas vencidas.
 
@@ -114,6 +134,7 @@ cercano a cero y un despliegue reproducible.
 ### 5.1 Dentro del alcance
 
 - Vitrina pública por tienda, home, búsqueda y página de producto.
+- Rediseño navegable en `/rediseno` (portada con mapa y pantallas reales bajo ese prefijo).
 - Carrito de una sola tienda, checkout de invitado y de usuario registrado.
 - Reserva de stock con vencimiento y liberación automática.
 - Pedido con estados, historial y enlace público por token.
@@ -712,6 +733,10 @@ Convenciones: JSON, errores `{ error, code }`, 400 validación, 401/403 auth,
   `BILLING_PROVIDER=mercadopago` y `BILLING_USD_TO_PEN`.
 - **Pagos a tiendas:** `/admin/pagos` concentra saldos, solicitudes de depósito y
   pagos registrados; no hay split automático de Mercado Pago.
+- **Avisos WhatsApp:** plantillas opcionales `WHATSAPP_TEMPLATE_NEW_ORDER`,
+  `_READY`, `_DELIVERED` y `_REFUNDED`. Sin plantilla aprobada, WhatsApp solo
+  entrega texto libre dentro de la ventana de 24 h desde que el destinatario
+  escribió.
 - **Cron:** `/api/cron/daily` diario a las 03:00 UTC (`vercel.json`): libera
   reservas vencidas y corre el ciclo de planes en una sola solicitud,
   autorizado con `CRON_SECRET`.
