@@ -50,7 +50,9 @@ export default async function LoginPage({ searchParams }: PageProps) {
   const merchantGate = innerDestination.startsWith('/negocio');
 
   if (user) {
-    if (await isPlatformAdminUser({ id: user.id, email: user.email })) redirect('/admin');
+    if (await isPlatformAdminUser({ id: user.id, email: user.email })) {
+      redirect(inside ? withinRediseno('/admin') : '/admin');
+    }
     redirect(destination);
   }
 

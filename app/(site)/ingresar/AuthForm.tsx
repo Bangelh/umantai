@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { isRedisenoPath, withinRediseno } from '@/lib/rediseno-paths';
 
 type Mode = 'login' | 'register';
 
@@ -148,7 +149,10 @@ export function AuthForm({ next, initialMode = 'login', fullReload = false }: Pr
           const adminPayload = adminResponse.ok
             ? ((await adminResponse.json().catch(() => null)) as { authenticated?: boolean } | null)
             : null;
-          if (adminPayload?.authenticated) destination = '/admin';
+          if (adminPayload?.authenticated) {
+            // Si el ingreso empezó dentro del rediseño, el panel sigue ahí.
+            destination = isRedisenoPath(next) ? withinRediseno('/admin') : '/admin';
+          }
         } catch {
           // Si falla el canje, sigue el ingreso normal.
         }
