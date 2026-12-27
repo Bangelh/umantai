@@ -59,13 +59,17 @@ quién hay que depositarle el dinero que ya se cobró. Está todo en producción
    categorías y productos con stock hoy. Explica: es la misma app real con otra
    piel, no una maqueta; se entra por `/rediseno`.
 3. **Vitrina de Bodega La Esquina** (`/bodega-la-esquina`): stock real, ficha
-   del producto con variantes (1 kg / 5 kg).
-4. **Carrito y checkout**: pago con Mercado Pago o pago manual con comprobante.
-5. **Panel de la tienda** (`/negocio/...`): pedidos por preparar, listos, stock
-   bajo, saldo pendiente y botón "Solicitar depósito".
-6. **Kiosco** (`/negocio/.../kiosco`): entrega con número de pedido + PIN.
-7. **Panel de admin** (`/admin` y `/admin/pagos`): resumen, tiendas, reclamos y
-   pagos a tiendas.
+   del producto con variantes (1 kg / 5 kg). Ejemplo directo:
+   `/bodega-la-esquina/p/arroz-granel`.
+4. **Carrito y checkout** (`/carrito`): pago con Mercado Pago o pago manual con
+   comprobante. En el rediseño: `/rediseno/carrito`.
+5. **Panel de la tienda** (`/negocio/<id>`): pedidos por preparar, listos, stock
+   bajo, saldo pendiente y botón "Solicitar depósito". Los pedidos están en la
+   misma pantalla, sección "Pedidos" (`/negocio/<id>#pedidos`).
+6. **Kiosco** (`/negocio/<id>/kiosco`): entrega con número de pedido + PIN.
+7. **Panel de admin** (`/admin`, `/admin/pagos`, `/admin/tiendas`,
+   `/admin/reclamaciones`, `/admin/planes`): resumen, tiendas, reclamos y pagos
+   a tiendas.
 8. **Libro de reclamaciones** (`/libro-de-reclamaciones`): obligatorio en Perú;
    muestra que existe y su seguimiento.
 9. **Pruebas reales**: enséñale el resumen de la sección 2 del PDF para Omar
