@@ -16,6 +16,7 @@ import { logEvent } from '@/lib/observability.server';
 import { platformErrorResponse, readJsonBody, storeNotFoundResponse } from '@/lib/platform-api.server';
 import { isUuid } from '@/lib/tenancy';
 import { requirePlatformSql, toIsoString, toNumber } from '@/lib/platform-db.server';
+import { notifyStoreApprovedSafely } from '@/lib/notifications.server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -113,11 +114,15 @@ export async function PATCH(request: Request) {
   try {
     const sql = requirePlatformSql();
     const rows = await sql`
-      UPDATE stores
+      WITH prev AS (
+        SELECT active FROM stores WHERE id = ${body.storeId}::uuid
+      )
+      UPDATE stores s
          SET active = ${body.active},
-             approved_at = CASE WHEN ${body.active} THEN COALESCE(approved_at, NOW()) ELSE approved_at END
-       WHERE id = ${body.storeId}::uuid
-       RETURNING id, name, slug, active, approved_at
+             approved_at = CASE WHEN ${body.active} THEN COALESCE(s.approved_at, NOW()) ELSE s.approved_at END
+        FROM prev
+       WHERE s.id = ${body.storeId}::uuid
+       RETURNING s.id, s.name, s.slug, s.active, s.approved_at, prev.active AS was_active
     `;
     const row = (rows[0] ?? null) as Record<string, unknown> | null;
     if (!row) {
@@ -133,6 +138,11 @@ export async function PATCH(request: Request) {
       via: access.via ?? 'token',
       approvedAt: row.approved_at ? toIsoString(row.approved_at) : undefined,
     });
+
+    // Recién aprobada: avisar al dueño por correo (si falla, la tienda ya está activa).
+    if (row.active === true && row.was_active !== true) {
+      await notifyStoreApprovedSafely(String(row.id)).catch(() => undefined);
+    }
 
     return NextResponse.json({
       store: {

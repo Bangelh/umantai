@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { isRedisenoPath, withinRediseno } from '@/lib/rediseno-paths';
@@ -52,6 +53,7 @@ export function AuthForm({ next, initialMode = 'login', fullReload = false }: Pr
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [touched, setTouched] = useState<Record<Field, boolean>>({
     name: false,
@@ -278,29 +280,45 @@ export function AuthForm({ next, initialMode = 'login', fullReload = false }: Pr
         <label htmlFor="auth-password" className="block font-medium">
           {t('auth.password')}
         </label>
-        <input
-          id="auth-password"
-          type="password"
-          value={password}
-          onChange={(event) => {
-            setPassword(event.target.value);
-            markTouched('password');
-          }}
-          onBlur={() => markTouched('password')}
-          autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-          placeholder={
-            mode === 'login' ? t('auth.passwordPlaceholder') : t('auth.passwordPlaceholderRegister')
-          }
-          enterKeyHint={mode === 'login' ? 'go' : 'done'}
-          minLength={mode === 'login' ? undefined : 8}
-          maxLength={128}
-          required
-          aria-invalid={touched.password && !passwordOk}
-          aria-describedby={mode === 'register' ? 'auth-password-hint' : undefined}
-          className={`mt-1 h-11 w-full rounded-xl border bg-background px-3 text-base text-primary focus:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
-            touched.password && !passwordOk ? 'border-destructive' : 'border-border-strong'
-          }`}
-        />
+        <div className="relative mt-1">
+          <input
+            id="auth-password"
+            type={showPassword ? 'text' : 'password'}
+            value={password}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              markTouched('password');
+            }}
+            onBlur={() => markTouched('password')}
+            autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+            placeholder={
+              mode === 'login' ? t('auth.passwordPlaceholder') : t('auth.passwordPlaceholderRegister')
+            }
+            enterKeyHint={mode === 'login' ? 'go' : 'done'}
+            minLength={mode === 'login' ? undefined : 8}
+            maxLength={128}
+            required
+            aria-invalid={touched.password && !passwordOk}
+            aria-describedby={mode === 'register' ? 'auth-password-hint' : undefined}
+            className={`h-11 w-full rounded-xl border bg-background px-3 pr-11 text-base text-primary focus:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+              touched.password && !passwordOk ? 'border-destructive' : 'border-border-strong'
+            }`}
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((current) => !current)}
+            aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+            aria-pressed={showPassword}
+            title={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+            className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-tertiary transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
+            {showPassword ? (
+              <EyeOff className="h-5 w-5" aria-hidden="true" />
+            ) : (
+              <Eye className="h-5 w-5" aria-hidden="true" />
+            )}
+          </button>
+        </div>
         {mode === 'register' && (
           <span
             id="auth-password-hint"

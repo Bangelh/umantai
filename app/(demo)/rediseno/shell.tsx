@@ -11,7 +11,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { MapPin, Search, ShoppingBag, UserRound } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useLang } from './i18n';
 
 export function LangToggle() {
@@ -38,8 +38,21 @@ export function LangToggle() {
   );
 }
 
+const SEARCH_EXAMPLES = ['tela', 'arroz', 'polo', 'martillo', 'zapato', 'yogur'];
+
 export function SearchForm({ compact = false }: { compact?: boolean }) {
   const { t } = useLang();
+  const [exampleIndex, setExampleIndex] = useState(0);
+  useEffect(() => {
+    if (compact) return;
+    const timer = window.setInterval(
+      () => setExampleIndex((index) => (index + 1) % SEARCH_EXAMPLES.length),
+      3000,
+    );
+    return () => window.clearInterval(timer);
+  }, [compact]);
+  const base = t('¿Qué necesitas? Prueba «tela»');
+  const placeholder = compact ? t('Buscar') : base.replace('tela', SEARCH_EXAMPLES[exampleIndex]);
   return (
     <form
       className={compact ? 'rd-search is-compact' : 'rd-search'}
@@ -51,7 +64,7 @@ export function SearchForm({ compact = false }: { compact?: boolean }) {
       <input
         type="search"
         name="q"
-        placeholder={compact ? t('Buscar') : t('¿Qué necesitas? Prueba «tela»')}
+        placeholder={placeholder}
         aria-label={t('Buscar productos')}
         autoComplete="off"
       />

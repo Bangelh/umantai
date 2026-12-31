@@ -986,6 +986,84 @@ export async function notifyAdminsNewStoreSafely(input: {
   }
 }
 
+/**
+ * Avisa al DUEÑO de la tienda que su tienda quedó aprobada.
+ * Best-effort: la tienda ya está activa aunque el correo falle.
+ */
+export async function notifyStoreApprovedSafely(
+  storeId: string,
+): Promise<CustomerNotificationResult> {
+  try {
+    if (!getResendApiKey()) return { status: 'not_configured' };
+    const sql = getPlatformSql();
+    if (!sql) return { status: 'order_not_found' };
+
+    const rows = await sql`
+      SELECT s.name,
+             (SELECT u.email
+                FROM store_members sm
+                JOIN users u ON u.id = sm.user_id
+               WHERE sm.store_id = s.id
+               ORDER BY (sm.role = 'owner') DESC, sm.created_at ASC
+               LIMIT 1) AS owner_email,
+             s.contact_email
+        FROM stores s
+       WHERE s.id = ${storeId}::uuid
+       LIMIT 1
+    `;
+    const row = rows[0] as Record<string, unknown> | undefined;
+    if (!row) return { status: 'order_not_found' };
+
+    const ownerEmail = typeof row.owner_email === 'string' ? row.owner_email.trim() : '';
+    const contactEmail = typeof row.contact_email === 'string' ? row.contact_email.trim() : '';
+    const recipient = EMAIL_PATTERN.test(ownerEmail)
+      ? ownerEmail
+      : EMAIL_PATTERN.test(contactEmail)
+        ? contactEmail
+        : null;
+    if (!recipient) return { status: 'invalid_recipient' };
+
+    const storeName = String(row.name ?? 'tu tienda');
+    const panelUrl = `${appBaseUrl()}/negocio/${storeId}`;
+    const html = `<!DOCTYPE html>
+<html lang="es">
+  <body style="margin:0;padding:24px;background:#f4f4f5;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;">
+    <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;padding:28px;">
+      <p style="margin:0;font-size:14px;letter-spacing:2px;color:#15803d;">UMANTAI · TIENDA APROBADA</p>
+      <h1 style="margin:8px 0 12px;font-size:24px;color:#111111;">${escapeEmail(storeName)} ya está activa</h1>
+      <p style="margin:0 0 16px;font-size:16px;color:#444444;">
+        Tu tienda fue aprobada. Los clientes ya pueden encontrarla y hacer pedidos.
+      </p>
+      <p style="margin:0 0 24px;font-size:14px;color:#555555;">
+        Configura tus datos de pago, tu catálogo y tu horario para empezar a vender.
+      </p>
+      <p style="margin:0;"><a href="${escapeHtml(panelUrl)}" style="display:inline-block;background:#111111;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:600;font-size:15px;">Ir a mi panel</a></p>
+    </div>
+  </body>
+</html>`;
+
+    const { error } = await withTimeout(
+      getResendClient().emails.send(
+        {
+          from: getNotificationSender(),
+          to: [recipient],
+          subject: `Tu tienda ${storeName} fue aprobada en UMANTAI`,
+          html,
+          text: `Tu tienda ${storeName} fue aprobada en UMANTAI. Ingresa a tu panel: ${panelUrl}`,
+          tags: [{ name: 'evento', value: 'tienda_aprobada' }],
+        },
+        { idempotencyKey: `store-approved-${storeId}-${recipient}` },
+      ),
+      SEND_TIMEOUT_MS,
+    );
+    return error ? { status: 'failed', reason: error.message } : { status: 'sent' };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    console.error('[notificaciones] no se pudo avisar de la tienda aprobada', { reason });
+    return { status: 'failed', reason };
+  }
+}
+
 /** Nombre del comprador del checkout (`orders.metadata.buyer.fullName`), si existe. */
 function readBuyerName(order: OrderWithItems): string | null {
   const buyer = order.metadata?.buyer;

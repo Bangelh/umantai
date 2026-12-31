@@ -24,6 +24,12 @@ export function paymentCopyValue(method: PaymentMethodKey, value: string): strin
   return method === 'bank' ? value.trim() : value.replace(/\s+/g, '');
 }
 
+/** En pantalla solo se ven los 3 últimos dígitos de Yape/Plin; al copiar va completo. */
+export function paymentDisplayValue(method: PaymentMethodKey, value: string): string {
+  if (method === 'bank') return value;
+  return value.replace(/\d(?=(?:\D*\d){3})/g, '•');
+}
+
 async function copyText(value: string): Promise<void> {
   if (navigator.clipboard && window.isSecureContext) {
     await navigator.clipboard.writeText(value);
@@ -122,7 +128,7 @@ export function PaymentMethods({ payments, initialMethod }: Props) {
                 <span className="min-w-0">
                   <span className="block text-sm text-secondary">{option.label}</span>
                   <span className="mt-0.5 block break-all font-mono text-body font-semibold tabular-nums text-primary">
-                    {option.value}
+                    {paymentDisplayValue(option.key, option.value)}
                   </span>
                 </span>
               </span>

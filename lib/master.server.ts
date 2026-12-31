@@ -102,7 +102,10 @@ export async function listMasterProducts(
      WHERE (${includeArchived}::boolean OR mp.archived_at IS NULL)
        AND (${q} = '' OR mp.normalized_name LIKE ${like} ESCAPE '\\'
             OR normalize_search_text(COALESCE(mp.brand, '')) LIKE ${like} ESCAPE '\\'
-            OR normalize_search_text(COALESCE(mp.category, '')) LIKE ${like} ESCAPE '\\')
+            OR normalize_search_text(COALESCE(mp.category, '')) LIKE ${like} ESCAPE '\\'
+            OR mp.normalized_name % ${q}
+            OR normalize_search_text(COALESCE(mp.brand, '')) % ${q}
+            OR normalize_search_text(COALESCE(mp.category, '')) % ${q})
        AND (${category} = '' OR normalize_search_text(COALESCE(mp.category, '')) = ${category})
        AND (${brand} = '' OR normalize_search_text(COALESCE(mp.brand, '')) = ${brand})
      ORDER BY mp.archived_at NULLS FIRST, lower(mp.name)

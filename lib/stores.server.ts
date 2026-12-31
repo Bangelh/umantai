@@ -329,7 +329,12 @@ export async function searchDiscovery(
                 OR normalize_search_text(COALESCE(sp.category, '')) LIKE ${likes} ESCAPE '\\' THEN 3
               WHEN normalize_search_text(COALESCE(mp.name, '')) LIKE ${likes} ESCAPE '\\'
                 OR normalize_search_text(COALESCE(mp.brand, '')) LIKE ${likes} ESCAPE '\\' THEN 4
-              ELSE 5
+              WHEN sp.normalized_name % ${nq}
+                OR normalize_search_text(COALESCE(sp.brand, '')) % ${nq}
+                OR normalize_search_text(COALESCE(sp.category, '')) % ${nq}
+                OR normalize_search_text(COALESCE(mp.name, '')) % ${nq}
+                OR normalize_search_text(COALESCE(mp.brand, '')) % ${nq} THEN 5
+              ELSE 6
             END AS relevance
           FROM store_products sp
           JOIN stores s ON s.id = sp.store_id AND s.active = TRUE
@@ -384,6 +389,11 @@ export async function searchDiscovery(
               OR normalize_search_text(COALESCE(sp.category, '')) LIKE ${likes} ESCAPE '\\'
               OR normalize_search_text(COALESCE(mp.name, '')) LIKE ${likes} ESCAPE '\\'
               OR normalize_search_text(COALESCE(mp.brand, '')) LIKE ${likes} ESCAPE '\\'
+              OR sp.normalized_name % ${nq}
+              OR normalize_search_text(COALESCE(sp.brand, '')) % ${nq}
+              OR normalize_search_text(COALESCE(sp.category, '')) % ${nq}
+              OR normalize_search_text(COALESCE(mp.name, '')) % ${nq}
+              OR normalize_search_text(COALESCE(mp.brand, '')) % ${nq}
             )
             AND (
               NOT ${hasGeo}::boolean
@@ -457,6 +467,8 @@ export async function searchDiscovery(
               ${nq} = ''
               OR normalize_search_text(s.name) LIKE ${likes} ESCAPE '\\'
               OR normalize_search_text(COALESCE(s.category, '')) LIKE ${likes} ESCAPE '\\'
+              OR normalize_search_text(s.name) % ${nq}
+              OR normalize_search_text(COALESCE(s.category, '')) % ${nq}
               OR EXISTS (
                 SELECT 1
                   FROM store_products sp2
@@ -470,6 +482,11 @@ export async function searchDiscovery(
                      OR normalize_search_text(COALESCE(sp2.category, '')) LIKE ${likes} ESCAPE '\\'
                      OR normalize_search_text(COALESCE(mp2.name, '')) LIKE ${likes} ESCAPE '\\'
                      OR normalize_search_text(COALESCE(mp2.brand, '')) LIKE ${likes} ESCAPE '\\'
+                     OR sp2.normalized_name % ${nq}
+                     OR normalize_search_text(COALESCE(sp2.brand, '')) % ${nq}
+                     OR normalize_search_text(COALESCE(sp2.category, '')) % ${nq}
+                     OR normalize_search_text(COALESCE(mp2.name, '')) % ${nq}
+                     OR normalize_search_text(COALESCE(mp2.brand, '')) % ${nq}
                    )
               )
             )

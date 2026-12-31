@@ -144,6 +144,8 @@ export function MerchantCatalog({
   const fileInputs = useRef<Record<string, HTMLInputElement | null>>({});
   const createGalleryInput = useRef<HTMLInputElement | null>(null);
   const createCameraInput = useRef<HTMLInputElement | null>(null);
+  const nameInputRef = useRef<HTMLInputElement | null>(null);
+  const priceInputRef = useRef<HTMLInputElement | null>(null);
 
   const categories = useMemo(
     () =>
@@ -199,6 +201,7 @@ export function MerchantCatalog({
   const openOwn = () => {
     resetForm();
     setMode('own');
+    window.setTimeout(() => nameInputRef.current?.focus(), 50);
   };
 
   const openMaster = () => {
@@ -230,6 +233,8 @@ export function MerchantCatalog({
     setDescription(hit.description ?? '');
     setPrice(hit.priceCents > 0 ? centsToInput(hit.priceCents) : '');
     setMasterHits([]);
+    // Sin precio en el catálogo maestro, el siguiente paso es escribirlo.
+    if (!(hit.priceCents > 0)) window.setTimeout(() => priceInputRef.current?.focus(), 50);
   };
 
   const generateVariants = () => {
@@ -661,6 +666,13 @@ export function MerchantCatalog({
                 <input
                   value={masterQuery}
                   onChange={(event) => setMasterQuery(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      // Enter busca en el catálogo maestro; no envía el formulario.
+                      event.preventDefault();
+                      void searchMaster();
+                    }
+                  }}
                   placeholder={t('merchant.masterSearchPlaceholder')}
                   className="h-10 min-w-0 flex-1 rounded-xl border border-border-strong bg-background px-3 text-sm"
                 />
@@ -707,11 +719,11 @@ export function MerchantCatalog({
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <label className="text-xs text-tertiary sm:col-span-2">
                   {t('merchant.name')}
-                  <input value={name} onChange={(event) => setName(event.target.value)} maxLength={160} required className="field-input mt-1 h-10 text-sm" />
+                  <input ref={nameInputRef} value={name} onChange={(event) => setName(event.target.value)} maxLength={160} required className="field-input mt-1 h-10 text-sm" />
                 </label>
                 <label className="text-xs text-tertiary">
                   {t('merchant.pricePEN')}
-                  <input value={price} onChange={(event) => setPrice(event.target.value)} inputMode="decimal" required className="field-input mt-1 h-10 text-sm" />
+                  <input ref={priceInputRef} value={price} onChange={(event) => setPrice(event.target.value)} inputMode="decimal" required className="field-input mt-1 h-10 text-sm" />
                   {master && (
                     <span className="mt-1 block text-[11px] text-muted">{t('merchant.averagePriceHint')}</span>
                   )}
