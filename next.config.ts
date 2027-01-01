@@ -62,11 +62,11 @@ const nextConfig: NextConfig = {
   // este redirect acepta la forma con ñ y cualquier variante codificada.
   async redirects() {
     return [
-      { source: '/rediseño', destination: '/rediseno', permanent: false },
-      { source: '/redise%C3%B1o', destination: '/rediseno', permanent: false },
-      // El recorrido guiado se retiró: queda sólo la portada del rediseño.
-      { source: '/rediseno/mapa', destination: '/rediseno', permanent: false },
-      { source: '/rediseno/vitrina', destination: '/rediseno', permanent: false },
+      // El rediseño ahora es la cara principal: las URLs viejas van a la portada.
+      { source: '/rediseño', destination: '/', permanent: false },
+      { source: '/redise%C3%B1o', destination: '/', permanent: false },
+      { source: '/rediseno/mapa', destination: '/', permanent: false },
+      { source: '/rediseno/vitrina', destination: '/', permanent: false },
     ];
   },
 

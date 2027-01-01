@@ -170,6 +170,32 @@ export const MESSAGES = {
     'merchant.hoursSaving': 'Guardando…',
     'merchant.hoursSaved': 'Horario guardado.',
     'merchant.hoursInvalid': 'No pudimos guardar el horario (máx. 120 caracteres).',
+    'merchant.refundPolicyHeading': 'Política de reembolso',
+    'merchant.refundPolicyBody':
+      'Escribe las reglas de reembolso de tu tienda. Se muestran en tu página y en cada pedido. Solo puedes reembolsar un pedido antes de marcarlo como listo para recoger.',
+    'merchant.refundPolicyLabel': 'Texto de tu política',
+    'merchant.refundPolicyPlaceholder':
+      'Ej. Puedes pedir reembolso antes de que el pedido esté listo para recoger. Escríbenos por WhatsApp.',
+    'merchant.refundPolicySave': 'Guardar política',
+    'merchant.refundPolicySaving': 'Guardando…',
+    'merchant.refundPolicySaved': 'Política de reembolso guardada.',
+    'merchant.refundPolicyInvalid': 'No pudimos guardar la política (máx. 600 caracteres).',
+    'merchant.refundActionTitle': 'Reembolsar pedido',
+    'merchant.refundActionBody':
+      'Devuelve el dinero al cliente y devuelve el stock a tu tienda. Solo está disponible antes de marcar el pedido como listo para recoger.',
+    'merchant.refundActionButton': 'Reembolsar y cancelar pedido',
+    'merchant.refundActionBusy': 'Reembolsando…',
+    'merchant.refundActionConfirm':
+      '¿Reembolsar el pedido {number}? El stock volverá a tu tienda y el código de retiro dejará de servir.',
+    'merchant.refundActionDone': 'Pedido reembolsado. El stock volvió a tu tienda.',
+    'merchant.refundActionFailed': 'No se pudo reembolsar el pedido.',
+    'merchant.refundActionLocked':
+      'El pedido ya está listo para recoger o fue entregado. Ya no se puede reembolsar desde el panel.',
+    'storeFooter.refundPolicyTitle': 'Política de reembolso',
+    'storeFooter.refundPolicyEmpty': 'La tienda todavía no escribió su política de reembolso.',
+    'order.refundPolicyTitle': 'Política de reembolso de la tienda',
+    'order.refundPolicyNote':
+      'Puedes solicitar un reembolso solo antes de que el pedido esté listo para recoger.',
 
     'billing.title': 'Plan y facturación',
     'billing.subtitle':
@@ -350,9 +376,9 @@ export const MESSAGES = {
     'cart.confirmSafetyButton': 'Sí, confirmar compra',
     'cart.summaryCount': '{count} artículos en total',
     'cart.payment': 'Método de pago',
-    'cart.paymentYape': 'Yape / Plin',
+    'cart.paymentYape': 'Yape, Plin o transferencia',
     'cart.paymentYapeHint':
-      'Transfiere a la tienda y sube la captura en el siguiente paso.',
+      'Transfiere directo a la tienda y sube la captura en el siguiente paso.',
     'cart.paymentCash': 'Efectivo al retirar',
     'cart.paymentCashHint':
       'La tienda revisará el pedido y confirmará si acepta el efectivo.',
@@ -1931,6 +1957,32 @@ export const MESSAGES = {
     'merchant.hoursSaving': 'Saving…',
     'merchant.hoursSaved': 'Hours saved.',
     'merchant.hoursInvalid': 'We could not save the hours (max. 120 characters).',
+    'merchant.refundPolicyHeading': 'Refund policy',
+    'merchant.refundPolicyBody':
+      'Write your store refund rules. They are shown on your store page and on every order. You can refund an order only before marking it as ready for pickup.',
+    'merchant.refundPolicyLabel': 'Your policy text',
+    'merchant.refundPolicyPlaceholder':
+      'E.g. You can request a refund before the order is ready for pickup. Message us on WhatsApp.',
+    'merchant.refundPolicySave': 'Save policy',
+    'merchant.refundPolicySaving': 'Saving…',
+    'merchant.refundPolicySaved': 'Refund policy saved.',
+    'merchant.refundPolicyInvalid': 'We could not save the policy (max. 600 characters).',
+    'merchant.refundActionTitle': 'Refund order',
+    'merchant.refundActionBody':
+      'Return the money to the customer and return the stock to your store. Only available before marking the order as ready for pickup.',
+    'merchant.refundActionButton': 'Refund and cancel order',
+    'merchant.refundActionBusy': 'Refunding…',
+    'merchant.refundActionConfirm':
+      'Refund order {number}? Stock will return to your store and the pickup code will stop working.',
+    'merchant.refundActionDone': 'Order refunded. Stock returned to your store.',
+    'merchant.refundActionFailed': 'We could not refund the order.',
+    'merchant.refundActionLocked':
+      'The order is already ready for pickup or was delivered. It can no longer be refunded from the panel.',
+    'storeFooter.refundPolicyTitle': 'Refund policy',
+    'storeFooter.refundPolicyEmpty': 'This store has not written its refund policy yet.',
+    'order.refundPolicyTitle': 'Store refund policy',
+    'order.refundPolicyNote':
+      'You can request a refund only before the order is ready for pickup.',
 
     'billing.title': 'Plan and billing',
     'billing.subtitle': 'Recurring UMANTAI billing, separate from your customers’ order payments.',
@@ -2104,8 +2156,9 @@ export const MESSAGES = {
     'cart.confirmSafetyButton': 'Yes, confirm purchase',
     'cart.summaryCount': '{count} items in total',
     'cart.payment': 'Payment method',
-    'cart.paymentYape': 'Yape / Plin',
-    'cart.paymentYapeHint': 'Transfer to the store and upload the screenshot next.',
+    'cart.paymentYape': 'Yape, Plin or transfer',
+    'cart.paymentYapeHint':
+      'Transfer directly to the store and upload the screenshot in the next step.',
     'cart.paymentCash': 'Cash on pickup',
     'cart.paymentCashHint': 'The store will review the order and confirm it accepts cash.',
     'cart.paymentCashAccount': 'Sign in to pay cash.',

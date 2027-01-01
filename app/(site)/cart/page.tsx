@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
-import { withinRedisenoIfInside } from "@/components/rediseno/useRedisenoPath";
+import { useRouter } from "next/navigation";
 import { useCartStore, cartLineKey, cartItemVariant } from "@/lib/cartStore";
 import { useHydrated } from "@/lib/useHydrated";
 import {
@@ -50,10 +49,9 @@ type StorePayments = {
   bankAccount: string | null;
   holder: string | null;
   cash: boolean;
-  online?: boolean;
 };
 
-type PaymentChoice = "mercadopago" | "yape" | "cash";
+type PaymentChoice = "yape" | "cash";
 
 type StoreComplement = {
   slug: string;
@@ -67,7 +65,6 @@ export default function CartPage() {
   const { locale, t } = useI18n();
   const { items, addItem, removeItem, updateQuantity, clearCart, getTotalPrice } = useCartStore();
       const router = useRouter();
-    const pathname = usePathname();
   const hydrated = useHydrated();
 
   const money = useCallback(
@@ -231,17 +228,11 @@ export default function CartPage() {
 
   // Derivado, no un efecto: si el efectivo deja de estar disponible (la tienda
   // lo desactiva o la sesión no existe), la UI vuelve a Yape/Plin sin un render
-  // en cascada ni un estado intermedio inválido.
+  // en cascada ni un estado intermedio inválido. El pago con tarjeta no se
+  // ofrece: se cobra directo a cada tienda por Yape, Plin o transferencia.
   const cashAvailable = loggedIn && Boolean(paymentInfo?.cash);
-  const onlineAvailable = Boolean(paymentInfo?.online);
   const effectivePaymentChoice: PaymentChoice =
-    paymentChoice === "cash" && !cashAvailable
-      ? onlineAvailable
-        ? "mercadopago"
-        : "yape"
-      : paymentChoice === "mercadopago" && !onlineAvailable
-        ? "yape"
-        : (paymentChoice ?? (onlineAvailable ? "mercadopago" : "yape"));
+    paymentChoice === "cash" && cashAvailable ? "cash" : "yape";
 
   const cartStores = new Set(items.map((item) => item.storeSlug ?? "umantai"));
   const isMixedStores = cartStores.size > 1;
@@ -352,7 +343,7 @@ export default function CartPage() {
         // Pago en línea: salimos a Mercado Pago. Al volver, el pedido se lee del servidor.
         window.location.assign(checkoutUrl);
       } else if (publicToken) {
-        router.push(withinRedisenoIfInside(pathname, `/pedido/${publicToken}`));
+        router.push(`/pedido/${publicToken}`);
       } else {
         toast.success(t("cart.orderCreated"));
       }
@@ -693,33 +684,6 @@ export default function CartPage() {
             <fieldset className="mt-5">
               <legend className="text-body font-semibold">{t("cart.payment")}</legend>
               <div className="mt-2 space-y-2">
-                {onlineAvailable && (
-                  <label
-                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${
-                      effectivePaymentChoice === "mercadopago"
-                        ? "border-brand bg-surface-raised"
-                        : "border-border hover:bg-surface-raised/60"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="payment"
-                      value="mercadopago"
-                      checked={effectivePaymentChoice === "mercadopago"}
-                      onChange={() => setPaymentChoice("mercadopago")}
-                      className="mt-1 h-4 w-4 accent-[var(--um-brand)]"
-                    />
-                    <span className="min-w-0">
-                      <span className="block text-body font-medium">
-                        {t("cart.paymentOnline")}
-                      </span>
-                      <span className="mt-0.5 block text-xs text-tertiary">
-                        {t("cart.paymentOnlineHint")}
-                      </span>
-                    </span>
-                  </label>
-                )}
-
                 <label
                   className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${
                     effectivePaymentChoice === "yape"

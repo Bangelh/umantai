@@ -37,9 +37,9 @@ const geistMono = Geist_Mono({
 });
 
 const SITE_NAME = businessConfig.name;
-const DEFAULT_TITLE = `${SITE_NAME} | Productos y comercios cerca de ti`;
+const DEFAULT_TITLE = `${SITE_NAME} | El mapa del barrio`;
 const DEFAULT_DESCRIPTION =
-  "Busca productos en las tiendas de UMANTAI: abarrotes, ropa, telas, ferretería y más. Precio, distancia y disponibilidad en una sola lista.";
+  "Tiendas y productos reales de Máncora. Busca, paga por Yape, Plin o transferencia directa a la tienda y recoge en el mostrador.";
 
 /**
  * Metadata raíz.
@@ -116,19 +116,16 @@ export default async function RootLayout({
   const initialTheme =
     preferredTheme === 'light' || preferredTheme === 'dark' ? preferredTheme : 'dark';
 
-  // `/rediseno/...` sirve la pantalla real con el marco del mapa y no con el
-  // encabezado y pie del sitio (`proxy.ts` reescribe la ruta). La terminal de
-  // retiro se queda sin marco: se usa en una tablet de mostrador.
+  // El rediseño es la cara principal del sitio: todas las pantallas (salvo la
+  // terminal de retiro) usan el marco del mapa. La terminal de retiro se usa en
+  // una tablet de mostrador y queda sin marco.
   const pathname = (await currentPath('/')).replace(/\/+$/, '') || '/';
-  const inRediseno = pathname === '/rediseno' || pathname.startsWith('/rediseno/');
-  // La terminal de retiro no lleva marco público ni barra móvil, tampoco cuando
-  // se entra por su alias del rediseño.
   const isKiosk =
     pathname === '/rediseno/kiosco' ||
     pathname === '/rediseno/kiosko' ||
     pathname === '/rediseno/kiosk' ||
     pathname === '/admin/kiosco';
-  const mapTheme = inRediseno && !isKiosk;
+  const mapTheme = !isKiosk;
 
   return (
     <html

@@ -41,7 +41,7 @@ type StoreRow = {
   longitude: number;
 };
 
-const LIMA: Point = { latitude: -12.1219, longitude: -77.0297 };
+const MANCORA: Point = { latitude: -4.1069, longitude: -81.0539 };
 const RADIUS_KM = 15;
 
 const TILES_URL =
@@ -98,7 +98,7 @@ export function RealMap({ stores: initialStores = [] }: { stores?: DiscoveryStor
   const locate = useCallback(() => {
     if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
       setGeo('unsupported');
-      setUserPoint(LIMA);
+      setUserPoint(MANCORA);
       return;
     }
 
@@ -112,7 +112,7 @@ export function RealMap({ stores: initialStores = [] }: { stores?: DiscoveryStor
         setGeo('real');
       },
       () => {
-        setUserPoint(LIMA);
+        setUserPoint(MANCORA);
         setGeo('denied');
       },
       { enableHighAccuracy: false, timeout: 8000, maximumAge: 300_000 },
@@ -147,7 +147,7 @@ export function RealMap({ stores: initialStores = [] }: { stores?: DiscoveryStor
       const map = new maplibregl.Map({
         container,
         style: rasterStyle(),
-        center: [LIMA.longitude, LIMA.latitude],
+        center: [MANCORA.longitude, MANCORA.latitude],
         zoom: 13,
         minZoom: 9,
         maxZoom: 18,
@@ -296,7 +296,7 @@ export function RealMap({ stores: initialStores = [] }: { stores?: DiscoveryStor
         ? pins.length === 0
           ? { tone: 'is-warn', icon: <MapPin size={13} aria-hidden="true" />, label: t('Todavía no hay tiendas UMANTAI cerca de ti') }
           : { tone: 'is-ok', icon: <Crosshair size={13} aria-hidden="true" />, label: t('Tu ubicación real') }
-        : { tone: '', icon: <MapPin size={13} aria-hidden="true" />, label: t('Ubicación de ejemplo · Miraflores') };
+        : { tone: '', icon: <MapPin size={13} aria-hidden="true" />, label: t('Ubicación de ejemplo · Máncora') };
 
   return (
     <>

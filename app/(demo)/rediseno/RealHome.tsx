@@ -197,7 +197,7 @@ export default function RealHome({
           </div>
           <span className="rd-locchip">
             <MapPin size={14} aria-hidden="true" />
-            {t('Lima, Perú')}
+            {t('Máncora, Perú')}
           </span>
         </div>
         {visibleStores.length > 0 ? (

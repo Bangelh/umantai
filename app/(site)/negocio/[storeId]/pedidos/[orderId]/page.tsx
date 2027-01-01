@@ -23,6 +23,7 @@ import { OrderStatusBadge } from '@/components/orders/OrderStatusBadge';
 import { PaymentReview } from './PaymentReview';
 import { PaymentProofModal } from './PaymentProofModal';
 import { OrderFulfillmentActions } from './OrderFulfillmentActions';
+import { RefundOrderButton } from './RefundOrderButton';
 import { getCurrentUser } from '@/lib/current-user.server';
 import { formatDate as formatDateLocale, formatMoneyUnits } from '@/lib/format';
 import type { MessageKey } from '@/lib/i18n/dictionaries';
@@ -285,6 +286,15 @@ export default async function MerchantOrderDetailPage({ params }: PageProps) {
       </section>
 
       <OrderFulfillmentActions storeId={storeId} orderId={order.id} status={order.status} />
+
+      {(order.status === 'confirmed' || order.status === 'preparing') &&
+        (order.paymentStatus === 'paid' || order.paymentStatus === 'partially_refunded') && (
+          <RefundOrderButton
+            storeId={storeId}
+            orderId={order.id}
+            orderNumber={order.orderNumber}
+          />
+        )}
 
       <section
         aria-label={t('merchant.nextAction')}

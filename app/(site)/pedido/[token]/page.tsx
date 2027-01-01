@@ -645,6 +645,21 @@ export default async function OrderStatusPage({
           </div>
         )}
 
+        {storeInfo?.refundPolicy && (
+          <section
+            aria-labelledby="order-refund-policy"
+            className="mt-6 rounded-3xl border border-border bg-surface p-5"
+          >
+            <div className="text-xs tracking-widest text-tertiary mb-2">
+              {t("order.refundPolicyTitle")}
+            </div>
+            <p className="whitespace-pre-wrap text-body text-secondary">
+              {storeInfo.refundPolicy}
+            </p>
+            <p className="mt-3 text-xs text-tertiary">{t("order.refundPolicyNote")}</p>
+          </section>
+        )}
+
         <p className="mt-10 text-sm text-tertiary">
           {t("order.saveLink")}
         </p>

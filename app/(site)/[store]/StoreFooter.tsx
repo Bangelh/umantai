@@ -13,6 +13,8 @@ interface Props {
   categories: Array<{ name: string; count: number }>;
   /** Horario que escribió la tienda; `null` si todavía no lo cargó. */
   hours: string | null;
+  /** Política de reembolso que escribió la tienda; `null` si aún no la cargó. */
+  refundPolicy?: string | null;
 }
 
 /**
@@ -34,6 +36,7 @@ export async function StoreFooter({
   payments,
   categories,
   hours,
+  refundPolicy = null,
 }: Props) {
   const { t } = await getTranslator();
 
@@ -99,6 +102,23 @@ export async function StoreFooter({
         <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-success" />
         <span>{t('storeFooter.guarantee')}</span>
       </p>
+
+      {refundPolicy && (
+        <section
+          aria-labelledby="store-footer-refund-policy"
+          className="mt-4 rounded-2xl border border-border bg-surface p-4"
+        >
+          <h2
+            id="store-footer-refund-policy"
+            className="text-xs font-semibold uppercase tracking-[2px] text-tertiary"
+          >
+            {t('storeFooter.refundPolicyTitle')}
+          </h2>
+          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-secondary">
+            {refundPolicy}
+          </p>
+        </section>
+      )}
 
       <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         <section aria-labelledby="store-footer-payments">

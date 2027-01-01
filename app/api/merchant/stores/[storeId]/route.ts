@@ -40,12 +40,14 @@ import {
   validateStoreLocation,
 } from '@/lib/store-location';
 import {
+  MAX_STORE_REFUND_POLICY,
   readStorePaymentsInput,
   requireStoreAccess,
   updateStoreContactPhone,
   updateStoreHours,
   updateStoreIdentity,
   updateStorePayments,
+  updateStoreRefundPolicy,
 } from '@/lib/stores.server';
 import { normalizeWhatsAppPhone } from '@/lib/whatsapp';
 
@@ -59,6 +61,7 @@ interface PatchBody {
   contactPhone?: unknown;
   payments?: unknown;
   hours?: unknown;
+  refundPolicy?: unknown;
 }
 
 
@@ -95,27 +98,62 @@ export async function PATCH(request: Request, context: RouteContext) {
   const hasContact = body.contactPhone !== undefined;
   const hasPayments = body.payments !== undefined;
   const hasHours = body.hours !== undefined;
+  const hasRefundPolicy = body.refundPolicy !== undefined;
+  const fieldCount = [
+    hasLocation,
+    hasIdentity,
+    hasContact,
+    hasPayments,
+    hasHours,
+    hasRefundPolicy,
+  ].filter(Boolean).length;
 
-  if (!hasLocation && !hasIdentity && !hasContact && !hasPayments && !hasHours) {
+  if (fieldCount === 0) {
     return NextResponse.json(
       { error: 'No hay nada que actualizar.', code: 'invalid_store_input' },
       { status: 400 },
     );
   }
 
-  if (
-    (hasLocation && hasIdentity) ||
-    (hasContact && (hasLocation || hasIdentity)) ||
-    (hasPayments && (hasLocation || hasIdentity || hasContact)) ||
-    (hasHours && (hasLocation || hasIdentity || hasContact || hasPayments))
-  ) {
+  if (fieldCount > 1) {
     return NextResponse.json(
       {
-        error: 'Actualiza el WhatsApp, la ubicación o la dirección pública por separado.',
+        error: 'Actualiza el WhatsApp, la ubicación, los pagos, el horario o la política por separado.',
         code: 'invalid_store_input',
       },
       { status: 400 },
     );
+  }
+
+  if (hasRefundPolicy) {
+    const raw = body.refundPolicy;
+    if (raw !== null && typeof raw !== 'string') {
+      return NextResponse.json(
+        { error: 'La política de reembolso debe ser texto.', code: 'invalid_refund_policy' },
+        { status: 400 },
+      );
+    }
+    const text = typeof raw === 'string' ? raw.trim() : '';
+    if (text.length > MAX_STORE_REFUND_POLICY) {
+      return NextResponse.json(
+        {
+          error: `La política de reembolso no puede pasar de ${MAX_STORE_REFUND_POLICY} caracteres.`,
+          code: 'invalid_refund_policy',
+        },
+        { status: 400 },
+      );
+    }
+    try {
+      const saved = await updateStoreRefundPolicy(user.id, storeId, text || null);
+      logEvent('store_refund_policy_updated', {
+        storeId,
+        userId: user.id,
+        hasPolicy: saved !== null,
+      });
+      return NextResponse.json({ refundPolicy: saved });
+    } catch (error) {
+      return platformErrorResponse(error);
+    }
   }
 
   if (hasPayments) {

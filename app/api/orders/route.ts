@@ -33,8 +33,6 @@ import { withRequestLogging } from '@/lib/observability.server';
 import { notifyStoreNewOrderSafely } from '@/lib/whatsapp.server';
 import { notifyNewOrderSafely } from '@/lib/notifications.server';
 import { isPlatformAdminUser } from '@/lib/platform-admin.server';
-import { ensureOrderCheckout } from '@/lib/order-checkout.server';
-import { isMercadoPagoConfigured } from '@/lib/mercadopago.server';
 
 /**
  * POST /api/orders — crea un pedido del carrito y reserva su stock.
@@ -352,14 +350,16 @@ async function handleCreateOrder(request: NextRequest) {
     }
   }
 
-  // ── Pago en línea: solo si la pasarela está configurada ────────────────────
-  if (paymentMethod === 'mercadopago' && !isMercadoPagoConfigured()) {
+  // ── Pago con tarjeta oculto: se cobra directo a cada tienda ────────────────
+  // El checkout ya no ofrece Mercado Pago. La API tampoco lo acepta para que
+  // nadie pueda forzar un pedido con tarjeta desde fuera de la pantalla.
+  if (paymentMethod === 'mercadopago') {
     return NextResponse.json(
       {
-        error: 'El pago en línea no está disponible en este momento.',
+        error: 'El pago con tarjeta no está disponible. Paga por Yape, Plin o transferencia directa a la tienda.',
         code: 'online_payment_unavailable',
       },
-      { status: 503 },
+      { status: 400 },
     );
   }
 
@@ -442,34 +442,16 @@ async function handleCreateOrder(request: NextRequest) {
     // Avisos a la tienda (correo + WhatsApp): best-effort y después de responder.
     // El correo va al contacto de la tienda y el WhatsApp a su número; sin
     // credenciales simplemente no se envía y el pedido sigue su curso.
-    // Con pago en línea se avisa recién cuando Mercado Pago aprueba el pago
-    // (webhook), para no mandar a preparar un pedido que todavía no está pagado.
-    if (paymentMethod !== 'mercadopago') {
-      after(async () => {
-        await Promise.allSettled([
-          notifyNewOrderSafely(order.id),
-          notifyStoreNewOrderSafely(order.id),
-        ]);
-      });
-    }
+    // El pago es directo a la tienda (Yape, Plin, transferencia o efectivo):
+    // se avisa de inmediato porque el comprador ya está subiendo su comprobante.
+    after(async () => {
+      await Promise.allSettled([
+        notifyNewOrderSafely(order.id),
+        notifyStoreNewOrderSafely(order.id),
+      ]);
+    });
 
-    // Pago en línea: se crea la Preference de Mercado Pago con el pedido ya
-    // persistido (los montos nunca vienen del navegador). Si falla, el pedido
-    // sigue pendiente y el comprador puede reintentar desde /pedido/<token>.
-    let checkoutUrl: string | null = null;
-    if (paymentMethod === 'mercadopago') {
-      try {
-        const session = await ensureOrderCheckout(order, request.url);
-        if (session.initPoint) checkoutUrl = session.initPoint;
-      } catch (error) {
-        console.error('POST /api/orders: no se pudo iniciar el pago en línea', error);
-      }
-    }
-
-    return NextResponse.json(
-      { order, ...(checkoutUrl ? { checkoutUrl } : {}) },
-      { status: 201 },
-    );
+    return NextResponse.json({ order }, { status: 201 });
   } catch (error) {
     // El motor PL/pgSQL lanza con el código como texto: `insufficient_stock`, etc.
     const code = classifyCommerceError(error);

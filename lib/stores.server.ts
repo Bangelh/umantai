@@ -1377,6 +1377,7 @@ export interface OrderStorePublicInfo {
   address: string | null;
   district: string | null;
   payments: StorePayments;
+  refundPolicy: string | null;
 }
 
 /**
@@ -1408,6 +1409,7 @@ export async function getOrderStorePublicInfo(
     address: (row.address as string | null) ?? null,
     district: (row.district as string | null) ?? null,
     payments: parseStorePayments(row.metadata),
+    refundPolicy: parseStoreRefundPolicy(row.metadata),
   };
 }
 
@@ -1531,6 +1533,64 @@ export async function updateStoreHours(
   await sql`
     UPDATE stores
        SET metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object('hours', ${clean}::text),
+           updated_at = NOW()
+     WHERE id = ${storeId}::uuid
+  `;
+  return clean;
+}
+
+/** Máximo del texto de política de reembolso que escribe la tienda. */
+export const MAX_STORE_REFUND_POLICY = 600;
+
+/** Política de reembolso pública de una tienda (`stores.metadata.refundPolicy`). */
+export function parseStoreRefundPolicy(metadata: unknown): string | null {
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return null;
+  const raw = (metadata as Record<string, unknown>).refundPolicy;
+  if (typeof raw !== 'string') return null;
+  const text = raw.trim();
+  return text ? text.slice(0, MAX_STORE_REFUND_POLICY) : null;
+}
+
+/** Política pública de una tienda activa (pie de la vitrina). */
+export async function getStoreRefundPolicyBySlug(slug: string): Promise<string | null> {
+  const sql = getPlatformSql();
+  if (!sql) return null;
+
+  const rows = (await sql`
+    SELECT metadata FROM stores
+     WHERE lower(slug) = lower(${normalizeStoreSlug(slug)})
+       AND active = TRUE
+     LIMIT 1
+  `) as Row[];
+  return rows[0] ? parseStoreRefundPolicy(rows[0].metadata) : null;
+}
+
+/** Política para el panel: exige membresía de la tienda. */
+export async function getStoreRefundPolicyForOwner(
+  userId: string,
+  storeId: string,
+): Promise<string | null> {
+  await requireStoreAccess(userId, storeId);
+  const sql = requirePlatformSql();
+  const rows = (await sql`
+    SELECT metadata FROM stores WHERE id = ${storeId}::uuid LIMIT 1
+  `) as Row[];
+  return rows[0] ? parseStoreRefundPolicy(rows[0].metadata) : null;
+}
+
+/** Guarda la política sin tocar los demás datos de `metadata`. */
+export async function updateStoreRefundPolicy(
+  userId: string,
+  storeId: string,
+  text: string | null,
+): Promise<string | null> {
+  await requireStoreAccess(userId, storeId, 'admin');
+  const sql = requirePlatformSql();
+  const clean = text?.trim().slice(0, MAX_STORE_REFUND_POLICY) || null;
+
+  await sql`
+    UPDATE stores
+       SET metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object('refundPolicy', ${clean}::text),
            updated_at = NOW()
      WHERE id = ${storeId}::uuid
   `;

@@ -114,14 +114,18 @@ export function proxy(request: NextRequest) {
   // Next lee esta cabecera de la REQUEST y adjunta el nonce a sus scripts.
   headers.set('Content-Security-Policy', csp);
 
-  // `/rediseno/...` sirve la pantalla real sin cambiar la URL del navegador.
+  // El rediseño es la cara principal: `/rediseno/...` ya no existe como URL.
+  // Se redirige de forma permanente a la ruta real equivalente (sin prefijo).
   const target = redisenoTarget(pathname);
-  const rewritten = request.nextUrl.clone();
-  if (target) rewritten.pathname = target;
+  if (target) {
+    const url = request.nextUrl.clone();
+    url.pathname = target;
+    const response = NextResponse.redirect(url, 308);
+    response.headers.set('x-request-id', requestId);
+    return response;
+  }
 
-  const response = target
-    ? NextResponse.rewrite(rewritten, { request: { headers } })
-    : NextResponse.next({ request: { headers } });
+  const response = NextResponse.next({ request: { headers } });
   response.headers.set('x-request-id', requestId);
   response.headers.set('x-nonce', nonce);
   response.headers.set('Content-Security-Policy', csp);

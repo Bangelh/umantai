@@ -39,6 +39,7 @@ import { StoreLogoButton } from './StoreLogoButton';
 import { StoreWhatsAppForm } from './StoreWhatsAppForm';
 import { StoreHoursForm } from './StoreHoursForm';
 import { StorePaymentsForm } from './StorePaymentsForm';
+import { StoreRefundPolicyForm } from './StoreRefundPolicyForm';
 import { StoreLocationForm } from './StoreLocationForm';
 import { OrderStatusBadge } from '@/components/orders/OrderStatusBadge';
 import { SalesChart } from '@/app/(site)/admin/analytics/components/SalesChart';
@@ -57,6 +58,7 @@ import { getStoreBillingForUser } from '@/lib/billing/subscriptions.server';
 import {
   getStoreHoursForOwner,
   getStorePaymentsForOwner,
+  getStoreRefundPolicyForOwner,
   listStoreOrders,
   listStoreProducts,
 } from '@/lib/stores.server';
@@ -154,12 +156,13 @@ export default async function MerchantStorePage({ params }: PageProps) {
   const status = resolveMerchantStoreStatus(store);
   const canEditIdentity = canEditStoreIdentity(store);
 
-  const [products, orders, billing, payments, hours] = await Promise.all([
+  const [products, orders, billing, payments, hours, refundPolicy] = await Promise.all([
     listStoreProducts(user.id, storeId),
     listStoreOrders(user.id, storeId, 30),
     getStoreBillingForUser(user.id, storeId).catch(() => null),
     getStorePaymentsForOwner(user.id, storeId).catch(() => null),
     getStoreHoursForOwner(user.id, storeId).catch(() => null),
+    getStoreRefundPolicyForOwner(user.id, storeId).catch(() => null),
   ]);
 
   const rangeResult = resolveAnalyticsRange({ preset: '30d' });
@@ -618,6 +621,15 @@ export default async function MerchantStorePage({ params }: PageProps) {
             description={t('merchant.hoursBody')}
           >
             <StoreHoursForm storeId={storeId} initialHours={hours} />
+          </SettingsSection>
+
+          <SettingsSection
+            id="reembolso"
+            icon={Clock}
+            title={t('merchant.refundPolicyHeading')}
+            description={t('merchant.refundPolicyBody')}
+          >
+            <StoreRefundPolicyForm storeId={storeId} initialPolicy={refundPolicy} />
           </SettingsSection>
 
           {status.missing === 'location' && (

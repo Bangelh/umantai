@@ -12,6 +12,7 @@
 import type { Metadata } from 'next';
 import { unstable_cache } from 'next/cache';
 import { DiscoveryHome } from '@/app/(site)/components/discovery/DiscoveryHome';
+import RealHome from '@/app/(demo)/rediseno/RealHome';
 import { HomeHero } from '@/app/(site)/components/home/HomeHero';
 import type { DiscoveryResponse } from '@/lib/discovery';
 import { DEFAULT_RADIUS_KM } from '@/lib/geo';
@@ -98,8 +99,25 @@ async function loadInitial(): Promise<DiscoveryResponse> {
   }
 }
 
-export default async function HomePage() {
-  const [{ t }, initial] = await Promise.all([getTranslator(), loadInitial()]);
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string | string[] }>;
+}) {
+  const [{ t }, initial, params] = await Promise.all([
+    getTranslator(),
+    loadInitial(),
+    searchParams,
+  ]);
+  const rawQ = Array.isArray(params.q) ? params.q[0] : params.q;
+  const query = (rawQ ?? '').trim();
+
+  // Sin búsqueda, la portada es el mapa del barrio (el rediseño es la cara
+  // principal). Con `?q=`, se muestra la lista de resultados de siempre.
+  if (!query) {
+    return <RealHome products={initial.products.slice(0, 24)} stores={initial.stores} />;
+  }
+
   const businessWhatsAppUrl = whatsappUrl(t('home.businessWhatsAppMessage'));
   const summary =
     initial.metadata.total > 0 || initial.stores.length > 0

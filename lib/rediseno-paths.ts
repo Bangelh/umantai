@@ -25,7 +25,9 @@ const ALIASES: Record<string, string> = {
 
 /** Devuelve la ruta real para un path de /rediseno, o null si no aplica. */
 export function redisenoTarget(pathname: string): string | null {
-  if (pathname === REDISENO_PREFIX || pathname === `${REDISENO_PREFIX}/`) return null;
+  // El rediseño ahora es la cara principal: `/rediseno` y todo su prefijo
+  // redirigen a la ruta real equivalente (sin `/rediseno`).
+  if (pathname === REDISENO_PREFIX || pathname === `${REDISENO_PREFIX}/`) return '/';
   if (!pathname.startsWith(`${REDISENO_PREFIX}/`)) return null;
 
   const alias = ALIASES[pathname];

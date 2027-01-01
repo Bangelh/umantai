@@ -56,7 +56,7 @@ export function SearchForm({ compact = false }: { compact?: boolean }) {
   return (
     <form
       className={compact ? 'rd-search is-compact' : 'rd-search'}
-      action="/rediseno/buscar"
+      action="/"
       method="get"
       role="search"
     >
@@ -86,22 +86,22 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const { t, lang } = useLang();
-  const cartHref = lang === 'en' ? '/rediseno/cart' : '/rediseno/carrito';
+  const cartHref = lang === 'en' ? '/cart' : '/carrito';
 
   const inArea = (base: string) => pathname === base || pathname.startsWith(`${base}/`);
-  const inCart = inArea('/rediseno/carrito') || inArea('/rediseno/cart');
+  const inCart = inArea('/carrito') || inArea('/cart');
 
   const navLinks = [
     {
-      href: '/rediseno',
+      href: '/',
       label: t('El barrio'),
-      active: pathname === '/rediseno' || pathname === '/rediseno/',
+      active: pathname === '/',
     },
-    { href: '/rediseno/buscar', label: t('Buscar'), active: inArea('/rediseno/buscar') },
+    { href: '/#tiendas', label: t('Buscar'), active: false },
     {
-      href: '/rediseno/libro-de-reclamaciones',
+      href: '/libro-de-reclamaciones',
       label: t('Reclamaciones'),
-      active: inArea('/rediseno/libro-de-reclamaciones'),
+      active: inArea('/libro-de-reclamaciones'),
     },
   ];
 
@@ -109,7 +109,7 @@ export function AppShell({
     <div className="rd-root" data-theme="light">
       <header className="rd-header">
         <div className="rd-header-inner">
-          <Link href="/rediseno" className="rd-logo" aria-label={t('UMANTAI, ir al barrio')}>
+          <Link href="/" className="rd-logo" aria-label={t('UMANTAI, ir al barrio')}>
             <span className="rd-logo-mark">
               <MapPin size={17} aria-hidden="true" />
             </span>
@@ -133,9 +133,9 @@ export function AppShell({
             <details className="rd-menu">
               <summary className="rd-nav-link">{t('Paneles')}</summary>
               <div className="rd-menu-panel">
-                <Link href="/rediseno/negocio">{t('Panel del comercio')}</Link>
-                <Link href="/rediseno/admin">{t('Panel de plataforma')}</Link>
-                <Link href="/rediseno/kiosco">{t('Kiosco de retiro')}</Link>
+                <Link href="/negocio">{t('Panel del comercio')}</Link>
+                <Link href="/admin">{t('Panel de plataforma')}</Link>
+                <Link href="/admin/kiosco">{t('Kiosco de retiro')}</Link>
               </div>
             </details>
           </nav>
@@ -150,11 +150,11 @@ export function AppShell({
               <ShoppingBag size={18} aria-hidden="true" />
               <span>{t('Carrito')}</span>
             </Link>
-            <Link href="/rediseno/cuenta" className="rd-accountbtn">
+            <Link href="/cuenta" className="rd-accountbtn">
               <UserRound size={18} aria-hidden="true" />
               <span>{t('Mi cuenta')}</span>
             </Link>
-            <Link href="/rediseno/vender" className="rd-btn rd-btn-ink rd-header-cta">
+            <Link href="/vender" className="rd-btn rd-btn-ink rd-header-cta">
               {t('Vender')}
             </Link>
           </div>
@@ -177,41 +177,41 @@ export function AppShell({
           </div>
           <div>
             <p className="rd-footer-title">{t('Comprar')}</p>
-            <Link href="/rediseno">{t('El barrio')}</Link>
-            <Link href="/rediseno/buscar">{t('Buscar productos')}</Link>
+            <Link href="/">{t('El barrio')}</Link>
+            <Link href="/#tiendas">{t('Buscar productos')}</Link>
             <Link href={cartHref}>{t('Carrito')}</Link>
-            <Link href="/rediseno/cuenta">{t('Mi cuenta')}</Link>
+            <Link href="/cuenta">{t('Mi cuenta')}</Link>
           </div>
           <div>
             <p className="rd-footer-title">{t('Comercios')}</p>
-            <Link href="/rediseno/vender">{t('Vender en UMANTAI')}</Link>
-            <Link href="/rediseno/vender">{t('Planes')}</Link>
-            <Link href="/rediseno/negocio">{t('Panel del comercio')}</Link>
-            <Link href="/rediseno/admin">{t('Panel de plataforma')}</Link>
+            <Link href="/vender">{t('Vender en UMANTAI')}</Link>
+            <Link href="/vender">{t('Planes')}</Link>
+            <Link href="/negocio">{t('Panel del comercio')}</Link>
+            <Link href="/admin">{t('Panel de plataforma')}</Link>
           </div>
           <div>
             <p className="rd-footer-title">{t('Ayuda')}</p>
-            <Link href="/rediseno/libro-de-reclamaciones">{t('Libro de reclamaciones')}</Link>
-            <Link href="/rediseno/contacto">{t('Contacto')}</Link>
-            <Link href="/rediseno/kiosco">{t('Kiosco de retiro')}</Link>
-            <Link href="/rediseno/legal/privacidad">{t('Privacidad')}</Link>
+            <Link href="/libro-de-reclamaciones">{t('Libro de reclamaciones')}</Link>
+            <Link href="/contacto">{t('Contacto')}</Link>
+            <Link href="/admin/kiosco">{t('Kiosco de retiro')}</Link>
+            <Link href="/legal/privacidad">{t('Privacidad')}</Link>
           </div>
         </div>
         <div className="rd-footer-base">
           <span>{t('© 2026 UMANTAI')}</span>
-          <span>{t('Lima, Perú · Precios en soles')}</span>
+          <span>{t('Máncora, Perú · Precios en soles')}</span>
         </div>
       </footer>
 
       <nav className="rd-tabbar" aria-label={t('Navegación móvil')}>
         <Link
-          href="/rediseno"
-          className={pathname === '/rediseno' || pathname === '/rediseno/' ? 'is-active' : ''}
+          href="/"
+          className={pathname === '/' ? 'is-active' : ''}
         >
           <MapPin size={19} aria-hidden="true" />
           <span>{t('Barrio')}</span>
         </Link>
-        <Link href="/rediseno/buscar" className={inArea('/rediseno/buscar') ? 'is-active' : ''}>
+        <Link href="/#tiendas">
           <Search size={19} aria-hidden="true" />
           <span>{t('Buscar')}</span>
         </Link>
@@ -219,7 +219,7 @@ export function AppShell({
           <ShoppingBag size={19} aria-hidden="true" />
           <span>{t('Carrito')}</span>
         </Link>
-        <Link href="/rediseno/cuenta" className={inArea('/rediseno/cuenta') ? 'is-active' : ''}>
+        <Link href="/cuenta" className={inArea('/cuenta') ? 'is-active' : ''}>
           <UserRound size={19} aria-hidden="true" />
           <span>{t('Cuenta')}</span>
         </Link>

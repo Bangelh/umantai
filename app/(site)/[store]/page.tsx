@@ -23,6 +23,7 @@ import {
   getStorefront,
   getStoreHoursBySlug,
   getStorePaymentInfoBySlug,
+  getStoreRefundPolicyBySlug,
 } from '@/lib/stores.server';
 import { validateStoreSlug } from '@/lib/tenancy';
 import { getTranslator } from '@/lib/i18n/server';
@@ -46,11 +47,12 @@ const loadStorefront = unstable_cache(
 
 const loadStoreChrome = unstable_cache(
   async (slug: string) => {
-    const [payments, hours] = await Promise.all([
+    const [payments, hours, refundPolicy] = await Promise.all([
       getStorePaymentInfoBySlug(slug),
       getStoreHoursBySlug(slug),
+      getStoreRefundPolicyBySlug(slug),
     ]);
-    return { payments, hours };
+    return { payments, hours, refundPolicy };
   },
   ['store-chrome'],
   { revalidate: 60, tags: ['public-catalog'] },
@@ -97,7 +99,7 @@ export default async function StorePage({ params, searchParams }: PageProps) {
   if (!storefront) notFound();
 
   const { store } = storefront;
-  const { payments, hours } = await loadStoreChrome(store.slug);
+  const { payments, hours, refundPolicy } = await loadStoreChrome(store.slug);
   const { q: rawQuery, category: rawCategory } = await searchParams;
   const queryText = (Array.isArray(rawQuery) ? rawQuery[0] : rawQuery) ?? '';
   const query = normalizeSearchText(queryText);
@@ -322,6 +324,7 @@ export default async function StorePage({ params, searchParams }: PageProps) {
         payments={payments}
         categories={categorySummary}
         hours={hours}
+        refundPolicy={refundPolicy}
       />
     </main>
   );
