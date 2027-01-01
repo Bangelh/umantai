@@ -504,7 +504,7 @@ export async function searchDiscovery(
                  product_count DESC,
                  in_stock_count DESC,
                  name ASC
-        LIMIT 12
+        LIMIT 50
       `,
     ],
     { readOnly: true },
