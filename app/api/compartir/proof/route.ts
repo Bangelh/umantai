@@ -1,9 +1,9 @@
 /**
  * POST /api/compartir/proof — adjunta la captura compartida desde Yape a un pedido.
  *
- * Recibe `{ token, key }`:
+ * Recibe `{ token, shareId }`:
  *   · `token` es el `public_token` del pedido (el enlace /pedido/<token>).
- *   · `key` es la imagen temporal que dejó `/compartir/subir`.
+ *   · `shareId` es la captura temporal que dejó `/compartir/subir`.
  *
  * Valida que el pedido siga esperando pago con reserva viva, mueve la imagen al
  * almacenamiento privado de la tienda y actualiza `orders.metadata.paymentProof`
@@ -19,14 +19,12 @@ import { paymentProofRoute } from '@/lib/payment-proof';
 import { platformErrorResponse } from '@/lib/platform-api.server';
 import { requirePlatformSql } from '@/lib/platform-db.server';
 import { rateLimitGate } from '@/lib/rate-limit-http.server';
-import { getMedia, putImage } from '@/lib/storage.server';
-import { DEFAULT_STORE_ID } from '@/lib/stores.server';
+import { putImage } from '@/lib/storage.server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const TEMP_PREFIX = `private/store_banner/${DEFAULT_STORE_ID}/`;
 
 function readToken(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
@@ -40,9 +38,9 @@ export async function POST(request: Request) {
   const gate = await rateLimitGate(request, 'share-proof', { limit: 12, windowMs: 60_000 });
   if (gate) return gate;
 
-  let body: { token?: unknown; key?: unknown };
+  let body: { token?: unknown; shareId?: unknown };
   try {
-    body = (await request.json()) as { token?: unknown; key?: unknown };
+    body = (await request.json()) as { token?: unknown; shareId?: unknown };
   } catch {
     return NextResponse.json(
       { error: 'Solicitud inválida.', code: 'invalid_body' },
@@ -51,14 +49,14 @@ export async function POST(request: Request) {
   }
 
   const token = readToken(body.token);
-  const key = typeof body.key === 'string' ? body.key.trim() : '';
+  const shareId = typeof body.shareId === 'string' ? body.shareId.trim() : '';
   if (!token) {
     return NextResponse.json(
       { error: 'Ingresa el enlace o código del pedido.', code: 'invalid_token' },
       { status: 400 },
     );
   }
-  if (!key.startsWith(TEMP_PREFIX)) {
+  if (!UUID_PATTERN.test(shareId)) {
     return NextResponse.json(
       { error: 'La captura compartida ya no está disponible.', code: 'share_missing' },
       { status: 404 },
@@ -98,15 +96,22 @@ export async function POST(request: Request) {
   }
 
   try {
-    const media = await getMedia(key);
-    if (!media) {
+    const sql = requirePlatformSql();
+    const shareRows = (await sql`
+      SELECT mime, data
+        FROM share_uploads
+       WHERE id = ${shareId}::uuid
+         AND expires_at > NOW()
+       LIMIT 1
+    `) as Array<Record<string, unknown>>;
+    const share = shareRows[0];
+    if (!share) {
       return NextResponse.json(
         { error: 'La captura compartida ya no está disponible.', code: 'share_missing' },
         { status: 404 },
       );
     }
 
-    const sql = requirePlatformSql();
     const storeRows = (await sql`
       SELECT store_id FROM orders WHERE id = ${order.id}::uuid LIMIT 1
     `) as Array<Record<string, unknown>>;
@@ -135,7 +140,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const file = new File([Buffer.from(media.bytes)], 'captura.webp', { type: media.mime });
+    const bytes = Uint8Array.from(share.data as Uint8Array);
+    const file = new File([bytes], 'captura.webp', { type: String(share.mime || 'image/webp') });
     const stored = await putImage({
       scope: 'store_banner',
       visibility: 'private',
@@ -169,10 +175,9 @@ export async function POST(request: Request) {
       );
     }
 
-    // La captura temporal ya cumplió su función: se archiva.
+    // La captura temporal ya cumplió su función: se borra.
     await sql`
-      UPDATE media_assets SET archived_at = NOW()
-       WHERE object_key = ${key} AND archived_at IS NULL
+      DELETE FROM share_uploads WHERE id = ${shareId}::uuid
     `;
 
     after(async () => {

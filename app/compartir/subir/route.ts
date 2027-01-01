@@ -3,23 +3,23 @@
  *
  * Es el `share_target` del manifest: cuando el usuario instala UMANTAI como app
  * y en Yape toca "Compartir", UMANTAI aparece en la lista de apps. El archivo
- * llega aquí, se guarda de forma privada y temporal (bajo la tienda legacy) y se
- * redirige a `/compartir` para elegir el pedido.
+ * llega aquí, se comprime a WebP y se guarda 1 día en `share_uploads`; luego se
+ * redirige a `/compartir` para confirmar el pedido.
  *
  * El archivo NO queda asociado a ningún pedido todavía: `/api/compartir/proof`
  * valida el enlace del pedido antes de adjuntarlo.
  */
 
+import sharp from 'sharp';
 import { NextResponse } from 'next/server';
-import { CatalogError } from '@/lib/catalog';
 import { rateLimitGate } from '@/lib/rate-limit-http.server';
-import { putImage } from '@/lib/storage.server';
-import { DEFAULT_STORE_ID } from '@/lib/stores.server';
+import { requirePlatformSql } from '@/lib/platform-db.server';
+import { detectImageFormat } from '@/lib/storage.server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const TEMP_OWNER = DEFAULT_STORE_ID;
+const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 
 function redirectTo(request: Request, query: string) {
   const target = new URL(`/compartir${query ? `?${query}` : ''}`, request.url);
@@ -48,24 +48,35 @@ export async function POST(request: Request) {
 
   const file = pickFile(form);
   if (!file) return redirectTo(request, 'error=sin-captura');
+  if (file.size > MAX_UPLOAD_BYTES) return redirectTo(request, 'error=muy-grande');
 
   try {
-    const media = await putImage({
-      scope: 'store_banner',
-      visibility: 'private',
-      file,
-      userId: null,
-      storeId: TEMP_OWNER,
-    });
-    return redirectTo(
-      request,
-      `captura=${encodeURIComponent(media.key)}`,
-    );
-  } catch (error) {
-    if (error instanceof CatalogError) {
-      const code = error.code === 'media_too_large' ? 'muy-grande' : 'invalida';
-      return redirectTo(request, `error=${code}`);
+    const originalBytes = new Uint8Array(await file.arrayBuffer());
+    if (!detectImageFormat(originalBytes)) return redirectTo(request, 'error=invalida');
+
+    let bytes: Uint8Array;
+    try {
+      const optimized = await sharp(Buffer.from(originalBytes))
+        .rotate()
+        .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+        .webp({ quality: 82, effort: 4 })
+        .toBuffer();
+      bytes = new Uint8Array(optimized);
+    } catch {
+      return redirectTo(request, 'error=invalida');
     }
+
+    const sql = requirePlatformSql();
+    const rows = (await sql`
+      INSERT INTO share_uploads (mime, size_bytes, data)
+      VALUES ('image/webp', ${bytes.byteLength}, ${Buffer.from(bytes)})
+      RETURNING id
+    `) as Array<Record<string, unknown>>;
+    const id = rows[0]?.id ? String(rows[0].id) : '';
+    if (!id) return redirectTo(request, 'error=invalida');
+
+    return redirectTo(request, `captura=${encodeURIComponent(id)}`);
+  } catch (error) {
     console.error('[compartir] no se pudo guardar la captura compartida', error);
     return redirectTo(request, 'error=invalida');
   }

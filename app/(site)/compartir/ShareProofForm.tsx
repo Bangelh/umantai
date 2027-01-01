@@ -60,7 +60,7 @@ export function ShareProofForm({
       const response = await fetch('/api/compartir/proof', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, key: shareKey }),
+        body: JSON.stringify({ token, shareId: shareKey }),
       });
       const payload = (await response.json().catch(() => null)) as
         | { error?: string; code?: string }
