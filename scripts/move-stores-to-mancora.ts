@@ -1,9 +1,11 @@
 /**
- * scripts/move-stores-to-mancora.ts — mueve todas las tiendas reales a Máncora.
+ * scripts/move-stores-to-mancora.ts — reparte las tiendas reales por el centro de Máncora.
  *
- * · Destino: distrito Máncora (UBIGEO 200706, Talara, Piura), centro -4.1069, -81.0539.
- * · Reparte los pines en un anillo alrededor del centro para que no queden uno
- *   encima de otro en el mapa.
+ * · Destino: distrito Máncora (UBIGEO 200706, Talara, Piura).
+ * · Corredor: desde la Comisaría PNP de Máncora (-4.106400, -81.053155)
+ *   hasta el grifo Primax de la Panamericana Norte (-4.103306, -81.032323).
+ * · Reparte los pines en zigzag a ambos lados del corredor, con separación
+ *   pareja y sin salir de la zona urbana (nada en el mar).
  * · No toca la tienda legacy (`is_default = TRUE`).
  * · Antes de actualizar guarda una copia local de lo que había en
  *   `backups/stores-before-mancora-<fecha>.json`.
@@ -18,17 +20,41 @@ import { getDatabaseUrl } from '../lib/db';
 import { createSqlClient } from '../lib/db-driver.server';
 
 const UBIGEO_MANCORA = '200706';
-const CENTER = { latitude: -4.1069, longitude: -81.0539 };
 
-function jitter(index: number): { latitude: number; longitude: number } {
-  // Espiral dorada: separa los pines de forma estable y determinista.
-  const angle = index * 2.399963229728653;
-  const radiusDeg = 0.0012 + (index % 9) * 0.0007;
-  const latOffset = radiusDeg * Math.sin(angle);
-  const lngOffset = (radiusDeg * Math.cos(angle)) / Math.cos((CENTER.latitude * Math.PI) / 180);
+// Comisaría PNP de Máncora (Calle Martín Waiss, Barrio Santa Rosa).
+const START = { latitude: -4.1064, longitude: -81.053155 };
+// Grifo Primax Máncora (Carretera Panamericana Norte, Leticia).
+const END = { latitude: -4.103306, longitude: -81.032323 };
+
+const MID_LAT = (START.latitude + END.latitude) / 2;
+const METERS_PER_DEG_LAT = 111_320;
+const METERS_PER_DEG_LNG = METERS_PER_DEG_LAT * Math.cos((MID_LAT * Math.PI) / 180);
+
+// Vector del corredor en metros locales (este, norte) y su perpendicular.
+const DX = (END.longitude - START.longitude) * METERS_PER_DEG_LNG;
+const DY = (END.latitude - START.latitude) * METERS_PER_DEG_LAT;
+const LENGTH = Math.hypot(DX, DY) || 1;
+const PERP_EAST = -DY / LENGTH;
+const PERP_NORTH = DX / LENGTH;
+
+function distribute(index: number, total: number): { latitude: number; longitude: number } {
+  // Posición pareja a lo largo del corredor, con un pequeño desvío para que no
+  // queden todos sobre una misma línea recta.
+  const fraction = (index + 0.5) / total;
+  const t = 0.03 + fraction * 0.94;
+  const alongJitterM = ((index * 53) % 21) - 10; // -10 .. +10 m
+  const alongM = t * LENGTH + alongJitterM;
+
+  // Zigzag a ambos lados del corredor, entre 28 m y 112 m.
+  const side = index % 2 === 0 ? 1 : -1;
+  const offsetM = side * (28 + ((index * 37) % 85));
+
+  const eastM = alongM * (DX / LENGTH) + offsetM * PERP_EAST;
+  const northM = alongM * (DY / LENGTH) + offsetM * PERP_NORTH;
+
   return {
-    latitude: Number((CENTER.latitude + latOffset).toFixed(6)),
-    longitude: Number((CENTER.longitude + lngOffset).toFixed(6)),
+    latitude: Number((START.latitude + northM / METERS_PER_DEG_LAT).toFixed(6)),
+    longitude: Number((START.longitude + eastM / METERS_PER_DEG_LNG).toFixed(6)),
   };
 }
 
@@ -58,7 +84,7 @@ async function main() {
 
   let updated = 0;
   for (const [index, store] of stores.entries()) {
-    const point = jitter(index);
+    const point = distribute(index, stores.length);
     await sql`
       UPDATE stores
          SET ubigeo = ${UBIGEO_MANCORA},
@@ -74,7 +100,11 @@ async function main() {
   }
 
   const check = (await sql`
-    SELECT department, province, district, COUNT(*)::int AS stores
+    SELECT department, province, district, COUNT(*)::int AS stores,
+           ROUND(MIN(latitude)::numeric, 6) AS min_lat,
+           ROUND(MAX(latitude)::numeric, 6) AS max_lat,
+           ROUND(MIN(longitude)::numeric, 6) AS min_lng,
+           ROUND(MAX(longitude)::numeric, 6) AS max_lng
       FROM stores
      WHERE is_default = FALSE
      GROUP BY department, province, district

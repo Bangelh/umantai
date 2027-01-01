@@ -41,7 +41,8 @@ type StoreRow = {
   longitude: number;
 };
 
-const MANCORA: Point = { latitude: -4.1069, longitude: -81.0539 };
+// Punto medio entre la Comisaría PNP y el grifo Primax de Máncora.
+const MANCORA: Point = { latitude: -4.104853, longitude: -81.042739 };
 const RADIUS_KM = 15;
 
 const TILES_URL =
