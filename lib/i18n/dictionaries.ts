@@ -196,6 +196,31 @@ export const MESSAGES = {
     'order.refundPolicyTitle': 'Política de reembolso de la tienda',
     'order.refundPolicyNote':
       'Puedes solicitar un reembolso solo antes de que el pedido esté listo para recoger.',
+    'share.kicker': 'Comprobante',
+    'share.title': 'Sube tu captura de pago',
+    'share.intro':
+      'Compartiste una captura con UMANTAI. Elige el pedido para adjuntarla.',
+    'share.noCaptureTitle': 'Comparte tu captura desde Yape o Plin',
+    'share.noCaptureBody':
+      'Esta página recibe la captura cuando UMANTAI aparece en el menú Compartir de tu celular.',
+    'share.stepsTitle': 'Cómo activarlo en tu celular',
+    'share.step1':
+      'Instala UMANTAI: toca “Instalar UMANTAI” en el pie de la página o “Agregar a pantalla de inicio” en Chrome.',
+    'share.step2': 'Después de yapear, toca Compartir en Yape y elige UMANTAI.',
+    'share.step3': 'Elige tu pedido y la captura se envía a la tienda.',
+    'share.orderLabel': 'Enlace o código del pedido',
+    'share.orderPlaceholder': 'Pega el enlace de tu pedido (umantai.com/pedido/...)',
+    'share.orderHelp':
+      'Es el enlace que viste al confirmar tu compra. En este celular lo completamos por ti.',
+    'share.submit': 'Enviar captura a la tienda',
+    'share.submitting': 'Enviando…',
+    'share.done': 'Captura enviada. La tienda revisará tu pago.',
+    'share.missingCapture': 'No recibimos la captura. Vuelve a compartirla desde Yape.',
+    'share.missingOrder': 'Ingresa el enlace o código de tu pedido.',
+    'share.failed': 'No se pudo enviar la captura. Intenta de nuevo.',
+    'share.errorTooLarge':
+      'La captura supera los 2 MB. Comparte una captura más liviana.',
+    'share.errorInvalid': 'La captura no es una imagen válida. Usa JPG, PNG o WebP.',
 
     'billing.title': 'Plan y facturación',
     'billing.subtitle':
@@ -1983,6 +2008,30 @@ export const MESSAGES = {
     'order.refundPolicyTitle': 'Store refund policy',
     'order.refundPolicyNote':
       'You can request a refund only before the order is ready for pickup.',
+    'share.kicker': 'Payment proof',
+    'share.title': 'Upload your payment screenshot',
+    'share.intro': 'You shared a screenshot with UMANTAI. Choose the order to attach it to.',
+    'share.noCaptureTitle': 'Share your screenshot from Yape or Plin',
+    'share.noCaptureBody':
+      'This page receives the screenshot when UMANTAI appears in your phone share menu.',
+    'share.stepsTitle': 'How to turn it on',
+    'share.step1':
+      'Install UMANTAI: tap “Install UMANTAI” in the footer or “Add to Home screen” in Chrome.',
+    'share.step2': 'After paying, tap Share in Yape and choose UMANTAI.',
+    'share.step3': 'Choose your order and the screenshot is sent to the store.',
+    'share.orderLabel': 'Order link or code',
+    'share.orderPlaceholder': 'Paste your order link (umantai.com/pedido/...)',
+    'share.orderHelp':
+      'It is the link you saw after confirming your purchase. On this phone we fill it in for you.',
+    'share.submit': 'Send screenshot to the store',
+    'share.submitting': 'Sending…',
+    'share.done': 'Screenshot sent. The store will review your payment.',
+    'share.missingCapture': 'We did not receive the screenshot. Share it again from Yape.',
+    'share.missingOrder': 'Enter your order link or code.',
+    'share.failed': 'We could not send the screenshot. Try again.',
+    'share.errorTooLarge':
+      'The screenshot is larger than 2 MB. Share a smaller screenshot.',
+    'share.errorInvalid': 'The screenshot is not a valid image. Use JPG, PNG or WebP.',
 
     'billing.title': 'Plan and billing',
     'billing.subtitle': 'Recurring UMANTAI billing, separate from your customers’ order payments.',

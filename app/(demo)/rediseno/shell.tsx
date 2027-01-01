@@ -13,6 +13,7 @@ import { usePathname } from 'next/navigation';
 import { MapPin, Search, ShoppingBag, UserRound } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useLang } from './i18n';
+import { InstallAppButton } from '@/components/rediseno/InstallAppButton';
 
 export function LangToggle() {
   const { lang, setLang } = useLang();
@@ -199,6 +200,7 @@ export function AppShell({
         </div>
         <div className="rd-footer-base">
           <span>{t('© 2026 UMANTAI')}</span>
+          <InstallAppButton />
           <span>{t('Máncora, Perú · Precios en soles')}</span>
         </div>
       </footer>

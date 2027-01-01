@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useI18n } from '@/components/i18n/I18nProvider';
@@ -29,6 +29,16 @@ export function PaymentProofUpload({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [uploaded, setUploaded] = useState(false);
+
+  // Guarda el pedido actual para que, si comparte la captura desde Yape en
+  // este mismo celular, /compartir lo reconozca sin pedir el enlace.
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('umantai:last-order-token', publicToken);
+    } catch {
+      // almacenamiento bloqueado: el enlace se pega a mano
+    }
+  }, [publicToken]);
 
   const upload = async (file: File) => {
     if (file.size > MAX_BYTES) {

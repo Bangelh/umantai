@@ -35,6 +35,7 @@ export const EN: Record<string, string> = {
   'Máncora, Perú · Precios en soles': 'Máncora, Peru · Prices in soles',
   'Máncora, Perú': 'Máncora, Peru',
   'Ubicación de ejemplo · Máncora': 'Example location · Máncora',
+  'Instalar UMANTAI': 'Install UMANTAI',
   'Navegación móvil': 'Mobile navigation',
   Barrio: 'Neighborhood',
   Cuenta: 'Account',

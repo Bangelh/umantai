@@ -1,33 +1,62 @@
 {
-  "name": "Umantai",
-  "short_name": "Umantai",
-  "description": "Premium whole foods and technology. Shop curated collection, manage lists, and use in-store kiosk.",
+  "name": "UMANTAI · El mapa del barrio",
+  "short_name": "UMANTAI",
+  "description": "Compra en las tiendas de Máncora. Paga por Yape, Plin o transferencia y recoge en tienda.",
+  "id": "/",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#0a0a0a",
-  "theme_color": "#0a0a0a",
+  "background_color": "#f6f0dd",
+  "theme_color": "#f6f0dd",
   "orientation": "portrait",
+  "lang": "es-PE",
+  "categories": ["shopping", "food", "lifestyle"],
   "icons": [
     {
-      "src": "/file.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
-  ],
-  "categories": ["shopping", "food", "lifestyle"],
-  "shortcuts": [
-    {
-      "name": "Shop Collection",
-      "short_name": "Shop",
-      "url": "/products",
-      "icons": [{ "src": "/file.svg", "sizes": "any" }]
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "name": "My Shopping List",
-      "short_name": "List",
-      "url": "/list",
-      "icons": [{ "src": "/file.svg", "sizes": "any" }]
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "share_target": {
+    "action": "/compartir/subir",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "files",
+          "accept": ["image/jpeg", "image/png", "image/webp", "image/*"]
+        }
+      ]
+    }
+  },
+  "shortcuts": [
+    {
+      "name": "El barrio",
+      "short_name": "Barrio",
+      "url": "/"
+    },
+    {
+      "name": "Mi cuenta",
+      "short_name": "Cuenta",
+      "url": "/cuenta"
     }
   ]
 }

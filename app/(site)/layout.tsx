@@ -57,6 +57,8 @@ export const metadata: Metadata = {
   },
   description: DEFAULT_DESCRIPTION,
   applicationName: SITE_NAME,
+  manifest: "/manifest.json",
+  appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: "default" },
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
